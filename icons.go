@@ -134,10 +134,13 @@ var (
 	// 关闭/清空（x）
 	iconX = lucide(`<path d="M18 6 6 18"/><path d="m6 6 12 12"/>`)
 
-	// 窗口按钮（Windows / Linux）：最小化（minus）、最大化（square）、还原（copy）。
+	// 窗口按钮（Windows / Linux）：最小化（minus）、最大化（maximize-2）、还原（minimize-2）。
+	// 对角箭头让最大化和还原在 14px 下也能一眼分清，和 x-chat 的窗口控件一致。
 	iconMinimize = lucide(`<path d="M5 12h14"/>`)
-	iconMaximize = lucide(`<rect width="18" height="18" x="3" y="3" rx="2"/>`)
-	iconRestore  = lucide(`<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>`)
+	iconMaximize = lucide(`<path d="M15 3h6v6"/><path d="m21 3-7 7"/>` +
+		`<path d="m3 21 7-7"/><path d="M9 21H3v-6"/>`)
+	iconRestore = lucide(`<path d="m14 10 7-7"/><path d="M20 10h-6V4"/>` +
+		`<path d="m3 21 7-7"/><path d="M4 14h6v6"/>`)
 
 	// 终端（terminal）
 	iconTerminal = lucide(`<path d="M12 19h8"/><path d="m4 17 6-6-6-6"/>`)
