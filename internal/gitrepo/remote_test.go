@@ -58,6 +58,7 @@ func commitIn(t *testing.T, dir, name, content, msg string) {
 
 // 抓取：远程上有了新提交，原样抓下来。
 func TestFetchUpdatesRemoteRefs(t *testing.T) {
+	t.Parallel()
 	r, bare := linkedRepo(t)
 	ctx := context.Background()
 	if err := r.Push(ctx, "main"); err != nil {
@@ -89,6 +90,7 @@ func TestFetchUpdatesRemoteRefs(t *testing.T) {
 
 // 抓取要 prune：远端删掉的分支，本地那条远程分支也得消失。
 func TestFetchPrunesDeletedBranches(t *testing.T) {
+	t.Parallel()
 	r, bare := linkedRepo(t)
 	ctx := context.Background()
 	if err := r.Push(ctx, "main"); err != nil {
@@ -114,6 +116,7 @@ func TestFetchPrunesDeletedBranches(t *testing.T) {
 
 // 拉取：把远程的新提交合进当前分支（这里是快进）。
 func TestPullFastForwards(t *testing.T) {
+	t.Parallel()
 	r, bare := linkedRepo(t)
 	ctx := context.Background()
 	if err := r.Push(ctx, "main"); err != nil {
@@ -138,6 +141,7 @@ func TestPullFastForwards(t *testing.T) {
 // 推送：第一次推一条没有上游的分支，要顺手把上游设好 —— 不然下一次还得再
 // 折腾一遍。
 func TestPushSetsUpstreamOnFirstPush(t *testing.T) {
+	t.Parallel()
 	r, bare := linkedRepo(t)
 	ctx := context.Background()
 	git(t, r.Root, "checkout", "-q", "-b", "feature")
@@ -156,6 +160,7 @@ func TestPushSetsUpstreamOnFirstPush(t *testing.T) {
 
 // 已经有上游时直接推，不用再给参数。
 func TestPushUsesExistingUpstream(t *testing.T) {
+	t.Parallel()
 	r, bare := linkedRepo(t)
 	ctx := context.Background()
 	if err := r.Push(ctx, "main"); err != nil {
@@ -175,6 +180,7 @@ func TestPushUsesExistingUpstream(t *testing.T) {
 
 // 推不上去（远程有你没有的提交）：错误里是 git 的原话，界面翻成「先拉取」。
 func TestPushRejectedWhenRemoteIsAhead(t *testing.T) {
+	t.Parallel()
 	r, bare := linkedRepo(t)
 	ctx := context.Background()
 	if err := r.Push(ctx, "main"); err != nil {
@@ -198,6 +204,7 @@ func TestPushRejectedWhenRemoteIsAhead(t *testing.T) {
 
 // 一条远程都没有：明说，不去猜一个。
 func TestPushWithoutRemote(t *testing.T) {
+	t.Parallel()
 	r := tempRepo(t)
 
 	err := r.Push(context.Background(), "main")
@@ -211,6 +218,7 @@ func TestPushWithoutRemote(t *testing.T) {
 
 // 有远程但没有 origin：也不猜 —— 多远程时哪个才是「那个远程」只有用户知道。
 func TestPushWithoutOriginDoesNotGuess(t *testing.T) {
+	t.Parallel()
 	r := tempRepo(t)
 	bare := bareRemote(t)
 	git(t, r.Root, "remote", "add", "upstream", bare)
@@ -227,6 +235,7 @@ func TestPushWithoutOriginDoesNotGuess(t *testing.T) {
 // 没有远程时抓取不该报错（git 自己就是静默退 0）—— 界面那边靠 Remotes
 // 判按钮，不靠这条命令失败。
 func TestFetchWithoutRemoteIsQuiet(t *testing.T) {
+	t.Parallel()
 	r := tempRepo(t)
 	if err := r.Fetch(context.Background()); err != nil {
 		t.Errorf("没有远程时 fetch --all 本来就什么都不做：%v", err)
@@ -236,6 +245,7 @@ func TestFetchWithoutRemoteIsQuiet(t *testing.T) {
 // 分离 HEAD 上推送：这里 branch 是短哈希，绝不能把它当成一条分支名推出去
 // （git 会报「src refspec 不匹配」），要说「先有分支」。
 func TestPushOnDetachedHead(t *testing.T) {
+	t.Parallel()
 	r, bare := linkedRepo(t)
 	ctx := context.Background()
 	if err := r.Push(ctx, "main"); err != nil {
@@ -263,6 +273,7 @@ func TestPushOnDetachedHead(t *testing.T) {
 
 // 凭证：我们没有输入口令的地方，所以出路只有「在终端里登录一次」。
 func TestRemoteNeedsCredentials(t *testing.T) {
+	t.Parallel()
 	f := Describe(OpFetch, errors.New(
 		"fatal: could not read Username for 'https://github.com': terminal prompts disabled"))
 	if f.Title != "远程要你登录" {
@@ -275,6 +286,7 @@ func TestRemoteNeedsCredentials(t *testing.T) {
 
 // 强制推送：带 --force-with-lease 覆盖远程分支。
 func TestPushForceOverwrites(t *testing.T) {
+	t.Parallel()
 	r, bare := linkedRepo(t)
 	ctx := context.Background()
 
@@ -304,6 +316,7 @@ func TestPushForceOverwrites(t *testing.T) {
 
 // 推送标签到远程。
 func TestPushTag(t *testing.T) {
+	t.Parallel()
 	r, bare := linkedRepo(t)
 	ctx := context.Background()
 
@@ -321,6 +334,7 @@ func TestPushTag(t *testing.T) {
 
 // 删除远程分支。
 func TestDeleteRemoteBranch(t *testing.T) {
+	t.Parallel()
 	r, bare := linkedRepo(t)
 	ctx := context.Background()
 

@@ -54,6 +54,7 @@ var surfaceLifters = map[string]bool{
 // 而 shell_style.go 自己就定义着这两个函数 —— 照子串扫会把定义处和解释处
 // 一起拎出来。
 func TestNoNeumorphicControls(t *testing.T) {
+	t.Parallel()
 	for _, path := range designGuardFiles(t) {
 		fset := token.NewFileSet()
 		f, err := parser.ParseFile(fset, path, nil, 0)
@@ -102,6 +103,7 @@ func TestNoNeumorphicControls(t *testing.T) {
 // 把拟态删掉就完事，剩下的是一颗既没有洗色也没有发丝边的裸按钮 —— 比拟态更
 // 不统一。所以两头一起盯。
 func TestSettingsButtonsUseTheSharedWashLanguage(t *testing.T) {
+	t.Parallel()
 	for _, path := range designGuardFiles(t) {
 		src := readFile(t, path)
 		for _, fn := range []string{"settingsButton", "settingsMiniButton"} {

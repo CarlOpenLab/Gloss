@@ -182,6 +182,7 @@ func TestReadConfigOutsideRepo(t *testing.T) {
 
 // 值里可以带换行（多行值就是这么存的），解析不能把它切断。
 func TestParseConfigListKeepsMultilineValues(t *testing.T) {
+	t.Parallel()
 	raw := strings.Join([]string{
 		ScopeSystem, "file:/etc/gitconfig", "core.editor\nvim",
 		ScopeGlobal, "file:/home/u/.gitconfig", "alias.co\ncheckout",
@@ -206,6 +207,7 @@ func TestParseConfigListKeepsMultilineValues(t *testing.T) {
 }
 
 func TestCheckConfigKey(t *testing.T) {
+	t.Parallel()
 	ok := []string{"core.autocrlf", "url.git@github.com:.insteadof", "user.name", "credential.https://x.y.helper"}
 	for _, k := range ok {
 		if err := checkConfigKey(k); err != nil {

@@ -9,10 +9,23 @@ permissions:
   contents: write
 
 jobs:
+  # 发版门禁：历史上有 8 个用例从提交起就失败（CI 从未跑 go test，没人发现）。
+  # 测试不过就不许建 release、更不许出包。
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Run tests
+        run: go test ./... -count=1
+
   # 先建好 draft release 并把 CHANGELOG 的对应段落写进去。
   # mygo -upload 对已存在的 release 不会再写 notes，所以这里必须自己带；
   # 串行建一次也能避免几个 build job 并发调 gh release create 造出重复 release。
   create-release:
+    needs: test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

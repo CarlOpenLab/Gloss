@@ -35,9 +35,6 @@ type conflictRegion struct {
 	oursLabel, theirsLabel string
 }
 
-// oursLines 是这块冲突里「我们这边」在文本中占的行下标（含标记行）。
-func (r conflictRegion) span() (int, int) { return r.start, r.end }
-
 // parseConflictRegions 扫出文本里所有的冲突块。
 //
 // 认不出标记的行一律当普通内容：用户可能已经手工改过一半（删了 >>>>>>> 却
@@ -102,19 +99,6 @@ func conflictChoiceLines(r conflictRegion, choice conflictChoice) []string {
 		return append(append([]string{}, r.ours...), r.theirs...)
 	}
 	return nil
-}
-
-// replaceConflictRegion 把一块冲突按选择的结果换成纯正文，返回新的文本行。
-//
-// 下游只改这一块、其余原样搬过来：用户点了「用我这边」之后，别的块仍然
-// 是冲突状态（还带着标记），要一个一个选完 —— 一次点掉全部冲突那是另一颗
-// 按钮的事（顶上那条的「用当前分支的」）。
-func replaceConflictRegion(lines []string, r conflictRegion, choice conflictChoice) []string {
-	take := conflictChoiceLines(r, choice)
-	out := make([]string, 0, len(lines)-(r.end-r.start+1)+len(take))
-	out = append(out, lines[:r.start]...)
-	out = append(out, take...)
-	return append(out, lines[r.end+1:]...)
 }
 
 // conflictRegionHint 是挂在冲突块上方的那行说明里的两边名字。

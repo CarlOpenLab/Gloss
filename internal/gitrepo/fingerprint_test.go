@@ -31,6 +31,7 @@ func fps(t *testing.T, dir string) string {
 // TestStateFingerprintTracksChanges 验证指纹在仓库实际上没变时保持不变，
 // 工作区、提交、引用、储藏每动一处都会被它捕捉到。
 func TestStateFingerprintTracksChanges(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	runGitT(t, dir, "init", "-b", "main")
 	runGitT(t, dir, "config", "user.email", "test@example.com")

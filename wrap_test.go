@@ -11,6 +11,7 @@ import (
 // 代码视图的自动换行是一份共享设置：主界面的编辑器 tab 和整文件代码编辑器
 // 看的是同一个开关，默认关，切换后落盘。
 func TestCodeWrapSharedByBothCodeEditors(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	a := richApp(t)
 	a.attachStore(store.Open(dir))
@@ -67,6 +68,7 @@ func TestCodeWrapSharedByBothCodeEditors(t *testing.T) {
 
 // 整文件代码编辑器底栏的换行按钮：点一下开、再点一下关，两处代码视图跟着变。
 func TestCodeEditorWrapButtonTogglesSharedSetting(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	a.attachStore(store.Open(t.TempDir()))
 	a.setViewMode(viewModeEditor)
@@ -143,6 +145,7 @@ func TestWrapSettingSwitchesPersist(t *testing.T) {
 
 // 对比弹窗工具条上的换行按钮：和改动区共享同一个 diff 换行开关。
 func TestCompareWrapButtonTogglesSharedSetting(t *testing.T) {
+	t.Parallel()
 	a, _ := compareApp(t)
 	a.attachStore(store.Open(t.TempDir()))
 	a.startCompare("main", "feature")
@@ -186,6 +189,7 @@ func TestCompareWrapButtonTogglesSharedSetting(t *testing.T) {
 
 // 改动区头栏的换行按钮：点一下 diff 长行折行，改动区与对比弹窗共享开关。
 func TestReviewWrapButtonTogglesSharedSetting(t *testing.T) {
+	t.Parallel()
 	a, _ := compareApp(t)
 	a.attachStore(store.Open(t.TempDir()))
 	settle(t, a)
@@ -216,6 +220,7 @@ func TestReviewWrapButtonTogglesSharedSetting(t *testing.T) {
 
 // 主界面编辑器 tab 栏右端的换行按钮：点一下切换共享设置，当前 tab 立刻折行。
 func TestEditorTabBarWrapButtonTogglesSharedSetting(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	a.attachStore(store.Open(t.TempDir()))
 	a.setViewMode(viewModeEditor)
@@ -247,6 +252,7 @@ func TestEditorTabBarWrapButtonTogglesSharedSetting(t *testing.T) {
 // diff 视图的自动换行也是一份共享设置：改动区和对比弹窗共用，默认关，
 // 切换后落盘。
 func TestDiffWrapSharedByReviewAndCompare(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	a, _ := compareApp(t)
 	a.attachStore(store.Open(dir))

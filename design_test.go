@@ -31,6 +31,7 @@ var radiusLiteralExceptions = map[string]string{
 
 // TestNoRawRadiusLiterals 断言非测试代码里不再出现圆角数字字面量。
 func TestNoRawRadiusLiterals(t *testing.T) {
+	t.Parallel()
 	for _, path := range designGuardFiles(t) {
 		for _, lit := range designCallArgs(t, path, "Radius") {
 			if _, ok := radiusLiteralExceptions[filepath.Base(path)+":"+lit]; ok {
@@ -50,6 +51,7 @@ func TestNoRawRadiusLiterals(t *testing.T) {
 // 变成 8 和 14，无声无息地滑出规范的六档，而改 t.Radius 的人只会以为自己只动了
 // 框架自绘控件。
 func TestNoDerivedRadii(t *testing.T) {
+	t.Parallel()
 	for _, path := range designGuardFiles(t) {
 		fset := token.NewFileSet()
 		f, err := parser.ParseFile(fset, path, nil, 0)
@@ -93,6 +95,7 @@ var fontLiteralExceptions = map[string]string{
 
 // TestNoRawFontSizeLiterals 断言 FontSize 的实参是 token 或变量，不是裸数字。
 func TestNoRawFontSizeLiterals(t *testing.T) {
+	t.Parallel()
 	for _, path := range designGuardFiles(t) {
 		for _, lit := range designCallArgs(t, path, "FontSize") {
 			key := filepath.Base(path) + ":" + lit
@@ -112,6 +115,7 @@ func TestNoRawFontSizeLiterals(t *testing.T) {
 // 渲染下会一格糊一格清（同一排按钮有的边看起来重些），而且它多半是「觉得 1px
 // 太细、2px 太粗」的和稀泥，不是设计决定。
 func TestIntegerBorderWidths(t *testing.T) {
+	t.Parallel()
 	for _, path := range designGuardFiles(t) {
 		for _, meth := range []string{"Border", "BorderWidth"} {
 			for _, lit := range designCallArgs(t, path, meth) {
@@ -142,6 +146,7 @@ var frameworkLookAlikes = map[string]string{
 
 // TestNoFrameworkSkinnedControls 断言界面上不再出现框架自带一套皮肤的控件。
 func TestNoFrameworkSkinnedControls(t *testing.T) {
+	t.Parallel()
 	for _, path := range designGuardFiles(t) {
 		src, err := os.ReadFile(path)
 		if err != nil {
@@ -245,6 +250,7 @@ func exprText(fset *token.FileSet, e ast.Expr) string {
 // 内圆最多和外圆一样圆，否则角上会出现一块楔形灰带 —— 这是 2026-10-30 在
 // Windows 上看到的那种「内外两套弧」。
 func TestShellCardRadiusIsConcentric(t *testing.T) {
+	t.Parallel()
 	for _, goos := range []string{"darwin", "windows", "linux"} {
 		win, card := shellWindowRadiusFor(goos), shellCardRadiusFor(goos)
 
@@ -332,6 +338,7 @@ var opaqueSurfaceOwners = map[string]string{
 // TestAcrylicLayersUseWashes 断言亚克力层（工作卡、侧栏）上的函数不直接用
 // 不透明的面，也不用自带不透明底的框架控件。
 func TestAcrylicLayersUseWashes(t *testing.T) {
+	t.Parallel()
 	used := map[string]bool{}
 	for _, path := range designGuardFiles(t) {
 		fset := token.NewFileSet()

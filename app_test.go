@@ -208,6 +208,7 @@ func writeFile(t *testing.T, path, content string) {
 }
 
 func TestViewShowsChangedFiles(t *testing.T) {
+	t.Parallel()
 	a := testApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 
@@ -224,6 +225,7 @@ func TestViewShowsChangedFiles(t *testing.T) {
 }
 
 func TestViewShowsTotals(t *testing.T) {
+	t.Parallel()
 	a := testApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 
@@ -237,6 +239,7 @@ func TestViewShowsTotals(t *testing.T) {
 }
 
 func TestViewShowsRepoAndBranch(t *testing.T) {
+	t.Parallel()
 	a := testApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 
@@ -250,6 +253,7 @@ func TestViewShowsRepoAndBranch(t *testing.T) {
 
 // 筛选只留匹配的文件，不匹配的连同其目录一起消失。
 func TestFilterNarrowsTree(t *testing.T) {
+	t.Parallel()
 	a := testApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 
@@ -269,6 +273,7 @@ func TestFilterNarrowsTree(t *testing.T) {
 }
 
 func TestFilterNoMatchShowsMessage(t *testing.T) {
+	t.Parallel()
 	a := testApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 
@@ -281,6 +286,7 @@ func TestFilterNoMatchShowsMessage(t *testing.T) {
 }
 
 func TestViewedCount(t *testing.T) {
+	t.Parallel()
 	a := testApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 
@@ -307,6 +313,7 @@ func TestViewedCount(t *testing.T) {
 // 文件内容变了，之前的「已 review」标记必须失效 —— 否则改完代码
 // 界面还显示看过了，等于骗自己。
 func TestViewedInvalidatedWhenContentChanges(t *testing.T) {
+	t.Parallel()
 	a := testApp(t)
 	f := a.files[0]
 	a.toggleViewed(f)
@@ -339,6 +346,7 @@ func TestViewedInvalidatedWhenContentChanges(t *testing.T) {
 }
 
 func TestEmptyStateBeforeOpeningRepo(t *testing.T) {
+	t.Parallel()
 	a := newApp()
 	tt := ui.NewTester(a.view, 1280, 860)
 
@@ -351,6 +359,7 @@ func TestEmptyStateBeforeOpeningRepo(t *testing.T) {
 // 句话，该请用户换一个文件夹；别的失败（比如仓库读到一半出错）重试才有意义，
 // 而且 git 自己那句话是唯一的具体信息，得留着。
 func TestFailedStateShowsError(t *testing.T) {
+	t.Parallel()
 	// 真的去开一个不是仓库的目录，把 gitrepo → app 这段路走完：errNotRepo
 	// 就是在这条路上被打上的
 	a := newApp()
@@ -426,6 +435,7 @@ func TestFailedStateShowsError(t *testing.T) {
 
 // 深色和浅色两套配色都要能正常渲染（配色选取走的是 Theme.Dark 分支）。
 func TestRendersInBothThemes(t *testing.T) {
+	t.Parallel()
 	for _, dark := range []bool{false, true} {
 		a := testApp(t)
 		tt := ui.NewTester(a.view, 1280, 860)
@@ -438,6 +448,7 @@ func TestRendersInBothThemes(t *testing.T) {
 
 // 窄窗口下不能崩（侧栏固定宽 280，主区被压缩到很窄）。
 func TestNarrowWindow(t *testing.T) {
+	t.Parallel()
 	a := testApp(t)
 	tt := ui.NewTester(a.view, 420, 320)
 	tt.SetSize(360, 300)
@@ -449,6 +460,7 @@ func TestNarrowWindow(t *testing.T) {
 // 打开本仓库自己 —— 临时仓库里只有两三个小文件，这里是真的、有历史、
 // 文件又多的大仓库，加载路径上的每一条都过一遍。
 func TestOpenThisRepo(t *testing.T) {
+	t.Parallel()
 	dir, err := os.Getwd()
 	if err != nil {
 		t.Fatal(err)

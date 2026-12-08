@@ -9,6 +9,7 @@ import (
 
 // 方向键在「改动」文件列表里上下移选中，跳过中间的目录行。
 func TestNavFileMovesSelection(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	settle(t, a)
 
@@ -56,6 +57,7 @@ func TestNavFileMovesSelection(t *testing.T) {
 
 // 连续按到边界不能跑出列表，也不能卡死。
 func TestNavFileStopsAtEdges(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	settle(t, a)
 
@@ -84,6 +86,7 @@ func TestNavFileStopsAtEdges(t *testing.T) {
 
 // 空列表（没有改动）时按方向键不能崩。
 func TestNavFileEmpty(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	a.files = nil
 	a.tree = nil
@@ -106,6 +109,7 @@ func realFiles(rows []filetree.Row) []int {
 // 真的按下箭头要能选中文件 —— 上面几条直接调 navFile，这条盯的是 keys.go
 // 里那把键接没接上。
 func TestArrowKeySelectsFile(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	a.sidebarOn = true
 	settle(t, a)

@@ -15,6 +15,7 @@ import (
 
 // 快捷键 ⌘⇧N / 菜单「新建分支…」：从当前 HEAD 起步，建好切过去。
 func TestCreateBranchFromMenu(t *testing.T) {
+	t.Parallel()
 	a := branchApp(t)
 	tt := ui.NewTester(a.view, 1280, 900)
 	dir := a.repoPath
@@ -47,6 +48,7 @@ func TestCreateBranchFromMenu(t *testing.T) {
 
 // 侧栏右键重命名非当前分支：原分支名消失，新分支名出现。
 func TestRenameBranchDialog(t *testing.T) {
+	t.Parallel()
 	a := branchApp(t)
 	tt := ui.NewTester(a.view, 1280, 900)
 	dir := a.repoPath
@@ -90,6 +92,7 @@ func TestRenameBranchDialog(t *testing.T) {
 // 名字打了一半，手一抖点在对话框外面的背景上，连同步取消问都不问就没了 ——
 // 这条盯着「误触不关」；Esc 和「取消」是显式动作，照旧关。
 func TestNewBranchDialogSurvivesBackdropClick(t *testing.T) {
+	t.Parallel()
 	a := branchApp(t)
 	tt := ui.NewTester(a.view, 1280, 900)
 	settle(t, a)
@@ -131,6 +134,7 @@ func TestNewBranchDialogSurvivesBackdropClick(t *testing.T) {
 
 // 重命名当前分支：HEAD 自动跟随更新，工具栏分支芯片刷新。
 func TestRenameCurrentBranchUpdatesChip(t *testing.T) {
+	t.Parallel()
 	a := branchApp(t)
 	tt := ui.NewTester(a.view, 1280, 900)
 	dir := a.repoPath
@@ -164,6 +168,7 @@ func TestRenameCurrentBranchUpdatesChip(t *testing.T) {
 
 // 重命名撞同名：git 拒绝，错误留在对话框中，对话框保持开启。
 func TestRenameFailureStaysInDialog(t *testing.T) {
+	t.Parallel()
 	a := branchApp(t)
 	tt := ui.NewTester(a.view, 1280, 900)
 	settle(t, a)
@@ -193,6 +198,7 @@ func TestRenameFailureStaysInDialog(t *testing.T) {
 
 // 删除已合并分支：弹一次确认框，点确认后分支被删除。
 func TestDeleteBranchAsksThenDeletes(t *testing.T) {
+	t.Parallel()
 	dir := newRepoDir(t)
 	writeFile(t, filepath.Join(dir, "a.txt"), "base\n")
 	runGit(t, dir, "add", ".")
@@ -233,6 +239,7 @@ func TestDeleteBranchAsksThenDeletes(t *testing.T) {
 
 // 删除未合并分支：初次 -d 拒绝，自动触发二次确认「仍然删除」，确认后强制 -D 删除。
 func TestDeleteUnmergedBranchAsksTwice(t *testing.T) {
+	t.Parallel()
 	a := branchApp(t) // topic 上有未合并的提交
 	tt := ui.NewTester(a.view, 1280, 900)
 	dir := a.repoPath
@@ -283,6 +290,7 @@ func TestDeleteUnmergedBranchAsksTwice(t *testing.T) {
 
 // 当前分支（HEAD 所在）在菜单里：「检出」与「删除分支」均置灰。
 func TestDeleteCurrentBranchDisabled(t *testing.T) {
+	t.Parallel()
 	a := branchApp(t)
 	tt := ui.NewTester(a.view, 1280, 900)
 	settle(t, a)
@@ -308,6 +316,7 @@ func TestDeleteCurrentBranchDisabled(t *testing.T) {
 
 // 复制分支名写进剪贴板。
 func TestCopyBranchName(t *testing.T) {
+	t.Parallel()
 	a := branchApp(t)
 	tt := ui.NewTester(a.view, 1280, 900)
 	settle(t, a)
@@ -329,6 +338,7 @@ func TestCopyBranchName(t *testing.T) {
 
 // 侧栏右键合并分支：把非 HEAD 分支干净合并进当前分支。
 func TestMergeInFromRefMenu(t *testing.T) {
+	t.Parallel()
 	a := branchApp(t) // main 上有 a.txt，topic 上多一个 b.txt
 	tt := ui.NewTester(a.view, 1280, 900)
 	dir := a.repoPath
@@ -352,6 +362,7 @@ func TestMergeInFromRefMenu(t *testing.T) {
 
 // 合并撞冲突：git 退出非 0，进入 PendingMerge 状态并展示琥珀色状态条。
 func TestMergeConflictEntersPendingBar(t *testing.T) {
+	t.Parallel()
 	dir := newRepoDir(t)
 	writeFile(t, filepath.Join(dir, "a.txt"), "base\n")
 	runGit(t, dir, "add", ".")
@@ -387,6 +398,7 @@ func TestMergeConflictEntersPendingBar(t *testing.T) {
 
 // 变基到指定分支：弹确认对话框，确认后成功变基。
 func TestRebaseOntoFromRefMenu(t *testing.T) {
+	t.Parallel()
 	a := branchApp(t)
 	tt := ui.NewTester(a.view, 1280, 900)
 	settle(t, a)
@@ -427,6 +439,7 @@ func TestRebaseOntoFromRefMenu(t *testing.T) {
 
 // 强制推送二次确认：提示 --force-with-lease 并在确认后推送到远程。
 func TestForcePushDialog(t *testing.T) {
+	t.Parallel()
 	a, bare := remoteApp(t)
 	tt := ui.NewTester(a.view, 1280, 900)
 	dir := a.repoPath
@@ -472,6 +485,7 @@ func TestForcePushDialog(t *testing.T) {
 
 // 标签右键菜单：推送标签到远程。
 func TestPushTagFromMenu(t *testing.T) {
+	t.Parallel()
 	a, bare := remoteApp(t)
 	tt := ui.NewTester(a.view, 1280, 900)
 	dir := a.repoPath
@@ -501,6 +515,7 @@ func TestPushTagFromMenu(t *testing.T) {
 // 本地分支右键菜单里也能删远程那份：只在它真有上游时才出现，删掉的确实是
 // 远程分支，本地分支留着。
 func TestLocalBranchMenuDeletesItsUpstream(t *testing.T) {
+	t.Parallel()
 	a, bare := remoteApp(t)
 	tt := ui.NewTester(a.view, 1280, 900)
 	dir := a.repoPath
@@ -543,6 +558,7 @@ func TestLocalBranchMenuDeletesItsUpstream(t *testing.T) {
 
 // 远程分支右键菜单：删除远程分支（带确认）。
 func TestDeleteRemoteBranchDialog(t *testing.T) {
+	t.Parallel()
 	a, bare := remoteApp(t)
 	tt := ui.NewTester(a.view, 1280, 900)
 	dir := a.repoPath

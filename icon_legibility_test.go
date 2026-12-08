@@ -55,6 +55,7 @@ func iconInk(t *testing.T, svg *ui.SVG, size float32) (solid int, weight float64
 // 的数 —— 是「不到一个像素宽的那层灰被填实」这件事本身。16px 下反而设上限：
 // 那颗画得大，笔画一起加重会糊成色块。
 func TestSparkleIconIsLegibleAtButtonSize(t *testing.T) {
+	t.Parallel()
 	solid, weight := iconInk(t, iconSparkle, 11)
 	if solid < 80 {
 		t.Errorf("11px 上火花的实心像素只有 %d —— 笔画被摊薄到半个像素以下，四只角糊在一起。", solid)
@@ -86,6 +87,7 @@ func TestSparkleIconIsLegibleAtButtonSize(t *testing.T) {
 // 「描边」和「填充」的区别本身，比数像素数更靠得住 —— 两头都能数出几十个
 // 实心像素，只有中心的空与不空分得开。
 func TestSparkleIconStaysAnOutline(t *testing.T) {
+	t.Parallel()
 	const size = 11
 	n := int(size) + 4
 	view := func(c *ui.Context) {

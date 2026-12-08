@@ -61,6 +61,7 @@ func resetUIFontStep(t *testing.T) {
 // 不是「约等于」：13.0 这一档在默认档下必须正好是 13.0。缩放写在 1.0 倍上，
 // 却因为先乘再 round 而落成 12.9，用户看到的是「什么都没调，正文就小了一号」。
 func TestUIFontScaleResetsToSpec(t *testing.T) {
+	t.Parallel()
 	resetUIFontStep(t)
 	for _, b := range uiFontBases {
 		if b.tok != b.spec {
@@ -76,6 +77,7 @@ func TestUIFontScaleResetsToSpec(t *testing.T) {
 //
 // 逐个档位盯而不只盯正文：任何一档没变大，界面就是一半大一半小。
 func TestUIFontScaleGrowsText(t *testing.T) {
+	t.Parallel()
 	resetUIFontStep(t)
 	before := make([]float32, len(uiFontBases))
 	for i, b := range uiFontBases {
@@ -97,6 +99,7 @@ func TestUIFontScaleGrowsText(t *testing.T) {
 // 和上面那条是一对：只有放大的那条，缩小的方向可以是恒等函数，用户拧小旋钮
 // 什么都不会发生。
 func TestUIFontScaleShrinksText(t *testing.T) {
+	t.Parallel()
 	resetUIFontStep(t)
 	// 基准先在默认档下取一遍，再把档位拨小 —— 顺序反了的话，取到的是拨小之后的
 	// 数，「变小」这一条就永远证不出来。
@@ -121,6 +124,7 @@ func TestUIFontScaleShrinksText(t *testing.T) {
 // 基准）。同一个基准取五次必须还是同一个数，多取一次就涨一截的话，开着界面
 // 几分钟字就涨出屏幕了。
 func TestUIFontScaleIsNotCompounded(t *testing.T) {
+	t.Parallel()
 	resetUIFontStep(t)
 	setUIFontSizeStep(uiFontSizeDefault + 1)
 
@@ -151,6 +155,7 @@ func TestUIFontScaleIsNotCompounded(t *testing.T) {
 // `FontSize(textBody)` 这段子串（内层那次调用），用 strings.Contains 会把
 // 正确的代码判成错的。
 func TestUIFontScaleReachesEveryToken(t *testing.T) {
+	t.Parallel()
 	want := map[string]bool{}
 	for _, b := range uiFontBases {
 		want[b.name] = true
@@ -189,6 +194,7 @@ func TestUIFontScaleReachesEveryToken(t *testing.T) {
 // 下一帧字号就是 12 倍 —— 界面直接涨出窗口。所以进 setUIFontSizeStep 的值必须
 // 夹回 [min, max]；而范围内的值夹一遍必须还是自己，夹掉了就不是「档位」了。
 func TestUIFontSizeStepClamps(t *testing.T) {
+	t.Parallel()
 	resetUIFontStep(t)
 	for _, step := range []float32{uiFontSizeMin, uiFontSizeDefault, uiFontSizeMax} {
 		if got := setUIFontSizeStep(step); got != step {
@@ -206,6 +212,7 @@ func TestUIFontSizeStepClamps(t *testing.T) {
 // TestUIFontSizeAppliesInTheRunningApp 从应用上读：设置改了，正在跑的界面
 // 的字号跟着变。
 func TestUIFontSizeAppliesInTheRunningApp(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	resetUIFontStep(t)
 
@@ -228,6 +235,7 @@ func TestUIFontSizeAppliesInTheRunningApp(t *testing.T) {
 
 // TestUIFontSizePersists 界面字号要落进配置，下次启动才恢复得了。
 func TestUIFontSizePersists(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	resetUIFontStep(t)
 

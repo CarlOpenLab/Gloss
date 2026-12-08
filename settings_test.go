@@ -188,7 +188,9 @@ func TestSettingsModalInteractions(t *testing.T) {
 		t.Errorf("接入后模型应首选 deepseek，实际为: %s", current.Model)
 	}
 
-	// 点击芯片切换模型（带 provider 命名空间）
+	// 点击芯片切换模型（带 provider 命名空间）。模型列表在设置窗口的
+	// 滚动区里，第二行落在可视区外，先滚到能看见再点。
+	scrollTo(t, st, "codex-2/gpt-6-sol", settingsWindowH)
 	if err := st.Click("codex-2/gpt-6-sol"); err != nil {
 		t.Fatalf("点击选择 codex-2/gpt-6-sol 芯片: %v", err)
 	}
@@ -544,6 +546,7 @@ func TestThemeAndLocaleSettings(t *testing.T) {
 // 分段控件也随之删除。这里钉住剩下的事实 —— 「关于」页左上角那一枚解得出、
 // 尺寸对，而不是它解不出、那一块退化成空白色片。
 func TestTheBrandIconDecodesAtTheSizeTheBuildExpects(t *testing.T) {
+	t.Parallel()
 	img, err := png.Decode(bytes.NewReader(brandIconPNG))
 	if err != nil {
 		t.Fatalf("decode brand icon: %v", err)
@@ -560,6 +563,7 @@ func TestTheBrandIconDecodesAtTheSizeTheBuildExpects(t *testing.T) {
 // TestToggleEditActive：详情页开关可开可关 —— 关掉当前生效的供应商后
 // 处于「没有激活供应商」的状态，store.Provider() 回落环境变量。
 func TestToggleEditActive(t *testing.T) {
+	t.Parallel()
 	a := newApp()
 	s := store.Open(t.TempDir())
 	cfg := store.Config{
@@ -654,6 +658,7 @@ func TestSettingsDialogSavesProviders(t *testing.T) {
 
 // 视图默认左右对照（split）模式。
 func TestSplitSettingDefault(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	settle(t, a)
 	if !a.split {
@@ -747,6 +752,7 @@ func TestUpdatesSettingsPane(t *testing.T) {
 
 // 默认的 loadUpdatePrefs 在没注册 updater 插件的测试进程里也必须安全返回。
 func TestUpdatePrefsWithoutPlugin(t *testing.T) {
+	t.Parallel()
 	prefs := loadUpdatePrefs()
 	if prefs.available {
 		t.Error("未打包的测试进程不应报告自动更新可用")
@@ -816,6 +822,7 @@ func TestAutoFetchSettingPersists(t *testing.T) {
 
 // 亚克力设置要落进配置文件：下次启动时窗口材质和不透明度都得回来。
 func TestAcrylicSettingsPersist(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	a := newApp()
 	a.attachStore(store.Open(dir))

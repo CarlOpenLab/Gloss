@@ -250,19 +250,6 @@ func (p lanePreset) lanes(dark bool) [laneCount]ui.Color {
 	return p.light
 }
 
-// lanePresetLabel 是方案在界面上的名字与说明。id 存进配置，名字只给人看，
-// 所以它跟着界面语言走（见 T）。
-func lanePresetLabel(id string) (name, desc string) {
-	switch id {
-	case "vivid":
-		return T("鲜艳", "Vivid"), T("彩度更高 · 投影与强光环境", "Higher chroma · Projectors and glare")
-	case "mono":
-		return T("灰阶", "Grayscale"), T("不靠色相 · 打印与色觉辅助", "No hue · Print and color-vision friendly")
-	default:
-		return T("经典", "Classic"), T("莫兰迪 8 色 · 出厂默认", "Morandi 8 · Shipped default")
-	}
-}
-
 // laneSet 是设置里选出来的「方案 + 覆盖」，和 store.Config 的三个字段一一对应。
 type laneSet struct {
 	preset string

@@ -19,6 +19,7 @@ import (
 // 如果把它当成用户写的需求再喂给模型，模型看见一个现成的合法分支名会原样
 // 抄回来 —— 于是再点多少次都是同一个名字。
 func TestAIBranchRerollDoesNotFeedBackSuggestion(t *testing.T) {
+	t.Parallel()
 	const suggestion = "chore/add-vue-tsconfig"
 
 	var mu sync.Mutex
@@ -73,6 +74,7 @@ func TestAIBranchRerollDoesNotFeedBackSuggestion(t *testing.T) {
 // TestAIBranchSendsTypedIntent 验证名字框里打的字真的进了请求。
 // 用户报的是「框里明明有输入，AI 却始终给同一个名字」——先钉住这条链路。
 func TestAIBranchSendsTypedIntent(t *testing.T) {
+	t.Parallel()
 	var mu sync.Mutex
 	var userMessage string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -123,6 +125,7 @@ func TestAIBranchSendsTypedIntent(t *testing.T) {
 // 旧请求的响应要等一会儿才回来，不能让它在回来时清掉新请求的状态、
 // 把新请求的答案丢掉。
 func TestAIBranchStaleResponseDoesNotClobberNewer(t *testing.T) {
+	t.Parallel()
 	started := make(chan struct{})
 	release := make(chan struct{})
 	var once sync.Once
@@ -177,6 +180,7 @@ func TestAIBranchStaleResponseDoesNotClobberNewer(t *testing.T) {
 // TestAIBranchKeepsEditMadeWhileWaiting 覆盖「等结果时用户又改了名字框」：
 // 迟到的那份结果不能覆盖用户后来写的东西。
 func TestAIBranchKeepsEditMadeWhileWaiting(t *testing.T) {
+	t.Parallel()
 	release := make(chan struct{})
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		select {
@@ -206,6 +210,7 @@ func TestAIBranchKeepsEditMadeWhileWaiting(t *testing.T) {
 
 // 侧栏「分支」标题右边的 + 直接打开新建分支对话框，不再先弹一次菜单。
 func TestSidebarBranchHeaderHasNewBranchButton(t *testing.T) {
+	t.Parallel()
 	a := branchApp(t)
 	tt := ui.NewTester(a.view, 1280, 900)
 	settle(t, a)

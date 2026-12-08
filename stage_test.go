@@ -107,6 +107,7 @@ func fileListOf(a *app) []string {
 
 // 点勾选框 = 把文件放进 index。之后界面自己也得分段。
 func TestStageBoxStagesFile(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	tt.Frame()
@@ -145,6 +146,7 @@ func TestStageBoxStagesFile(t *testing.T) {
 
 // 删掉的文件点勾选框能放进 index，再点一次能拿出来。
 func TestStageBoxStagesDeletedFile(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	// 在工作区删掉已提交的 a.go / README.md
 	if err := os.Remove(filepath.Join(a.repoPath, "README.md")); err != nil {
@@ -179,6 +181,7 @@ func TestStageBoxStagesDeletedFile(t *testing.T) {
 
 // 提交按钮：把 index 里的东西提交成一次提交，消息从输入框来。
 func TestCommitButtonCommitsStagedFiles(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	runGit(t, a.repoPath, "add", "README.md")
 	a.reload()
@@ -222,6 +225,7 @@ func TestCommitButtonCommitsStagedFiles(t *testing.T) {
 
 // ⌘⏎ 提交 —— 输入框里回车是换行，所以提交走的是带 ⌘ 的这一路。
 func TestCommitWithCmdEnter(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	runGit(t, a.repoPath, "add", "README.md")
 	a.reload()
@@ -243,6 +247,7 @@ func TestCommitWithCmdEnter(t *testing.T) {
 
 // 没有暂存的东西时提交不了：按钮灰着，⌘⏎ 也不该真发出一次注定失败的提交。
 func TestCommitNeedsStagedChanges(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	tt.Click("提交信息")
@@ -269,6 +274,7 @@ func TestCommitNeedsStagedChanges(t *testing.T) {
 
 // 提交被钩子拦下：git 的原话留在 Detail 里，消息一个字都不能丢。
 func TestCommitFailureKeepsMessage(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	hooks := filepath.Join(a.repoPath, ".git", "hooks")
 	writeFile(t, filepath.Join(hooks, "pre-commit"),
@@ -324,6 +330,7 @@ func TestCommitFailureKeepsMessage(t *testing.T) {
 
 // 失败横幅可以关掉。
 func TestOpErrorBannerDismissable(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	a.opErr = &gitrepo.Failure{Title: "这次暂存没成功", Hint: "再试一次。", Detail: "error: nope"}
 	tt := ui.NewTester(a.view, 1280, 860)
@@ -346,6 +353,7 @@ func TestOpErrorBannerDismissable(t *testing.T) {
 
 // 草稿跟着仓库存：切走再切回来，写了一半的话还在；别的仓库有自己的那份。
 func TestCommitDraftPerRepo(t *testing.T) {
+	t.Parallel()
 	a := newApp()
 	dirA, dirB := dirtyRepoDir(t), dirtyRepoDir(t)
 
@@ -373,6 +381,7 @@ func TestCommitDraftPerRepo(t *testing.T) {
 
 // 焦点离开提交框的那一帧落盘草稿 —— 不逐键存（store 一次要重写三个文件）。
 func TestCommitDraftSavedOnFocusLoss(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	tt.Frame()
@@ -394,6 +403,7 @@ func TestCommitDraftSavedOnFocusLoss(t *testing.T) {
 
 // 筛选词只对着路径，不对着内部的段落前缀 —— 搜「s:」不该把暂存段整个捞出来。
 func TestFilterIgnoresSectionKey(t *testing.T) {
+	t.Parallel()
 	a := halfApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	tt.Frame()
@@ -419,6 +429,7 @@ func TestFilterIgnoresSectionKey(t *testing.T) {
 // 「已 review」按段落各算各的：同一个路径在已暂存/未暂存是两份不同的
 // diff，也是两次不同的 review。
 func TestViewedIsPerSection(t *testing.T) {
+	t.Parallel()
 	a := halfApp(t)
 	staged := fileIn(t, a, gitrepo.SectionStaged, "README.md")
 	unstaged := fileIn(t, a, gitrepo.SectionUnstaged, "README.md")
@@ -446,6 +457,7 @@ func TestViewedIsPerSection(t *testing.T) {
 // 提交是最好观察的一处 —— 第二次提交会因为没有东西可提交而失败，界面上
 // 就会冒出一条本不该有的失败横幅。
 func TestCommitGateIgnoresSecondClick(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	runGit(t, a.repoPath, "add", "README.md")
 	a.reload()
@@ -483,6 +495,7 @@ func TestCommitGateIgnoresSecondClick(t *testing.T) {
 
 // 全部暂存与全部取消暂存：验证顶部药丸、全选勾选框、提交栏快捷药丸及 ⌘⇧A 快捷键。
 func TestStageAllAndUnstageAll(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	settle(t, a)

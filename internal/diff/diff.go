@@ -146,7 +146,10 @@ func Parse(raw string) []FileDiff {
 	oldLine, newLine := 0, 0
 
 	finishFile := func() {
-		if cur != nil && (len(cur.Hunks) > 0 || cur.OldPath != "" || cur.NewPath != "") {
+		// 没有路径的文件不收：AssignHunkIDs 会拿 Path() 算 hunk ID，
+		// 空路径会造出一批互相撞 ID 的 hunk。坏头（"diff --git " 无路径、
+		// "--- " 空路径）都在这里统一挡掉，不用在每个解析分支里补一遍。
+		if cur != nil && (cur.OldPath != "" || cur.NewPath != "") {
 			files = append(files, *cur)
 		}
 		cur = nil

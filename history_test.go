@@ -87,6 +87,7 @@ func graphApp(t *testing.T) *app {
 
 // 切到历史 tab：提交列表出来，并自动选中最近那个提交。
 func TestHistoryTabListsCommits(t *testing.T) {
+	t.Parallel()
 	a := histApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 
@@ -112,6 +113,7 @@ func TestHistoryTabListsCommits(t *testing.T) {
 
 // 历史 tab 主区显示选中提交的 diff —— 复用同一套 diff 视图。
 func TestHistoryShowsSelectedCommitDiff(t *testing.T) {
+	t.Parallel()
 	a := histApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 
@@ -139,6 +141,7 @@ func TestHistoryShowsSelectedCommitDiff(t *testing.T) {
 
 // 点另一条提交，主区跟着换。
 func TestHistoryClickCommitSwitchesDiff(t *testing.T) {
+	t.Parallel()
 	a := histApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 
@@ -169,6 +172,7 @@ func TestHistoryClickCommitSwitchesDiff(t *testing.T) {
 
 // 空仓库（一次提交都没有）单独给提示，不能报错。
 func TestHistoryEmptyRepo(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	if resolved, err := filepath.EvalSymlinks(dir); err == nil {
 		dir = resolved
@@ -193,6 +197,7 @@ func TestHistoryEmptyRepo(t *testing.T) {
 // 切 tab 会把筛选词清掉：两个列表的文件集完全不同，留着筛选词多半是
 // 一个文件都看不到。
 func TestSetTabClearsFilter(t *testing.T) {
+	t.Parallel()
 	a := histApp(t)
 	a.fileFilter = "a.txt"
 
@@ -204,6 +209,7 @@ func TestSetTabClearsFilter(t *testing.T) {
 }
 
 func TestShortWhen(t *testing.T) {
+	t.Parallel()
 	now := time.Date(2026, 10, 6, 12, 0, 0, 0, time.Local)
 	cases := []struct {
 		at   time.Time
@@ -231,6 +237,7 @@ func TestShortWhen(t *testing.T) {
 // 提交行应该能同时解析出 HEAD 本地分支、远程分支（如 origin/beta）和标签，
 // 并自动跳过 origin/HEAD 这种符号引用。
 func TestParseRefBadges(t *testing.T) {
+	t.Parallel()
 	// 场景 1：用户最关心的分支同步场景 —— 同时包含本地 HEAD 与远程 origin
 	t.Run("HEAD and remote branch", func(t *testing.T) {
 		got := parseRefBadges("HEAD -> beta, origin/beta", []string{"origin"})
@@ -308,6 +315,7 @@ func TestParseRefBadges(t *testing.T) {
 
 // 测试提交列表 UI 渲染中能够同时看到 HEAD 分支和 origin 分支徽章
 func TestCommitRowShowsRemoteBadge(t *testing.T) {
+	t.Parallel()
 	a := histApp(t)
 	a.remotes = []string{"origin"}
 	a.setTab(1)
@@ -334,6 +342,7 @@ func TestCommitRowShowsRemoteBadge(t *testing.T) {
 // 永远停在「正在读提交…」。第一次进来 commitSel 还是 -1，所以只有第二次
 // 才露馅。
 func TestHistoryTabTwice(t *testing.T) {
+	t.Parallel()
 	a := histApp(t)
 
 	a.setTab(1)
@@ -366,6 +375,7 @@ func TestHistoryTabTwice(t *testing.T) {
 
 // 从改动切回历史时立即恢复展示，不闪烁加载占位提示。
 func TestSwitchingTabsDoesNotFlicker(t *testing.T) {
+	t.Parallel()
 	a := histApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 
@@ -406,6 +416,7 @@ func TestSwitchingTabsDoesNotFlicker(t *testing.T) {
 // loadSeq：后发的把先发的撞掉，loadCommits 的结果被丢弃，a.commits
 // 一直是第一次进来时那份 —— 新提交看不见。
 func TestHistoryRefreshesCommits(t *testing.T) {
+	t.Parallel()
 	a := histApp(t)
 	a.setTab(1)
 	settle(t, a) // commitSel 这时才有值，下一次进来才会两个请求打架
@@ -429,6 +440,7 @@ func TestHistoryRefreshesCommits(t *testing.T) {
 // 有分支有合并的仓库：图上要出现多条泳道，行数和列表一一对应，点提交照样
 // 能换右边的 diff。
 func TestHistoryGraphOnBranchyRepo(t *testing.T) {
+	t.Parallel()
 	a := graphApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 
@@ -480,6 +492,7 @@ func TestHistoryGraphOnBranchyRepo(t *testing.T) {
 // 图形栏的宽度按整张图的最大泳道数定，不按当前行 —— 否则列表滚动时
 // 每一行的文字会跟着图左右横跳。
 func TestGraphWidthIsStable(t *testing.T) {
+	t.Parallel()
 	// 一条泳道的图必须比两条的窄。这里原来写的是 got != graphWidth(2) && got > 8+1*14
 	// —— 后半句是旧常量的字面量副本，泳道宽从 14 改到 20 之后就变成「30 > 22」，
 	// 测试直接红了，而它想说的根本不是那个。
@@ -516,6 +529,7 @@ func TestGraphWidthIsStable(t *testing.T) {
 // 忘了加图形栏自己的偏移，线全画到侧栏底下、还被列表的裁剪区裁掉 —— 数据和
 // 单元测试全绿，屏幕上却一根线都没有。所以这里直接数像素。
 func TestHistoryGraphDrawsPixels(t *testing.T) {
+	t.Parallel()
 	a := graphApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 
@@ -558,6 +572,7 @@ func TestHistoryGraphDrawsPixels(t *testing.T) {
 // 本地分支的圆点曾经和 HEAD 一样是 Ink（一列芯片全是白点）。所以这里不看具体色值，
 // 只钉住「两两不同」+「该带色相的确实带」—— 谁再把这几个色统一成一支灰，这条就红。
 func TestLabelAccentsAreDistinct(t *testing.T) {
+	t.Parallel()
 	for _, dark := range []bool{false, true} {
 		th := themeFor(dark, ui.Preferences{})
 		pal := paletteFor(th, laneSet{})
@@ -623,6 +638,7 @@ func TestLabelAccentsAreDistinct(t *testing.T) {
 // 取色，主线一旦挪泳道（主线三→主线二→主线一 一路往右挪）颜色就跟着变，
 // 屏幕上一条主线看着像三条不同的分支，而数据侧一切正常。
 func TestHistoryGraphLineColorIsContinuous(t *testing.T) {
+	t.Parallel()
 	a := graphApp(t)
 	tt := ui.NewTester(a.view, 1280, 1100) // 窗口开高一点，11 行提交要全看得见
 
@@ -699,6 +715,7 @@ func TestHistoryGraphLineColorIsContinuous(t *testing.T) {
 // 完整引用名 → 提交列表重读。判据不能只看「列表变短了」—— 还要看 main 上
 // 独有的提交确实不见了，否则「什么都没发生」也能蒙混过关。
 func TestSidebarBranchNarrowsHistory(t *testing.T) {
+	t.Parallel()
 	a := graphApp(t)
 	tt := ui.NewTester(a.view, 1280, 1100)
 	tt.Frame()
@@ -747,6 +764,7 @@ func TestSidebarBranchNarrowsHistory(t *testing.T) {
 // 「这个仓库总共在干什么」。判据是 HEAD 走不到的支线提交也出现 —— 只比
 // 条数的话，一条恰好同样长的历史也能蒙混过关。
 func TestAllBranchesRowShowsEveryBranch(t *testing.T) {
+	t.Parallel()
 	a := graphApp(t)
 	tt := ui.NewTester(a.view, 1280, 1100)
 	tt.Frame()
@@ -809,6 +827,7 @@ func TestAllBranchesRowShowsEveryBranch(t *testing.T) {
 
 // 提交筛选框：打字即筛，只筛已经读回来的那一批。
 func TestCommitFilterNarrowsHistory(t *testing.T) {
+	t.Parallel()
 	a := graphApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	a.setTab(1)
@@ -868,6 +887,7 @@ func TestCommitFilterNarrowsHistory(t *testing.T) {
 // 不清的话下标往往还合法（列表短了一截，旧下标恰好还在范围内），于是下半区
 // 显示的是别处的 diff —— 界面上没有任何异常，只是内容和选中对不上。
 func TestCommitFilterDropsStaleSelection(t *testing.T) {
+	t.Parallel()
 	a := graphApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	a.setTab(1)
@@ -898,6 +918,7 @@ func TestCommitFilterDropsStaleSelection(t *testing.T) {
 // 话，下一页会把同一批提交读第二遍 —— 屏幕上看着「筛出来的还是那些」，
 // 其实已经重复了，而 allCommits 越长重复越多。
 func TestLoadMoreCommitsWhileFiltering(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	runGit(t, dir, "init", "-b", "main")
 	runGit(t, dir, "config", "user.name", "Test")
@@ -967,6 +988,7 @@ func TestLoadMoreCommitsWhileFiltering(t *testing.T) {
 // 屏幕上还是编辑器那一栏 —— 用户看到的就是「点了没反应」。从终端视图点过来
 // 是同一条路，一起钉住。
 func TestSidebarBranchClickLeavesOtherViews(t *testing.T) {
+	t.Parallel()
 	for _, mode := range []struct {
 		name string
 		mode int
@@ -1017,6 +1039,7 @@ func TestSidebarBranchClickLeavesOtherViews(t *testing.T) {
 // 曾经这里两个数字共用一支中性的 ref 色（分支名、哈希那支）—— 同样两个数字
 // 在屏幕三处三个脸色，读的人得分别记。
 func TestHistoryHeaderCountsAreColored(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	a.setTab(1)
 	settle(t, a)
@@ -1120,6 +1143,7 @@ func scrollApp(t *testing.T) *app {
 // 一份改动里几十个文件时，点文件名如果只是高亮一下、右边还画着上一个文件，
 // 点了看着就像没反应。
 func TestFileClickShowsThatFileDiff(t *testing.T) {
+	t.Parallel()
 	a := scrollApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	a.setTab(1)
@@ -1187,6 +1211,7 @@ func stashApp(t *testing.T) *app {
 // 拓扑图，而且 Log 也拿不出「这个储藏的改动」。走的是 git stash show。
 // 计划里把这一步标成「可以对不上就先放弃」，所以更得有一条测试钉住它。
 func TestStashClickShowsDiff(t *testing.T) {
+	t.Parallel()
 	a := stashApp(t)
 	tt := ui.NewTester(a.view, 1280, 1100)
 	tt.Frame()
@@ -1239,6 +1264,7 @@ func TestStashClickShowsDiff(t *testing.T) {
 // 选中任何提交 —— 不在 setTab 里把储藏接回来的话，上半区没有选中的行、
 // 下半区一片空白，两头都空着。
 func TestStashSurvivesTabSwitch(t *testing.T) {
+	t.Parallel()
 	a := stashApp(t)
 	tt := ui.NewTester(a.view, 1280, 1100)
 	tt.Frame()
@@ -1286,6 +1312,7 @@ func TestStashSurvivesTabSwitch(t *testing.T) {
 
 // 验证提交列表首批读取 100 条且支持增量加载更多历史提交。
 func TestHistoryLoadMoreCommits(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	runGit(t, dir, "init", "-b", "main")
 	runGit(t, dir, "config", "user.name", "Test")

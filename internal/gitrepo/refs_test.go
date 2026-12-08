@@ -41,6 +41,7 @@ func refRepo(t *testing.T) *Repo {
 }
 
 func TestRefsGroups(t *testing.T) {
+	t.Parallel()
 	r := refRepo(t)
 	refs, err := r.Refs(context.Background())
 	if err != nil {
@@ -110,6 +111,7 @@ func TestRefsGroups(t *testing.T) {
 // refs/remotes/origin/HEAD 是符号引用，不是一条真的分支线。列出来会多一条
 // 和 main 重复的条目 —— 而且它指向 main，画到拓扑图上两条线会撞在一起。
 func TestRefsSkipsSymbolicRemoteHead(t *testing.T) {
+	t.Parallel()
 	r := refRepo(t)
 	refs, err := r.Refs(context.Background())
 	if err != nil {
@@ -124,6 +126,7 @@ func TestRefsSkipsSymbolicRemoteHead(t *testing.T) {
 
 // 空仓库（一次提交都没有）没有 refs，不该报错。
 func TestRefsEmptyRepo(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	if resolved, err := filepath.EvalSymlinks(dir); err == nil {
 		dir = resolved
@@ -146,6 +149,7 @@ func TestRefsEmptyRepo(t *testing.T) {
 // 分支和标签同名时，短名会喂给 git 的消歧规则，结果是标签赢 —— 点分支
 // 看到标签的历史，而且不报错。所以侧栏点一项必须拿 Ref.Full 去查。
 func TestRefsFullNameDisambiguates(t *testing.T) {
+	t.Parallel()
 	r := refRepo(t)
 	dir := r.Root
 	ctx := context.Background()
@@ -204,6 +208,7 @@ func TestRefsFullNameDisambiguates(t *testing.T) {
 
 // 没有储藏时 git stash list 是空输出 + 退出码 0，不该被当成错误。
 func TestRefsNoStash(t *testing.T) {
+	t.Parallel()
 	r := tempRepo(t)
 	refs, err := r.Refs(context.Background())
 	if err != nil {
@@ -218,6 +223,7 @@ func TestRefsNoStash(t *testing.T) {
 
 // Log 传 rev 就只看那条引用的历史 —— 侧栏点分支全靠它。
 func TestLogOnRev(t *testing.T) {
+	t.Parallel()
 	r := refRepo(t)
 	ctx := context.Background()
 
@@ -268,6 +274,7 @@ func TestLogOnRev(t *testing.T) {
 // 或者路径前缀不对，diff 视图就是一片空白）。所以拿真储藏验一遍，
 // 而不是想当然。
 func TestStashDiff(t *testing.T) {
+	t.Parallel()
 	r := tempRepo(t)
 	dir := r.Root
 
@@ -330,6 +337,7 @@ func TestStashDiff(t *testing.T) {
 
 // 储藏的名字不存在时给个错误，不能把整个界面拖垮。
 func TestStashDiffMissing(t *testing.T) {
+	t.Parallel()
 	r := tempRepo(t)
 	if _, err := r.StashDiff(context.Background(), "stash@{7}"); err == nil {
 		t.Error("不存在的储藏该报错")
@@ -339,6 +347,7 @@ func TestStashDiffMissing(t *testing.T) {
 // 上游的超前/落后从 %(upstream:track) 里带出来，一次 for-each-ref 就够 ——
 // 侧栏一列分支几十条，按分支各跑一次 rev-list 会把读引用变成几十倍慢。
 func TestRefsUpstreamCounts(t *testing.T) {
+	t.Parallel()
 	r := refRepo(t)
 	dir := r.Root
 
@@ -399,6 +408,7 @@ func TestRefsUpstreamCounts(t *testing.T) {
 }
 
 func TestParseTrack(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		in            string
 		ahead, behind int

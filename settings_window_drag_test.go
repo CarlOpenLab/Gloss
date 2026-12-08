@@ -108,6 +108,7 @@ func TestSettingsNavTopRowClearsTheWindowControls(t *testing.T) {
 // 上「有没有 DragWindow」是验不出来的，只有源码里那一处 .DragWindow() 是真的。
 // 按 AST 找调用点，和 TestUIFontScaleReachesEveryToken 同一个路子。
 func TestSettingsWindowHasADragHandle(t *testing.T) {
+	t.Parallel()
 	handles := dragHandleLines(t, "settings.go", "settingsDialog", "settingsBody")
 	if len(handles) == 0 {
 		t.Fatal("设置窗口的视图里一处 .DragWindow() 都没有 —— 整个窗口都是正文，" +
@@ -138,6 +139,7 @@ func TestSettingsWindowHasADragHandle(t *testing.T) {
 // 两个平台都在这儿验：平台是参数，不是本机 GOOS（isMacPlatform 测试改不了）。
 // 在 macOS 上开发，Windows 那一半也得有人看着。
 func TestSettingsWindowKeepsTheNativeControls(t *testing.T) {
+	t.Parallel()
 	// 从一套和主窗口一样的基础 opts 出发，只看标题栏那一套填成什么样。
 	// 不碰 *app：isDarkMode 会 post 到主线程并阻塞等着回来，无头环境里没有
 	// 主循环，一个 Tester 建起来就永远卡住（见 settings.go 顶上关于 isDark(c)

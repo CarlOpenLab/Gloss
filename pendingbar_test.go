@@ -76,6 +76,7 @@ func resolveA(t *testing.T, a *app, dir string) {
 
 // 合并在冲突里停住：状态条说出处境和出路，冲突没解决时「继续」点不动。
 func TestPendingBarMergeConflict(t *testing.T) {
+	t.Parallel()
 	a, dir := mergeConflictApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	tt.Frame()
@@ -112,6 +113,7 @@ func TestPendingBarMergeConflict(t *testing.T) {
 
 // 冲突解决完之后「继续」变成可点的，点下去合并真的落地。
 func TestPendingBarContinueCompletesMerge(t *testing.T) {
+	t.Parallel()
 	a, dir := mergeConflictApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	tt.Frame()
@@ -144,6 +146,7 @@ func TestPendingBarContinueCompletesMerge(t *testing.T) {
 
 // 「中止」先过确认框：Esc 取消等于什么都没发生，确认之后仓库回到动手之前。
 func TestPendingBarAbortAsksFirst(t *testing.T) {
+	t.Parallel()
 	a, dir := mergeConflictApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	tt.Frame()
@@ -202,6 +205,7 @@ func TestPendingBarAbortAsksFirst(t *testing.T) {
 // 变基中途：状态条给进度，芯片跟着改口（不能再喊「分离 HEAD」，那是主动
 // 误导）；「跳过」只在有 --skip 的操作上出现。
 func TestPendingBarRebaseAndChip(t *testing.T) {
+	t.Parallel()
 	a, dir := rebaseConflictApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	tt.Frame()
@@ -248,6 +252,7 @@ func TestPendingBarRebaseAndChip(t *testing.T) {
 // 储藏 apply/pop 撞出来的冲突没有可继续的步骤：状态条只叙述，不摆
 // 「继续 / 中止」—— 按了 git 也不认。
 func TestPendingBarStashConflictHasNoButtons(t *testing.T) {
+	t.Parallel()
 	dir := newRepoDir(t)
 	writeFile(t, filepath.Join(dir, "a.txt"), "base\n")
 	runGit(t, dir, "add", ".")
@@ -280,6 +285,7 @@ func TestPendingBarStashConflictHasNoButtons(t *testing.T) {
 
 // 「静止」的仓库不该画状态条。
 func TestPendingBarAbsentOnCleanRepo(t *testing.T) {
+	t.Parallel()
 	a := testApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	tt.Frame()
@@ -291,6 +297,7 @@ func TestPendingBarAbsentOnCleanRepo(t *testing.T) {
 // 确认框或别的对话框开着时，菜单命令要在门口就被挡住 —— 视图里的快捷键
 // 由框架挡，菜单只能自己挡，两边必须一个脾气。
 func TestMenuYieldsWhileModalOpen(t *testing.T) {
+	t.Parallel()
 	a := testApp(t)
 	a.askConfirm(confirmState{title: "试试？", yes: "试试"})
 
@@ -312,6 +319,7 @@ func TestMenuYieldsWhileModalOpen(t *testing.T) {
 // 卡住的仓库里，历史 tab 也能看见状态条：它说的是仓库的状态，不是某个
 // tab 的事 —— 在历史里挑提交时，也随时要能点「中止」退出去。
 func TestPendingBarShowsOnBothTabs(t *testing.T) {
+	t.Parallel()
 	a, _ := mergeConflictApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	tt.Frame()
@@ -327,6 +335,7 @@ func TestPendingBarShowsOnBothTabs(t *testing.T) {
 // 变基的列表身份认的是分支名而不是短哈希：整个变基过程中「改动」列表的
 // id 不变，用户展开过的区间不会被一步一次地重置。
 func TestWorkListIDStableDuringRebase(t *testing.T) {
+	t.Parallel()
 	dir := conflictDir(t)
 	runGit(t, dir, "checkout", "-q", "topic")
 	runGitFail(t, dir, "rebase", "main")

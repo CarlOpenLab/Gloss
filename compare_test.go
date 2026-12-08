@@ -42,6 +42,7 @@ func compareApp(t *testing.T) (*app, string) {
 
 // 分支内容对比全流程测试（Fork 风格）：开启对比、查看差异、交换方向、退出恢复。
 func TestBranchCompareFlow(t *testing.T) {
+	t.Parallel()
 	a, _ := compareApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	tt.Frame()
@@ -110,6 +111,7 @@ func TestBranchCompareFlow(t *testing.T) {
 // 这是「不要影响到主页面的交互」那一句的落点 —— 弹窗读的是自己的一份 sel，
 // 不是跟着 tab 快照走的 a.fileSel。
 func TestCompareModalKeepsMainPageSelection(t *testing.T) {
+	t.Parallel()
 	a, _ := compareApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	tt.Frame()
@@ -152,6 +154,7 @@ func TestCompareModalKeepsMainPageSelection(t *testing.T) {
 
 // 对比对话框直接按两端内容对比启动，不再提供三点/PR 模式选项。
 func TestCompareDialogStartsContentDiff(t *testing.T) {
+	t.Parallel()
 	a, _ := compareApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	tt.Frame()
@@ -178,6 +181,7 @@ func TestCompareDialogStartsContentDiff(t *testing.T) {
 
 // 侧栏右键菜单中包含「与当前分支 (main) 对比代码差异」。
 func TestBranchCompareContextMenu(t *testing.T) {
+	t.Parallel()
 	a, _ := compareApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	tt.Frame()
@@ -201,6 +205,7 @@ func TestBranchCompareContextMenu(t *testing.T) {
 // 竖线这一条比「贴左」更能说明问题 —— 单纯贴左也可能每层都贴在同一条线上
 // （缩进丢了），所以两条都量。
 func TestCompareDirRowsAreLeftAligned(t *testing.T) {
+	t.Parallel()
 	dir := newRepoDir(t)
 	mk := func(p, body string) { writeFile(t, filepath.Join(dir, p), body) }
 	mk("keep.txt", "a\n")
@@ -256,6 +261,7 @@ func TestCompareDirRowsAreLeftAligned(t *testing.T) {
 // 对着两个分支比的时候最常要的就是「这条路径到底叫什么」—— 贴进 issue、或者
 // 去终端里 git show 一下。弹窗早先没挂菜单，一列文件右键下去什么都没有。
 func TestCompareModalCopyPaths(t *testing.T) {
+	t.Parallel()
 	a, dir := compareApp(t)
 	_ = dir
 	tt := ui.NewTester(a.view, 1280, 860)
@@ -292,6 +298,7 @@ func TestCompareModalCopyPaths(t *testing.T) {
 // 弹窗里不对 index 动手（见 hunkStageable），而 dirMenu 的批量条目是按
 // 「凑得出几个已暂存 / 未暂存」摆的，对比出来的文件是 SectionNone，一条都不该有。
 func TestCompareDirMenuCopyPaths(t *testing.T) {
+	t.Parallel()
 	dir := newRepoDir(t)
 	mk := func(p, body string) { writeFile(t, filepath.Join(dir, p), body) }
 	mk("keep.txt", "a\n")

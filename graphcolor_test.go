@@ -15,6 +15,7 @@ import (
 // 数据全对，屏幕上却一根线都没有）。这里把某条线的色号改成一个主题里绝不会
 // 出现的品红，然后去点那一行的节点中心。
 func TestGraphLaneOverrideReachesScreen(t *testing.T) {
+	t.Parallel()
 	a := graphApp(t)
 	tt := ui.NewTester(a.view, 1280, 1100)
 
@@ -105,6 +106,7 @@ func isMagenta(p [3]uint8) bool {
 // 那里在圆点外、留白内，而且再往外 4px 就是竖线本身。留白是线自己让出来的
 // （graphNodeEdge），不是拿行底色盖的 —— 行底是半透明的亚克力卡片。
 func TestGraphNodeKnockout(t *testing.T) {
+	t.Parallel()
 	a := graphApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	still(tt)

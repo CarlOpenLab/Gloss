@@ -11,6 +11,7 @@ import (
 
 // TestHistoryNavJK 测试使用 J / K 键盘导航历史提交列表。
 func TestHistoryNavJK(t *testing.T) {
+	t.Parallel()
 	a := histApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 
@@ -108,6 +109,7 @@ func TestHistoryNavJK(t *testing.T) {
 
 // TestHistoryNavArrows 测试使用 Down / Up 方向键导航历史提交列表。
 func TestHistoryNavArrows(t *testing.T) {
+	t.Parallel()
 	a := histApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 
@@ -180,6 +182,7 @@ func TestHistoryNavArrows(t *testing.T) {
 
 // TestHistoryNavMixedKeys 测试混用方向键与 J / K 键盘导航。
 func TestHistoryNavMixedKeys(t *testing.T) {
+	t.Parallel()
 	a := histApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 
@@ -220,6 +223,7 @@ func TestHistoryNavMixedKeys(t *testing.T) {
 
 // TestHistoryNavFromStash 测试在查看储藏时按 J/Down 会切回提交并选中第一个提交。
 func TestHistoryNavFromStash(t *testing.T) {
+	t.Parallel()
 	a := stashApp(t)
 	tt := ui.NewTester(a.view, 1280, 1100)
 	tt.Frame()
@@ -252,6 +256,7 @@ func TestHistoryNavFromStash(t *testing.T) {
 
 // TestHistoryNavIgnoredWhenModalOrTyping 测试在打开对话框或在筛选框输入时忽略 J / K 导航。
 func TestHistoryNavIgnoredWhenModalOrTyping(t *testing.T) {
+	t.Parallel()
 	a := histApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 
@@ -298,6 +303,7 @@ func TestHistoryNavIgnoredWhenModalOrTyping(t *testing.T) {
 
 // TestHistoryNavEmptyRepo 测试空仓库中按 J / K / 方向键不崩溃。
 func TestHistoryNavEmptyRepo(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	if resolved, err := filepath.EvalSymlinks(dir); err == nil {
 		dir = resolved
@@ -324,6 +330,7 @@ func TestHistoryNavEmptyRepo(t *testing.T) {
 
 // TestHistoryNavScrollsIntoView 测试长列表下键盘导航时 commitList 自动滚动保持选中项可见。
 func TestHistoryNavScrollsIntoView(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	if resolved, err := filepath.EvalSymlinks(dir); err == nil {
 		dir = resolved

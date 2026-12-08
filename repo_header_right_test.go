@@ -18,6 +18,7 @@ import (
 //
 // 挪到最右端之后：左边是一串纯动作，右边一端是身份 + 窗口控件，读法分开。
 func TestFoldedRepoHeaderMovesToTheFarRight(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	a.sidebarOn = false
 
@@ -58,6 +59,7 @@ func TestFoldedRepoHeaderMovesToTheFarRight(t *testing.T) {
 // overlay）和仓库名。工具栏右端给窗口按钮留的位是 windowControlsReservedRight
 // —— 仓库名排在它左边，两颗才不至于叠在一处。
 func TestFoldedRepoHeaderClearsTheWindowButtons(t *testing.T) {
+	t.Parallel()
 	previous := windowControlsAtRight
 	windowControlsAtRight = true
 	defer func() { windowControlsAtRight = previous }()
@@ -89,6 +91,7 @@ func TestFoldedRepoHeaderClearsTheWindowButtons(t *testing.T) {
 
 // 侧栏开着时项目名归侧栏顶栏的标签，工具栏右端不该再摆一个仓库名。
 func TestExpandedSidebarKeepsRepoNameOutOfTheToolbar(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	still(tt)

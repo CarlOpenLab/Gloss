@@ -11,6 +11,7 @@ import (
 // RestoreFile 把工作区的改动丢回去：改了内容的回到 index 里那份，删掉的
 // 也一起恢复回来。
 func TestRestoreFile(t *testing.T) {
+	t.Parallel()
 	r := tempRepo(t)
 	ctx := context.Background()
 
@@ -41,6 +42,7 @@ func TestRestoreFile(t *testing.T) {
 
 // RemoveFiles 删工作区里的文件；已经不在的不算失败。
 func TestRemoveFiles(t *testing.T) {
+	t.Parallel()
 	r := tempRepo(t)
 	ctx := context.Background()
 
@@ -59,6 +61,7 @@ func TestRemoveFiles(t *testing.T) {
 
 // 路径跑到仓库外面的必须被挡住：这个函数真的会删文件，不能由着路径走。
 func TestRemoveFilesRejectsEscape(t *testing.T) {
+	t.Parallel()
 	r := tempRepo(t)
 	ctx := context.Background()
 
@@ -83,6 +86,7 @@ func TestRemoveFilesRejectsEscape(t *testing.T) {
 // AddIgnore 往仓库根的 .gitignore 追加一行，带前导斜杠；同一行不重复写；
 // 原来没有 .gitignore 就新建。
 func TestAddIgnore(t *testing.T) {
+	t.Parallel()
 	r := tempRepo(t)
 	ctx := context.Background()
 	gitignore := filepath.Join(r.Root, ".gitignore")
@@ -129,6 +133,7 @@ func TestAddIgnore(t *testing.T) {
 
 // FileLog 只列碰过这个文件的提交，新的在前，并且跟得住改名。
 func TestFileLog(t *testing.T) {
+	t.Parallel()
 	r := tempRepo(t)
 	ctx := context.Background()
 

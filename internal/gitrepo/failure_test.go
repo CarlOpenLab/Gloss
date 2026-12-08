@@ -8,6 +8,7 @@ import (
 
 // 常见的 git 报错都要有中文标题和「怎么办」，原话留在 Detail 里。
 func TestDescribeKnownFailures(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		op    Op
 		msg   string
@@ -124,6 +125,7 @@ func TestDescribeKnownFailures(t *testing.T) {
 // 或者被别处删掉）。它不能落到下面那条通用的「引用已经不在了」上 ——
 // 丢改动够不着任何远端，那句话是答非所问。
 func TestDescribeDiscardPathspec(t *testing.T) {
+	t.Parallel()
 	f := Describe(OpDiscard, errors.New("error: pathspec 'a.txt' did not match any file(s) known to git"))
 	if f.Title != "这个文件已经没有什么可丢的了" {
 		t.Errorf("标题 = %q", f.Title)
@@ -139,6 +141,7 @@ func TestDescribeDiscardPathspec(t *testing.T) {
 
 // 认不出的错误：兜底标题说清是哪一步没成，原话留给 Detail 可查。
 func TestDescribeUnknownKeepsDetail(t *testing.T) {
+	t.Parallel()
 	f := Describe(OpPush, errors.New("fatal: something we have never seen"))
 	if f.Title != "推送没成功" {
 		t.Errorf("标题 = %q, want 推送没成功", f.Title)
@@ -150,6 +153,7 @@ func TestDescribeUnknownKeepsDetail(t *testing.T) {
 
 // 竞态不是错误怪罪用户：「这个改动已经变了」要自成一档。
 func TestDescribeHunkGone(t *testing.T) {
+	t.Parallel()
 	f := Describe(OpStage, ErrHunkGone)
 	if f.Title != "这个改动已经变了" {
 		t.Errorf("标题 = %q", f.Title)
@@ -162,6 +166,7 @@ func TestDescribeHunkGone(t *testing.T) {
 // 「这个文件已经没有冲突了」是同一类竞态：冲突在点下去和跑起来之间被
 // 解决掉了。它必须走 sentinel 这一档，不能被下面的模式表当成别的事。
 func TestDescribeNotConflicted(t *testing.T) {
+	t.Parallel()
 	f := Describe(OpConflict, ErrNotConflicted)
 	if f.Title != "这个文件已经没有冲突了" {
 		t.Errorf("标题 = %q", f.Title)
@@ -174,6 +179,7 @@ func TestDescribeNotConflicted(t *testing.T) {
 // 认不出的错误也要说清「是哪一步没成」——写操作多了之后，兜底标题
 // 是用户唯一能拿到的线索。
 func TestOpTitles(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		op   Op
 		want string
@@ -208,6 +214,7 @@ func TestOpTitles(t *testing.T) {
 
 // Detail 挑错行留原话，最多 3 行、200 字。
 func TestGitDetailTrims(t *testing.T) {
+	t.Parallel()
 	msg := "warning: 一行废话\nfatal: 真的错\nremote: 远端的话\nhint: 提示\n"
 	if got := gitDetail(msg); strings.Contains(got, "废话") {
 		t.Errorf("警告行不该被挑进来: %q", got)
@@ -226,6 +233,7 @@ func TestGitDetailTrims(t *testing.T) {
 // fatal，按行数截只会截到 hint 的残句，用户看到的 Detail 就成了
 // 「hint: or --ff-only on the command line to override the configured …」。
 func TestGitDetailPrefersErrorOverHint(t *testing.T) {
+	t.Parallel()
 	msg := "hint: 第一句建议\nhint: 第二句建议\nhint: 第三句建议\n" +
 		"fatal: 真正出了什么事"
 	got := gitDetail(msg)
@@ -246,6 +254,7 @@ func TestGitDetailPrefersErrorOverHint(t *testing.T) {
 // 缩进的续行跟着它上头那一行走（checkout 被挡时下面挂的是文件名清单）。
 // 上头的行没被挑走时，续行也不该自己冒出来。
 func TestGitDetailKeepsContinuations(t *testing.T) {
+	t.Parallel()
 	msg := "error: The following untracked working tree files would be overwritten:\n" +
 		"\tb.txt\n\tinternal/x.go\nPlease move or remove them before you switch branches."
 	got := gitDetail(msg)

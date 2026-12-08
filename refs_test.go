@@ -10,6 +10,7 @@ import (
 
 // 侧栏本地分支行尾巴上那截「和上游差几个提交」。
 func TestTrackLabel(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name string
 		ref  gitrepo.Ref
@@ -38,6 +39,7 @@ func TestTrackLabel(t *testing.T) {
 // 两个状态互斥（histAll 开着时 histRev 是空串），漏清任何一个都会让
 // loadCommits 读错东西 —— 要么还在看全部，要么看的是一条空引用。
 func TestSelectRefLeavesAllBranches(t *testing.T) {
+	t.Parallel()
 	a := histApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	tt.Frame()
@@ -75,6 +77,7 @@ func TestSelectRefLeavesAllBranches(t *testing.T) {
 // 那是一件得处理的事 —— 推上去会新建一条远程分支，而不是更新原来那条。
 // 压暗成和其它计数一样，等于让人看一眼就过去。
 func TestGoneUpstreamIsRed(t *testing.T) {
+	t.Parallel()
 	a, _ := remoteApp(t)
 	dir := a.repoPath
 	runGit(t, dir, "checkout", "-q", "-b", "topic")

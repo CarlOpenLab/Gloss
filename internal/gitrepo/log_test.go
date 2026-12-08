@@ -10,6 +10,7 @@ import (
 
 // 提交信息里带分隔符不能把解析搞乱 —— 这正是用 \x00/\x1e 而不是逗号竖线的原因。
 func TestLogParsesFields(t *testing.T) {
+	t.Parallel()
 	r := tempRepo(t)
 	write(t, filepath.Join(r.Root, "a.txt"), "one\ntwo\nthree\nfour\n")
 	git(t, r.Root, "commit", "-am", "a: 中文 subject, with commas | and 竖线")
@@ -42,6 +43,7 @@ func TestLogParsesFields(t *testing.T) {
 
 // skip/limit 用来翻页。
 func TestLogPaging(t *testing.T) {
+	t.Parallel()
 	r := tempRepo(t)
 	for _, s := range []string{"2", "3", "4"} {
 		write(t, filepath.Join(r.Root, "a.txt"), "x\n"+s+"\n")
@@ -77,6 +79,7 @@ func subjects(cs []Commit) []string {
 
 // 父提交要读出来 —— 提交拓扑图（泳道图）全靠它。
 func TestLogReadsParents(t *testing.T) {
+	t.Parallel()
 	r := tempRepo(t)
 	write(t, filepath.Join(r.Root, "a.txt"), "one\ntwo\nthree\nCHANGED\n")
 	git(t, r.Root, "commit", "-am", "second")
@@ -99,6 +102,7 @@ func TestLogReadsParents(t *testing.T) {
 
 // 合并提交有两个父，顺序是 git 自己定的（第一个是「当前分支」那一侧）。
 func TestLogMergeCommitParents(t *testing.T) {
+	t.Parallel()
 	r := tempRepo(t)
 	base := head(t, r.Root)
 
@@ -149,6 +153,7 @@ func TestLogMergeCommitParents(t *testing.T) {
 // 所以这条测试必须把日期真的造拧：光在分支上提交几个再合并，时间序碰巧
 // 也是拓扑序，测不出 --topo-order 有没有生效。
 func TestLogIsTopological(t *testing.T) {
+	t.Parallel()
 	r := tempRepo(t)
 
 	// 根提交的日期挪到未来 —— 它是最老的提交，却最「新」
@@ -245,6 +250,7 @@ func head(t *testing.T, dir string) string {
 
 // 空仓库没有提交，Log 应该是空列表而不是错误。
 func TestLogEmptyRepo(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	git(t, dir, "init", "-b", "main")
 	r, err := Open(context.Background(), dir)
@@ -262,6 +268,7 @@ func TestLogEmptyRepo(t *testing.T) {
 
 // 按提交看 diff：产物要和 Load 一样能直接喂给界面。
 func TestCommitDiff(t *testing.T) {
+	t.Parallel()
 	r := tempRepo(t)
 	write(t, filepath.Join(r.Root, "a.txt"), "one\nCHANGED\nthree\n")
 	write(t, filepath.Join(r.Root, "b.txt"), "new file\n")
@@ -306,6 +313,7 @@ func TestCommitDiff(t *testing.T) {
 
 // 根提交（没有父提交）也要能看 diff，不能报错也不能空手而归。
 func TestCommitDiffOnRootCommit(t *testing.T) {
+	t.Parallel()
 	r := tempRepo(t)
 	commits, err := r.Log(context.Background(), "", 1, 0)
 	if err != nil {
@@ -328,6 +336,7 @@ func TestCommitDiffOnRootCommit(t *testing.T) {
 
 // 重命名在历史里也要认出来（-M 生效）。
 func TestCommitDiffDetectsRename(t *testing.T) {
+	t.Parallel()
 	r := tempRepo(t)
 	// 内容够长才容易被判定成重命名而不是删一个加一个
 	long := strings.Repeat("line of text\n", 40)
@@ -359,6 +368,7 @@ func TestCommitDiffDetectsRename(t *testing.T) {
 
 // 对比两个分支的改动与提交列表（BranchDiff、BranchCommits）。
 func TestBranchDiffAndCommits(t *testing.T) {
+	t.Parallel()
 	r := tempRepo(t)
 	// base 提交
 	write(t, filepath.Join(r.Root, "common.txt"), "base\n")
@@ -412,6 +422,7 @@ func TestBranchDiffAndCommits(t *testing.T) {
 // 判据是「HEAD 走不到的提交也在里面」：只比较条数的话，一个恰好同样长的
 // 历史也能蒙混过关。
 func TestLogAllCoversEveryBranch(t *testing.T) {
+	t.Parallel()
 	r := tempRepo(t)
 	for _, s := range []string{"2", "3"} {
 		write(t, filepath.Join(r.Root, "a.txt"), "x\n"+s+"\n")
@@ -460,6 +471,7 @@ func TestLogAllCoversEveryBranch(t *testing.T) {
 
 // 空仓库里 --all 也是「没有历史」，不是出错。
 func TestLogAllEmptyRepo(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	git(t, dir, "init", "-q", "-b", "main")
 	r, err := Open(context.Background(), dir)

@@ -326,55 +326,6 @@ func toolbarSegmentedIcons(c *ui.Context, pal palette, selected *int, off bool, 
 	return g
 }
 
-// toolButton 是工具栏上的一颗动作按钮：矢量图标 + 文字标签。
-//
-// 照 §4.1 的 Ghost / Tool Button 走：透明底、悬停 rowHover、按下 rowSelected、
-// 圆角 sm(6)、图标由 Ink Subtle 提到 Ink。它和主按钮不是一档东西 —— 圆角也
-// 小一号。底色只走洗色阶梯：它多半长在亚克力工作卡上，也会落进弹窗，洗色
-// 在两种底上都是「提一档」，不透明的 Surface 只在弹窗里成立。
-//
-// 支持 loading 态：正在加载时内部 15x15 图标平滑切换为 Spinner 原地旋转，
-// 保持按钮总尺寸与布局毫厘不差，彻底杜绝在按钮外侧横向弹出额外 icon 造成的剧烈布局偏移。
-func toolButton(c *ui.Context, pal palette, label, tip string, off, loading bool, icon func(p *ui.Painter, r ui.Rect, col ui.Color)) bool {
-	disabled := off || loading
-	btn := ui.ButtonBase(c).Height(28).Shrink(0).Radius(radiusSM).
-		Padding(0, 9).Gap(6).AlignItems(ui.Center).
-		Cursor(ui.CursorPointer).Label(label).Disabled(disabled)
-	if disabled && tip != "" {
-		btn.Tooltip(tip)
-	} else {
-		btn.Tooltip(tip)
-	}
-
-	bg := ui.Transparent
-	fg := pal.inkSubtle
-	switch {
-	case disabled:
-		fg = pal.inkTertiary
-		btn.Cursor(ui.CursorDefault)
-	case btn.Pressed():
-		bg = pal.rowSelected
-		fg = pal.ink
-	case btn.Hovered():
-		bg = pal.rowHover
-		fg = pal.ink
-	}
-	btn.Background(bg)
-	fadeColors(btn)
-
-	btn.Children(func() {
-		if loading {
-			ui.Spinner(c).Size(toolIconSize, toolIconSize)
-		} else {
-			ui.Box(c).Size(toolIconSize, toolIconSize).Shrink(0).
-				Draw(func(p *ui.Painter, r ui.Rect) { icon(p, r, fg) })
-		}
-		ui.Text(c, label).FontSize(uiFontSize(textButton)).FontWeight(weightMedium).
-			SingleLine().TextColor(fg)
-	})
-	return btn.Clicked() && !loading
-}
-
 // toolIconButton 是工具栏上的纯图标动作按钮（如刷新、设置、打开仓库）。
 // 同样是 §4.1 的幽灵键规格：28x28 方形、sm(6) 圆角、悬停 rowHover、按下
 // rowSelected，操作提示交给 Tooltip。
@@ -470,11 +421,6 @@ func drawWrapIcon(p *ui.Painter, r ui.Rect, col ui.Color) {
 // drawRefreshIcon 画「刷新」（Lucide rotate-cw）。
 func drawRefreshIcon(p *ui.Painter, r ui.Rect, col ui.Color) {
 	p.Icon(iconRefresh, r, col)
-}
-
-// drawFolderIcon 画「打开仓库」（Lucide folder）。
-func drawFolderIcon(p *ui.Painter, r ui.Rect, col ui.Color) {
-	p.Icon(iconFolder, r, col)
 }
 
 // drawTrashIcon 画「清除 / 垃圾桶」（Lucide trash-2）。

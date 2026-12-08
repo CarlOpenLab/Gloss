@@ -12,6 +12,7 @@ import (
 // 段是 DiffView 算的，Gloss 只记「上次跳到第几段」—— 所以这里盯的是下标
 // 的推进和绕回，渲染位置由 mygo 管。
 func TestJumpHunkCycles(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	a.selectFileKey(fileKey(listedFile(t, a, "internal/server/handler.go")))
 	settleReview(t, a)
@@ -47,6 +48,7 @@ func TestJumpHunkCycles(t *testing.T) {
 
 // 还没跳过时往上：落到最后一段。
 func TestJumpHunkBackwardsFromTop(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	a.selectFileKey(fileKey(listedFile(t, a, "internal/server/handler.go")))
 	settleReview(t, a)
@@ -60,6 +62,7 @@ func TestJumpHunkBackwardsFromTop(t *testing.T) {
 
 // 没有改动、没有仓库、没有选中文件时跳转不能崩。
 func TestJumpHunkEmpty(t *testing.T) {
+	t.Parallel()
 	a := newApp()
 	a.jumpHunk(1)
 	a.jumpHunk(-1)
@@ -73,6 +76,7 @@ func TestJumpHunkEmpty(t *testing.T) {
 //
 // issue #7 的原文就是这一句「为啥不能设置 13.0，只能是 0.5 啊」。
 func TestCodeSizeCanLandOnWholePixels(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 
 	// 从默认值一路按上去，该在某个字号上正好等于 13。
@@ -95,6 +99,7 @@ func TestCodeSizeCanLandOnWholePixels(t *testing.T) {
 
 // 字号：⌘+/⌘−/⌘0，并且夹在上下限内。
 func TestCodeSizeShortcuts(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 
@@ -147,6 +152,7 @@ func TestCodeSizeShortcuts(t *testing.T) {
 
 // 字号要落进配置，下次启动才恢复得了。
 func TestCodeSizePersists(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 
@@ -163,6 +169,7 @@ func TestCodeSizePersists(t *testing.T) {
 // 判据用「本地分支」这个分组名，不能用「Total: +N −M」—— 那是文件栏的
 // 底部统计，布局改成 Fork 那样之后它搬去主区下半了，收起侧栏收不掉它。
 func TestSidebarToggleShortcut(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	// 收放是一条 260ms 的曲线，而无头渲染每帧的耗时取决于这一帧画了
@@ -197,6 +204,7 @@ func TestSidebarToggleShortcut(t *testing.T) {
 // 这里原来还断言「顺手把侧栏打开」—— 侧栏的筛选框改成筛分支之后，
 // 「找文件」和侧栏开不开就没关系了。
 func TestFilterFocusesFilter(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 
@@ -228,6 +236,7 @@ func TestFilterFocusesFilter(t *testing.T) {
 // 跳段的键在窗口这一层（c.Shortcut），而输入框会先把键吃掉 —— 这条盯着
 // 「打字不会被当成快捷键」这件事没被改坏。
 func TestJumpHunkIgnoredWhileTyping(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	a.selectFileKey(fileKey(listedFile(t, a, "internal/server/handler.go")))
 	tt := settleReview(t, a)
@@ -248,6 +257,7 @@ func TestJumpHunkIgnoredWhileTyping(t *testing.T) {
 
 // ⌘1 / ⌘2 切 tab。
 func TestTabShortcuts(t *testing.T) {
+	t.Parallel()
 	a := histApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 
@@ -342,6 +352,7 @@ func TestShortcutsWithoutRepo(t *testing.T) {
 // 没发生」，切回 Git 面板才发现改动没了。命令栏那条「提交」走的是同一个
 // 判据（gitPanelLive），这里连它一起按。
 func TestCommitShortcutsIgnoredOutsideGitView(t *testing.T) {
+	t.Parallel()
 	dir := dirtyRepoDir(t)
 	a := loadApp(t, dir)
 	tt := ui.NewTester(a.view, 1280, 860)

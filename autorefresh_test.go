@@ -11,6 +11,7 @@ import (
 // TestApplyModelArmWatcher：每次仓库加载完成，都要把自动刷新盯到这个仓库、
 // 并重对齐基线 —— 这是「外部一改就自动刷，应用自己重读不白刷」的支点。
 func TestApplyModelArmWatcher(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	if resolved, err := filepath.EvalSymlinks(dir); err == nil {
 		dir = resolved
@@ -41,6 +42,7 @@ func loadAppFrom(t *testing.T, dir string) *app {
 // 并 dispatch 一趟 reload —— 其余几条测的是「挂没挂上」「让不让路」，
 // 都不覆盖它。
 func TestAutoRefreshLoopDetectsExternalChange(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	if resolved, err := filepath.EvalSymlinks(dir); err == nil {
 		dir = resolved

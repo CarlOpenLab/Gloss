@@ -28,6 +28,7 @@ func openEditorFile(t *testing.T, a *app, path string) *editorTabState {
 // 单击文件打开成 tab；已打开的文件再点一次只激活，不重复读盘，缓冲区里
 // 没保存的内容也不会被冲掉。
 func TestEditorTabsOpenActivateAndDedupe(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	a.setViewMode(viewModeEditor)
 	settle(t, a)
@@ -60,6 +61,7 @@ func TestEditorTabsOpenActivateAndDedupe(t *testing.T) {
 // 未保存的文件在文件名前面亮一颗蓝点；tab 栏右侧不再摆「未暂存」状态 chip
 // —— 文件要不要保存，tab 自己说。
 func TestEditorTabUnsavedDotIsBlueAndPrecedesName(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	a.split = true // 固定文件栏宽度，编辑器栏的起点才是可预期的
 	a.setViewMode(viewModeEditor)
@@ -91,6 +93,7 @@ func TestEditorTabUnsavedDotIsBlueAndPrecedesName(t *testing.T) {
 
 // 关闭有未保存改动的 tab 要先问；取消留着，确认后消失并标 dead。
 func TestEditorTabDirtyDotAndCloseConfirm(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	a.setViewMode(viewModeEditor)
 	settle(t, a)
@@ -135,6 +138,7 @@ func TestEditorTabDirtyDotAndCloseConfirm(t *testing.T) {
 
 // 切视图、切项目都不该丢 tab 和未保存的缓冲区。
 func TestEditorTabsSurviveViewAndProjectSwitch(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	a.openInNewTab(a.repoPath) // richApp 只加载状态；项目标签页从这开始
 	settle(t, a)
@@ -183,6 +187,7 @@ func TestEditorTabsSurviveViewAndProjectSwitch(t *testing.T) {
 
 // 方向键只在左栏移动选中，不该一路按出 tab。
 func TestEditorArrowNavDoesNotOpenTabs(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	a.openInNewTab(a.repoPath)
 	settle(t, a)
@@ -209,6 +214,7 @@ func TestEditorArrowNavDoesNotOpenTabs(t *testing.T) {
 // 仓库刷新不碰编辑器 tab：不跟随左栏选中、不新开、不替换当前 tab；关掉
 // 最后一个 tab 后刷新也不会把它重新打开。
 func TestEditorRefreshDoesNotTouchTabs(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	a.openInNewTab(a.repoPath)
 	settle(t, a)
@@ -244,6 +250,7 @@ func TestEditorRefreshDoesNotTouchTabs(t *testing.T) {
 // 第一次进编辑器视图打开左栏选中的文件；再进来恢复上次激活的 tab，不再
 // 跟随左栏选中。
 func TestEditorFirstEnterOpensSelectionAndReenterRestores(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	a.openInNewTab(a.repoPath)
 	settle(t, a)
@@ -273,6 +280,7 @@ func TestEditorFirstEnterOpensSelectionAndReenterRestores(t *testing.T) {
 // 搜索跳转到已打开的文件：不新开 tab，直接激活它并选中命中；文件被左栏
 // 筛选藏起来时，钉住目标不能丢。
 func TestWorkspaceSearchActivatesExistingTab(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	a.openInNewTab(a.repoPath)
 	settle(t, a)
@@ -310,6 +318,7 @@ func TestWorkspaceSearchActivatesExistingTab(t *testing.T) {
 
 // 读盘途中切到别的项目：结果照样写回那个 tab 对象，切回来不能永远转圈。
 func TestEditorLoadCompletesAfterProjectSwitch(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	a.openInNewTab(a.repoPath)
 	settle(t, a)
@@ -340,6 +349,7 @@ func TestEditorLoadCompletesAfterProjectSwitch(t *testing.T) {
 // 保存途中切项目：写盘目标在开始时就捕获，A 页的收尾（标记缓冲已保存、
 // 重读）等切回 A 页再跑，不能拿 B 页的界面和提交框去收 A 页的尾。
 func TestEditorSaveWhileSwitchingProjectsTargetsCapturedRepo(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	dirA := a.repoPath
 	a.openInNewTab(dirA)
@@ -374,6 +384,7 @@ func TestEditorSaveWhileSwitchingProjectsTargetsCapturedRepo(t *testing.T) {
 
 // 编辑器视图里 ⌘W 先关当前文件 tab；文件 tab 关光后才关项目。
 func TestCloseActiveClosesEditorTabFirst(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	a.openInNewTab(a.repoPath)
 	settle(t, a)
@@ -406,6 +417,7 @@ func TestCloseActiveClosesEditorTabFirst(t *testing.T) {
 }
 
 func TestCloseRepoClearsEditorTabs(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	dir := a.repoPath
 	a.openInNewTab(dir) // 项目标签页从这开始，closeTab 才有东西可关
@@ -431,6 +443,7 @@ func TestCloseRepoClearsEditorTabs(t *testing.T) {
 // 保存只写当前激活的 tab：另一个 tab 的未保存内容不动，MarkSaved 也只落
 // 在它自己的缓冲上。
 func TestEditorSaveTargetsActiveTab(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	a.setViewMode(viewModeEditor)
 	settle(t, a)

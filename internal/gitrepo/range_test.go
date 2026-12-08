@@ -50,6 +50,7 @@ func gitApply(t *testing.T, dir, patch string, args ...string) error {
 // 同一文件里两处相距很远的改动，只 StageRange 第二处：暂存段里只有第二处，
 // 第一处原样留在未暂存段；再 UnstageRange 把它退回去。
 func TestStageRangeOnlySecondOfTwo(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	old := longFile() // l1..l20
 	newText := replaceLine(replaceLine(old, 2, "X3"), 14, "X15")
@@ -108,6 +109,7 @@ func TestStageRangeOnlySecondOfTwo(t *testing.T) {
 // 末尾没有换行符的文件：改的是最后一行，apply 要成功，内容要一个字节都不差
 // （少了 "\ No newline at end of file"，git 会补一个换行出来）。
 func TestStageRangeNoFinalNewline(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	old := "a\nb\nc" // 末尾没有换行
 	newText := "a\nb\nC"
@@ -136,6 +138,7 @@ func TestStageRangeNoFinalNewline(t *testing.T) {
 // 新文件整段纯新增（旧侧是空区间）：index 里出现这条记录，内容对得上；
 // 再整段退回去时 index 里那条记录要消失，而不是留一个空文件。
 func TestStageRangeNewFile(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	r := tempRepo(t)
 	content := "n1\nn2\nn3\n"
@@ -166,6 +169,7 @@ func TestStageRangeNewFile(t *testing.T) {
 // CRLF 文件（Windows 上的常态）：行里的 \r 必须原样进补丁，否则 apply 出来的
 // 是一份 LF 文件，用户下次打开会看到整行都「变了」。
 func TestStageRangeCRLF(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	r := tempRepo(t)
 	// 固定换行约定：用户级 core.autocrlf 会让 git 在 add 时把 CRLF 转成 LF，
@@ -194,6 +198,7 @@ func TestStageRangeCRLF(t *testing.T) {
 
 // 纯删除（新侧是空区间）：删掉的两行在暂存段里、index 里也不剩。
 func TestStageRangePureDeletion(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	old := "a\nb\nc\nd\n"
 	newText := "a\nc\nd\n" // 删掉 b
@@ -225,6 +230,7 @@ func TestStageRangePureDeletion(t *testing.T) {
 // 区间越界（用户点下去和真正执行之间文件变了）报 ErrHunkGone，不是一句
 // 没人看得懂的 git 报错。
 func TestStageRangeOutOfRange(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	old := "a\nb\nc\nd\n"
 	newText := "a\nc\nd\n"
@@ -243,6 +249,7 @@ func TestStageRangeOutOfRange(t *testing.T) {
 // 反向验收：RangePatch 生成的补丁直接喂给 `git apply --check` 必须真能打上
 // （工作区里那份就是旧侧原文）—— 光断言字符串里有 @@ 是不够的。
 func TestRangePatchAppliesWithGitCheck(t *testing.T) {
+	t.Parallel()
 	r := tempRepo(t)
 	old := longFile()
 	newText := replaceLine(replaceLine(old, 2, "X3"), 14, "X15")

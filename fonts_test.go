@@ -8,6 +8,7 @@ import (
 
 // Nerd Font 的记号就那两种写法，外加不能把普通名字误判进来。
 func TestIsNerdFontName(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name string
 		nerd bool
@@ -37,6 +38,7 @@ func TestIsNerdFontName(t *testing.T) {
 // 用系统里现成的两个字体文件当样本（一个等宽、一个比例），没有就跳过 ——
 // 这份扫描在任何机器上都跑同一段代码，夹具只是喂给它的输入。
 func TestScanFontsFiltersDedupesAndFlagsNerd(t *testing.T) {
+	t.Parallel()
 	mono := "/System/Library/Fonts/Supplemental/Courier New.ttf"
 	prop := "/System/Library/Fonts/Supplemental/Times New Roman.ttf"
 	for _, p := range []string{mono, prop} {
@@ -78,6 +80,7 @@ func TestScanFontsFiltersDedupesAndFlagsNerd(t *testing.T) {
 
 // 选项顺序就是「Nerd Font 优先」这件事本身。
 func TestTermFontOptionsOrderAndDedupe(t *testing.T) {
+	t.Parallel()
 	a := newApp()
 	// scanFonts 交出来的顺序：Nerd 在前、各自按名字 —— 这里照那个契约喂。
 	a.fonts = []installedFont{

@@ -100,9 +100,6 @@ func setUIFontSizeStep(step float32) float32 {
 	return uiFontGear
 }
 
-// currentUIFontSizeStep 读当前档位（设置页与菜单显示用）。
-func currentUIFontSizeStep() float32 { return uiFontGear }
-
 // uiFontGearLabel 是设置页那一格里显示的文字。
 //
 // 显示「小 / 默认 / 大」而不是「0.5× / 1.0× / 1.5×」：用户调的是界面大小，

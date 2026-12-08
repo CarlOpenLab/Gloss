@@ -10,6 +10,7 @@ import (
 // 改动区里是原生可选文本：DiffView 是一个真的编辑器，拖动选中、⌘C 复制、
 // 撤销都是它自己的行为 —— Gloss 不再画 Notion 风格的选区浮层和复制按钮。
 func TestDiffHasNoSelectionOverlay(t *testing.T) {
+	t.Parallel()
 	srv, _ := fakeLLM(t, "选区解释结果")
 	a := richApp(t)
 	withProvider(t, a, srv)
@@ -31,6 +32,7 @@ func TestDiffHasNoSelectionOverlay(t *testing.T) {
 // 代码是 DiffView 自己画的（不是 ui.Text 元素），所以这里按位置点进去、用
 // 键盘全选，而不是去找某一段文字的元素。
 func TestDiffCodeTextIsNativelySelectable(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	a.selectFileKey(fileKey(listedFile(t, a, "README.md")))
 	tt := settleReview(t, a)

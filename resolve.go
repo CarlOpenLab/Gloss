@@ -5,8 +5,6 @@ import (
 	"fmt"
 	"path/filepath"
 
-	"github.com/egoist/mygo/ui"
-
 	"github.com/CarlOpenLab/Gloss/internal/gitrepo"
 )
 
@@ -129,31 +127,6 @@ func (a *app) resolveFile(f gitrepo.File, side gitrepo.ConflictSides, label stri
 	}, func(bool) {
 		a.reloadAfterOp()
 	})
-}
-
-// conflictMenu 是冲突文件在文件行上的右键菜单：改动区顶上那几颗按钮在这里
-// 再摆一份，外加「标记为已解决」。
-//
-// 摆两份不是重复：挑边在改动区里，用户对着文件列表数还剩几个冲突时，不该
-// 为了每个文件先把右边那个文件点开。
-func (a *app) conflictMenu(m *ui.Menu, f gitrepo.File) {
-	act := a.conflictActionsFor(f)
-	busy := a.op != gitrepo.OpNone
-	if m.Item(act.ours).Disabled(busy).Chosen() {
-		a.resolveFile(f, gitrepo.SideOurs, act.ours)
-	}
-	if m.Item(act.theirs).Disabled(busy).Chosen() {
-		a.resolveFile(f, gitrepo.SideTheirs, act.theirs)
-	}
-	m.Separator()
-	// 不设 busy：外部编辑器是另一个进程，git 后台跑着不挡它（见 fileMenu
-	// 的同一项）。
-	if m.Item("在编辑器打开").Chosen() {
-		a.openInEditor(f)
-	}
-	if m.Item("标记为已解决").Disabled(busy).Chosen() {
-		a.toggleStageFile(f)
-	}
 }
 
 // openInEditor 让这个文件在外部编辑器里打开（冲突文件要手工改时用）。

@@ -11,6 +11,7 @@ import (
 // 760 宽（应用最小 720）时编辑器栏只剩两百来像素：文件 tab 仍要摆得下，
 // 当前那一枚的关闭 × 不能是零宽。
 func TestEditorTabStripUsableInNarrowWindow(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	a.openInNewTab(a.repoPath)
 	settle(t, a)
@@ -76,6 +77,7 @@ func TestTerminalActionsStayVisibleWithManySessions(t *testing.T) {
 // 关掉活动项目、落到一个还没加载过的项目上时，要像 switchTab 一样把它
 // 打开 —— 否则界面停在空状态，保存按钮亮着但 startOp 拒绝执行（静默失败）。
 func TestCloseActiveProjectLoadsIdleNeighbor(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	a.openInNewTab(a.repoPath)
 	settle(t, a)

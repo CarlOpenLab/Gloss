@@ -51,6 +51,7 @@ func indexContents(t *testing.T, dir, path string) string {
 
 // 编辑器编的是工作区那一份，基线是 index —— 行号槽里的增删才对得上「未暂存」。
 func TestCodeEditorOpensWorktreeWithIndexBaseline(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	a.openCodeEditor(listedFile(t, a, "internal/server/handler.go"))
 	settle(t, a)
@@ -77,6 +78,7 @@ func TestCodeEditorOpensWorktreeWithIndexBaseline(t *testing.T) {
 
 // 未跟踪的文件没有可比版本：能编，但没有基线可画。
 func TestCodeEditorUntrackedFileHasNoBaseline(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	a.openCodeEditor(listedFile(t, a, "internal/server/router.go"))
 	settle(t, a)
@@ -95,6 +97,7 @@ func TestCodeEditorUntrackedFileHasNoBaseline(t *testing.T) {
 
 // 保存只写工作区：磁盘变了，index 一个字节没动，弹窗自己收起来。
 func TestCodeEditorSaveWritesWorktreeOnly(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	path := filepath.Join(a.repoPath, "README.md")
 	a.openCodeEditor(listedFile(t, a, "README.md"))
@@ -125,6 +128,7 @@ func TestCodeEditorSaveWritesWorktreeOnly(t *testing.T) {
 // 只有未暂存段的右侧能写回磁盘：已暂存段的右侧是 index 里的内容，保存它
 // 等于拿 index 覆盖工作区；历史、储藏、对比、PR 检视更是一份都不许改。
 func TestReviewEditableGateFollowsSection(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	a.selectFileKey(fileKey(listedFile(t, a, "internal/server/handler.go")))
 	settleReview(t, a)
@@ -148,6 +152,7 @@ func TestReviewEditableGateFollowsSection(t *testing.T) {
 
 // 保存只写工作区：磁盘变了，index 一个字节没动。
 func TestReviewSaveWritesWorktree(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	path := filepath.Join(a.repoPath, "README.md")
 	a.selectFileKey(fileKey(listedFile(t, a, "README.md")))
@@ -170,6 +175,7 @@ func TestReviewSaveWritesWorktree(t *testing.T) {
 
 // 冲突文件的左侧基线跟着点走：三份内容都在手上，换的是「跟谁比」。
 func TestReviewConflictBaselineSwitch(t *testing.T) {
+	t.Parallel()
 	a, _ := mergeConflictApp(t)
 	a.selectFileKey(fileKey(listedFile(t, a, "a.txt")))
 	settleReview(t, a)
@@ -202,6 +208,7 @@ func TestReviewConflictBaselineSwitch(t *testing.T) {
 // 冲突区里每一处都能单独挑边：点一下「留下 X」，那一块就被换成 X 的正文，
 // 别的块原样留着（还带着标记）。
 func TestReviewConflictRegionChoice(t *testing.T) {
+	t.Parallel()
 	a, _ := mergeConflictApp(t)
 	a.selectFileKey(fileKey(listedFile(t, a, "a.txt")))
 	settleReview(t, a)
@@ -220,6 +227,7 @@ func TestReviewConflictRegionChoice(t *testing.T) {
 
 // 入口本身也得有人守：菜单里没这一项，编辑器写得再好也没人打得开。
 func TestFileMenuOpensCodeEditor(t *testing.T) {
+	t.Parallel()
 	a := menuApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	tt.Frame()
@@ -243,6 +251,7 @@ func TestFileMenuOpensCodeEditor(t *testing.T) {
 // 冲突文件不该再摆一个「编辑代码」：它在改动区里直接改（右边那一份就是
 // 结果），收尾要的是三方基线和 git add，两个入口并存只会让人两边各改一半。
 func TestConflictFileMenuHasNoSecondEditor(t *testing.T) {
+	t.Parallel()
 	a, _ := mergeConflictApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	tt.Frame()
@@ -266,6 +275,7 @@ func TestConflictFileMenuHasNoSecondEditor(t *testing.T) {
 // 切仓库要把内置编辑器收掉：缓冲区属于上一个仓库，而保存写的是
 // a.repoPath 底下的相对路径 —— 留着它，下一次保存就会写错仓库。
 func TestSwitchRepoClosesEditors(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	a.openCodeEditor(listedFile(t, a, "README.md"))
 	settleReview(t, a)

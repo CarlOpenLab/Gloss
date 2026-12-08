@@ -12,6 +12,7 @@ import (
 // 映射和 beacon 同一张表、不透明度有默认值与上下限。任何一条坏了，用户改设置
 // 之后窗口要么没有材质，要么变成一个不由他决定的透明度。
 func TestBlurNormalizesToKnownChoices(t *testing.T) {
+	t.Parallel()
 	for _, id := range blurChoices {
 		if got := normalizeBlur(id); got != id {
 			t.Errorf("normalizeBlur(%q) = %q，有效档位不该被改写", id, got)
@@ -33,6 +34,7 @@ func TestBlurNormalizesToKnownChoices(t *testing.T) {
 }
 
 func TestVibrancyFollowsBlurChoice(t *testing.T) {
+	t.Parallel()
 	cases := map[string]mygo.Vibrancy{
 		blurNone:   mygo.VibrancyNone,
 		blurSubtle: mygo.VibrancySidebar,
@@ -51,6 +53,7 @@ func TestVibrancyFollowsBlurChoice(t *testing.T) {
 }
 
 func TestOpacityDefaultAndClamp(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		in, want float64
 	}{
@@ -69,6 +72,7 @@ func TestOpacityDefaultAndClamp(t *testing.T) {
 
 // 工作卡的底色跟着设置走：默认 30% 的 pal.card，拧到 100% 就和实色卡完全一样。
 func TestCardFillFollowsBackgroundOpacity(t *testing.T) {
+	t.Parallel()
 	a := newApp()
 	pal := paletteFor(themeFor(false, ui.Preferences{}), laneSet{})
 	if got, want := a.cardFill(pal), pal.card.Alpha(float32(bgOpacityDefault)); got != want {
@@ -84,6 +88,7 @@ func TestCardFillFollowsBackgroundOpacity(t *testing.T) {
 // 系统外观，不是应用里固定的深浅 —— 窗口底必须由主题色兜底，不能整个交给
 // 材质（浅色系统 + 深色应用时，侧栏和卡片四周会亮成一片）。
 func TestShellGroundTintsMaterialToTheme(t *testing.T) {
+	t.Parallel()
 	pal := paletteFor(themeFor(false, ui.Preferences{}), laneSet{})
 	if got, want := shellGround(pal, true), pal.sideBg.Alpha(shellTint); got != want {
 		t.Errorf("有材质时根 = %v，应为 sideBg 的 %.0f%% 薄纱 %v", got, shellTint*100, want)
@@ -97,6 +102,7 @@ func TestShellGroundTintsMaterialToTheme(t *testing.T) {
 // 亮成一片（2026-10-30 的截图里，材质约 #898c8d，窗口底就直接是它自己，
 // 深色文字全糊了）。按那支亮度合成后，窗口底要和次要文字拉开 4.5:1。
 func TestShellGroundKeepsDarkThemeDark(t *testing.T) {
+	t.Parallel()
 	dark := paletteFor(themeFor(true, ui.Preferences{}), laneSet{})
 	const material = 0x898c8d // 浅色系统上主窗口材质实测的灰度
 	blend := func(fg ui.Color, bg uint32) ui.Color {
@@ -141,6 +147,7 @@ func contrastRatio(a, b ui.Color) float64 {
 // 字号一秒钟之内指数级涨上去。这种坏法在第一帧的截图里看不出来，得让同一个
 // 偏好连来几帧才现形。
 func TestThemeForIsIdempotent(t *testing.T) {
+	t.Parallel()
 	prefs := ui.Preferences{TextScale: 1.5, HighContrast: true}
 	for _, dark := range []bool{false, true} {
 		first := *themeFor(dark, prefs)
@@ -163,6 +170,7 @@ func TestThemeForIsIdempotent(t *testing.T) {
 // 先拷基准再改，用户把系统里的「增大字号」关掉之后界面会停在放大状态，直到重启
 // 才好 —— 而重启之后又复现不了，是最难查的那种。
 func TestThemeForRestoresBaseWhenPrefsClear(t *testing.T) {
+	t.Parallel()
 	for _, dark := range []bool{false, true} {
 		base := *themeFor(dark, ui.Preferences{})
 		_ = themeFor(dark, ui.Preferences{TextScale: 2, HighContrast: true})
@@ -176,6 +184,7 @@ func TestThemeForRestoresBaseWhenPrefsClear(t *testing.T) {
 
 // 两条无障碍路径各自真的生效，别只是「不改坏」。
 func TestThemeForAppliesPrefs(t *testing.T) {
+	t.Parallel()
 	for _, dark := range []bool{false, true} {
 		base := *themeFor(dark, ui.Preferences{})
 
@@ -197,6 +206,7 @@ func TestThemeForAppliesPrefs(t *testing.T) {
 // 设计 token 是规范里的定值，不跟着系统外观或无障碍偏好走 —— 否则「提高对比度」
 // 一开，整屏的圆角、发丝线、表面阶梯就全漂了，而规范里写的还是那几个值。
 func TestDesignTokensArePreferenceIndependent(t *testing.T) {
+	t.Parallel()
 	prefs := ui.Preferences{TextScale: 2, HighContrast: true}
 	for _, dark := range []bool{false, true} {
 		base := paletteFor(themeFor(dark, ui.Preferences{}), laneSet{})
@@ -231,6 +241,7 @@ func TestDesignTokensArePreferenceIndependent(t *testing.T) {
 // 会被明度放大 —— #eceef4 这种只差 8 个通道值的冷灰也能算出 0.27。这里看
 // 通道间距（max−min），十几级以内才算「灰」。
 func TestLightShellGroundIsNeutral(t *testing.T) {
+	t.Parallel()
 	pal := paletteFor(themeFor(false, ui.Preferences{}), laneSet{})
 	for _, tc := range []struct {
 		name string
@@ -271,6 +282,7 @@ func isViolet(c ui.Color) bool {
 // The main action, focus ring, selection and navigation cues all read this
 // value, so a small drift here changes the whole shell at once.
 func TestAccentPalette(t *testing.T) {
+	t.Parallel()
 	// Keep the violet guard: the blue may change depth, but not drift back.
 	for _, old := range []string{"#5e6ad2", "#828fff", "#5e69d1", "#9d8df1", "#7e6cd8"} {
 		if !isViolet(ui.Hex(old)) {
@@ -326,6 +338,7 @@ func TestAccentPalette(t *testing.T) {
 // 八条线同时出现在一屏里，任何一条是紫，整张图就会被读成「紫色的那个软件」——
 // 主干是一支蓝，其余的七条也必须是明确的非紫。
 func TestGraphLanesHaveNoPurple(t *testing.T) {
+	t.Parallel()
 	for _, dark := range []bool{false, true} {
 		pal := paletteFor(themeFor(dark, ui.Preferences{}), laneSet{})
 		for i, c := range pal.lanes {
@@ -348,6 +361,7 @@ func TestGraphLanesHaveNoPurple(t *testing.T) {
 // 两支蓝并排会被读成「一条蓝渐变 + 几个别的色」，支线之间分不出彼此，图就白
 // 画了；mono 那一套整份灰阶，是「不靠色相」的选项，0 号保持最亮/最重的一阶。
 func TestGraphMainLaneIsTheBlue(t *testing.T) {
+	t.Parallel()
 	for _, p := range lanePresets {
 		for _, dark := range []bool{false, true} {
 			cols := p.lanes(dark)
@@ -420,6 +434,7 @@ func abs(f float64) float64 {
 // 8 支两两不同、
 // 全图只有一支蓝。方案是给用户挑的，挑完照样得能读图 —— 这条就是那道闸。
 func TestLanePresetsKeepDesignRules(t *testing.T) {
+	t.Parallel()
 	for _, p := range lanePresets {
 		for _, dark := range []bool{false, true} {
 			cols := p.lanes(dark)
@@ -493,6 +508,7 @@ func isBlueFamily(c ui.Color) bool {
 // 谁改掉它等于改了规范，所以在这里钉一遍：深色、浅色各 8 个。
 // 0 号是主干（钢青蓝），3 号是它让出来之后补上的芥末黄。
 func TestClassicLanesMatchDesignSpec(t *testing.T) {
+	t.Parallel()
 	want := map[bool][]string{
 		true: {
 			"#4c86e8", "#3eb489", "#e09f3e", "#c9a227",
@@ -519,6 +535,7 @@ func TestClassicLanesMatchDesignSpec(t *testing.T) {
 // 顺带钉住「色号是线的身份」这件事：覆盖是落在色号上的，不是落在泳道上的
 // —— 一条线换了泳道还得是同一个颜色（见 buildGraph 那段注释）。
 func TestLaneOverridesApplyPerLane(t *testing.T) {
+	t.Parallel()
 	ls := laneSet{preset: "", dark: []string{"", "#ff00ff"}, light: []string{"#0000ff"}}
 	dark := ls.lanes(true)
 	if dark[0] != lanePresets[0].dark[0] {
@@ -545,6 +562,7 @@ func TestLaneOverridesApplyPerLane(t *testing.T) {
 // 写错的覆盖条目跳过、多出来的条目忽略、不越界 —— 配置是能手改的文件，
 // 一条坏值只能影响它自己那一号（ui.Hex 对非法输入是 panic，这层必须拦住）。
 func TestLaneOverridesSkipBadValues(t *testing.T) {
+	t.Parallel()
 	bad := []string{"", "nothex", "#12345", "zzz", "", "", "", "", "#ff0000"}
 	ls := laneSet{dark: bad, light: bad}
 	for _, dark := range []bool{false, true} {
@@ -558,6 +576,7 @@ func TestLaneOverridesSkipBadValues(t *testing.T) {
 
 // 方案名不认识（旧配置、手写错、空串）时回落到出厂那一套。
 func TestUnknownGraphPresetFallsBackToClassic(t *testing.T) {
+	t.Parallel()
 	for _, id := range []string{"", "nope", "Classic", "vivid "} {
 		if got := lanePresetByID(id).id; got != "classic" {
 			t.Errorf("方案 %q 落到 %q，该落到 classic", id, got)
@@ -570,6 +589,7 @@ func TestUnknownGraphPresetFallsBackToClassic(t *testing.T) {
 
 // hexColor 是配置里的颜色值走进调色板之前的那道门。
 func TestHexColorValidationAndRoundTrip(t *testing.T) {
+	t.Parallel()
 	good := []string{"#ff00ff", "#FF00FF", "ff00ff", " #ff00ff ", "#abc", "#abcd", "#ff00ff80"}
 	for _, s := range good {
 		if _, ok := hexColor(s); !ok {

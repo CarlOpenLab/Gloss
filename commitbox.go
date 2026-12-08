@@ -246,40 +246,6 @@ func stageFileButton(c *ui.Context, pal palette, s stageState, lock bool) ui.Ele
 	return btn
 }
 
-// toggleStageHunk 暂存 / 取消暂存某一段改动。
-//
-// 传的是 hunk 的 ID（路径 + 带行号的原文的哈希）而不是下标：执行时会在
-// 后台重新跑一条同基线的 diff 再切片，两次之间文件被改过就找不到这一段，
-// 那时得到 ErrHunkGone —— 正常竞态，横幅说一声、刷新列表，不重试。
-func (a *app) toggleStageHunk(fi, hi int) {
-	if fi < 0 || fi >= len(a.files) || hi < 0 || hi >= len(a.files[fi].Hunks) {
-		return
-	}
-	f := a.files[fi]
-	if !a.hunkStageable(f) {
-		return
-	}
-	h := f.Hunks[hi]
-	path, id := pathOf(f), h.ID
-	reverse := f.Section == gitrepo.SectionStaged
-
-	label := "正在暂存这段改动"
-	kind := gitrepo.OpStage
-	if reverse {
-		label = "正在取消暂存这段改动"
-		kind = gitrepo.OpUnstage
-	}
-	a.startOp(kind, label, func(ctx context.Context, repo *gitrepo.Repo) (string, error) {
-		if reverse {
-			return "", repo.UnstageHunk(ctx, path, id)
-		}
-		return "", repo.StageHunk(ctx, path, id)
-	}, func(ok bool) {
-		// 失败也要重读：ErrHunkGone 说明界面拿的已经是旧 patch 了。
-		a.reloadAfterOp()
-	})
-}
-
 // stageAll 把所有改动放进 index。
 //
 // 用 `git add -A` 一条命令，不遍历 a.files：文件列表有未跟踪文件的数量上限
@@ -548,11 +514,11 @@ func (a *app) aiCommitButton(c *ui.Context, t *ui.Theme, pal palette) {
 			ui.Text(c, T("AI 生成", "AI Commit")).FontSize(uiFontSize(textButton)).
 				FontWeight(weightMedium).TextColor(fg)
 			// 快捷键提示：11px 的全界面最小字号，坐在一片凹下去的 kbd 洗色上。
-			// 原来用 inkTertiary —— DESIGN.md §2.3 确实把「快捷键提示文本」派给了
-			// 最暗的那一档墨，但那一档是给「禁用态」和「占位符」留的：一段
-			// 用户还没记住的快捷键，读不清就等于没写。换成 inkMuted，和旁边
-			// 「AI 生成」四个字站在同一档上。kbd_hint_test.go 量的是画出来的
-			// 像素，换 token 骗不过去。
+			// DESIGN.md §2.3 把「快捷键提示」派给 inkTertiary，但那一档是给
+			// 禁用态和占位符留的 —— 它落在这层洗色上只有 2.72:1（深）/
+			// 2.40:1（浅），低于 11px 正文需要的 4.5:1。换成 inkMuted，
+			// 和旁边「AI 生成」站在同一档，两套主题下分别是 6.73 / 4.83。
+			// kbd_hint_test.go 按 token 对比度盯住这条，别再退回虚的那档。
 			ui.Box(c).Radius(radiusXS).Padding(1, 4).Background(pal.kbd).
 				Children(func() {
 					ui.Text(c, K("⌘I")).FontSize(uiFontSize(textCaption)).TextColor(pal.inkMuted)

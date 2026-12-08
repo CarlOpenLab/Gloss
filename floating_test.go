@@ -14,6 +14,7 @@ import (
 // TestWindowButtonsSitAtTheTopRight 读的是布局：Windows / Linux 上最小化、
 // 最大化、关闭三颗按钮在窗口右上角，不在左上。
 func TestWindowButtonsSitAtTheTopRight(t *testing.T) {
+	t.Parallel()
 	previous := windowControlsAtRight
 	windowControlsAtRight = true
 	defer func() { windowControlsAtRight = previous }()
@@ -45,6 +46,7 @@ func TestWindowButtonsSitAtTheTopRight(t *testing.T) {
 // 否则桌面和正在预览的终端都被盖掉。现在面板不在主窗口里了，这条更要紧
 // 的是它**整个不见了** —— 一个字都不该多。
 func TestSettingsLeavesThePageInSight(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	const width, height = 1280, 860
 

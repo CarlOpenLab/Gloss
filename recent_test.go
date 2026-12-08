@@ -8,6 +8,7 @@ import (
 )
 
 func TestRecentReposPersistenceAndPalette(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	tt.Frame()
@@ -44,6 +45,7 @@ func TestRecentReposPersistenceAndPalette(t *testing.T) {
 // 收起侧栏后，仓库下拉回到主卡工具栏；分支不再有顶栏徽章 —— 它的入口
 // 只在侧栏的分支树里。
 func TestHeaderRepoMenuWithoutBranchChip(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	// 收起侧栏后的落位要等 260ms 的宽度动画走完才量得准；无头渲染每帧
@@ -82,6 +84,7 @@ func toolbarRepoPoint(tt *ui.Tester, repo string) (x, y float32, ok bool) {
 }
 
 func TestHeaderRepoDropdownPopover(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	// 仓库下拉按钮在工具栏上：侧栏收起时工具栏摆着仓库名。
 	a.sidebarOn = false
@@ -141,6 +144,7 @@ func TestHeaderRepoDropdownPopover(t *testing.T) {
 // 删的是「这一条记录」，不是「关掉这个项目」：正开着的标签页照旧开着，
 // 也不会顺手把这一条打开，只是下一次不再从最近列表里冒出来。
 func TestRecentRepoRemovedFromPlusMenu(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	// 再塞两条历史进去（richApp 已经把当前仓库记进去了）。
 	dirA := filepath.Join(t.TempDir(), "old-a")

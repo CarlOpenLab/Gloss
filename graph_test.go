@@ -80,6 +80,7 @@ func checkGraph(t *testing.T, commits []gitrepo.Commit, wantLanes int, want []ro
 
 // 一条直线：全程一条泳道，除了头尾每行上下都有线。
 func TestGraphLinear(t *testing.T) {
+	t.Parallel()
 	checkGraph(t, graphCommits("D:C", "C:B", "B:A", "A:"), 1, []rowWant{
 		{lane: 0, in: nil, out: []int{0}, through: nil}, // 分支尖端，上面没有线
 		{lane: 0, in: []int{0}, out: []int{0}, through: nil},
@@ -90,6 +91,7 @@ func TestGraphLinear(t *testing.T) {
 
 // 只有一个提交：一个点，没有线。
 func TestGraphSingleCommit(t *testing.T) {
+	t.Parallel()
 	checkGraph(t, graphCommits("A:"), 1, []rowWant{
 		{lane: 0, in: nil, out: nil, through: nil},
 	})
@@ -97,6 +99,7 @@ func TestGraphSingleCommit(t *testing.T) {
 
 // 空仓库没有行，也不该有泳道。
 func TestGraphEmpty(t *testing.T) {
+	t.Parallel()
 	rows, maxLanes := buildGraph(nil)
 	if len(rows) != 0 || maxLanes != 0 {
 		t.Errorf("空列表 = %d 行 / %d 泳道, want 0 / 0", len(rows), maxLanes)
@@ -111,6 +114,7 @@ func TestGraphEmpty(t *testing.T) {
 // E 行里 lane 0 让给了 C（节点那条线的下半段），lane 1 的 B 从上面穿过去 ——
 // 这就是 Through 的用处。
 func TestGraphBranchAndMerge(t *testing.T) {
+	t.Parallel()
 	checkGraph(t, graphCommits("D:E,B", "E:C", "C:B", "B:A", "A:"), 2, []rowWant{
 		{lane: 0, in: nil, out: []int{0, 1}, through: nil},
 		{lane: 0, in: []int{0}, out: []int{0}, through: []int{1}},
@@ -130,6 +134,7 @@ func TestGraphBranchAndMerge(t *testing.T) {
 // lane 0 既是一条贯穿线（B 的线正从上面下来），又出现在 Out 里 —— 两条线在
 // 行底端点相接，不是重复。
 func TestGraphMergeWithMainlineFirst(t *testing.T) {
+	t.Parallel()
 	checkGraph(t, graphCommits("D:B,E", "E:C", "C:B", "B:A", "A:"), 2, []rowWant{
 		{lane: 0, in: nil, out: []int{0, 1}, through: nil},
 		{lane: 1, in: []int{1}, out: []int{1}, through: []int{0}},
@@ -141,6 +146,7 @@ func TestGraphMergeWithMainlineFirst(t *testing.T) {
 
 // 两条支线在这里汇合，节点泳道是最左边那条，其余并进来。
 func TestGraphTwoBranchesConverge(t *testing.T) {
+	t.Parallel()
 	checkGraph(t, graphCommits("M:A,B", "A:C", "B:C", "C:"), 2, []rowWant{
 		{lane: 0, in: nil, out: []int{0, 1}, through: nil},
 		{lane: 0, in: []int{0}, out: []int{0}, through: []int{1}},
@@ -152,6 +158,7 @@ func TestGraphTwoBranchesConverge(t *testing.T) {
 
 // octopus：一个提交三个父，分别占三条泳道；三条支线各自连回同一个祖先。
 func TestGraphOctopus(t *testing.T) {
+	t.Parallel()
 	checkGraph(t, graphCommits("M:A,B,C", "A:Z", "B:Z", "C:Z", "Z:"), 3, []rowWant{
 		{lane: 0, in: nil, out: []int{0, 1, 2}, through: nil},
 		{lane: 0, in: []int{0}, out: []int{0}, through: []int{1, 2}},
@@ -164,6 +171,7 @@ func TestGraphOctopus(t *testing.T) {
 // 日志被截断：最后一条的父提交根本没读进来。不能给它开泳道 —— 否则会画一条
 // 通到底部、尽头什么都没有的线。
 func TestGraphTruncatedLogHasNoDanglingLane(t *testing.T) {
+	t.Parallel()
 	// 合并提交的第二个父不在列表里，最尾部那条的父也不在
 	checkGraph(t, graphCommits("M:A,X", "A:B", "B:Z"), 1, []rowWant{
 		{lane: 0, in: nil, out: []int{0}, through: nil},
@@ -174,6 +182,7 @@ func TestGraphTruncatedLogHasNoDanglingLane(t *testing.T) {
 
 // 泳道数超过调色板也要能算出来 —— 图形栏靠它定宽，超出的部分挤在右边缘。
 func TestGraphWideHistory(t *testing.T) {
+	t.Parallel()
 	// 8 个分支尖端各占一条泳道，最后一个提交把它们全合起来
 	spec := []string{"R:A,B,C,D,E,F,G,H"}
 	for _, h := range []string{"A", "B", "C", "D", "E", "F", "G", "H"} {
@@ -200,6 +209,7 @@ func TestGraphWideHistory(t *testing.T) {
 
 // 泳道回收：一条支线结束后，它的泳道要让给后来者，不能一路涨下去。
 func TestGraphReusesFreedLanes(t *testing.T) {
+	t.Parallel()
 	// 两条支线一前一后，第二条应该捡起第一条腾出来的 lane 1
 	rows, maxLanes := buildGraph(graphCommits(
 		"M1:B,E1", "E1:C1", "C1:B", "M2:B,E2", "E2:C2", "C2:B", "B:",
@@ -223,6 +233,7 @@ func TestGraphReusesFreedLanes(t *testing.T) {
 // 那条线（D 直接连过来的那条）等着了，于是连线并到 lane 1 上。按泳道号定色
 // 的话，B 和 A 两行会忽然换成 lane 1 的颜色，往下看就像换了一条分支。
 func TestGraphLineKeepsColor(t *testing.T) {
+	t.Parallel()
 	rows, _ := buildGraph(graphCommits("D:E,B", "E:C", "C:B", "B:A", "A:"))
 
 	want := rows[0].Color
@@ -264,6 +275,7 @@ func TestGraphLineKeepsColor(t *testing.T) {
 // 按「最大号 +1」算是 3，一路涨下去转一圈回来就会撞上还活着的线 ——
 // 屏幕上两条同色的线，谁也认不出谁。空泳道的色号是 -1，不参与。
 func TestPickColor(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		used []int
 		want int

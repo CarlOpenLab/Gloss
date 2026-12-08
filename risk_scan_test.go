@@ -38,6 +38,7 @@ const fakeSafeReportJSON = `{
 }`
 
 func TestRiskScanSuccessWithFindings(t *testing.T) {
+	t.Parallel()
 	srv, calls := fakeLLM(t, fakeVulnerableReportJSON)
 	a := richApp(t)
 	withProvider(t, a, srv)
@@ -80,6 +81,7 @@ func TestRiskScanSuccessWithFindings(t *testing.T) {
 }
 
 func TestRiskScanSafePass(t *testing.T) {
+	t.Parallel()
 	srv, calls := fakeLLM(t, fakeSafeReportJSON)
 	a := richApp(t)
 	withProvider(t, a, srv)
@@ -106,6 +108,7 @@ func TestRiskScanSafePass(t *testing.T) {
 }
 
 func TestRiskScanFromUI(t *testing.T) {
+	t.Parallel()
 	srv, _ := fakeLLM(t, fakeVulnerableReportJSON)
 	a := richApp(t)
 	withProvider(t, a, srv)
@@ -139,6 +142,7 @@ func TestRiskScanFromUI(t *testing.T) {
 }
 
 func TestRiskScanProceedToCommitFromUI(t *testing.T) {
+	t.Parallel()
 	srv, _ := fakeLLM(t, fakeSafeReportJSON)
 	a := richApp(t)
 	withProvider(t, a, srv)
@@ -184,6 +188,7 @@ func TestRiskScanWithoutProviderOpensSettings(t *testing.T) {
 }
 
 func TestRiskScanCancel(t *testing.T) {
+	t.Parallel()
 	srv, _ := fakeLLM(t, "slow chunk data")
 	a := richApp(t)
 	withProvider(t, a, srv)
@@ -204,6 +209,7 @@ func TestRiskScanCancel(t *testing.T) {
 }
 
 func TestRiskScanPaletteCommand(t *testing.T) {
+	t.Parallel()
 	srv, calls := fakeLLM(t, fakeSafeReportJSON)
 	a := richApp(t)
 	withProvider(t, a, srv)

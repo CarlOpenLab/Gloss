@@ -14,6 +14,7 @@ import (
 // 会切到对的提交，但 HEAD 是分离的 —— 界面看上去一切正常，用户在上面提交
 // 之后就丢了（没有分支接着）。只有问 git 本人才能发现。
 func TestCheckoutLocalAttachesHead(t *testing.T) {
+	t.Parallel()
 	r := tempRepo(t)
 	ctx := context.Background()
 	git(t, r.Root, "branch", "topic")
@@ -30,6 +31,7 @@ func TestCheckoutLocalAttachesHead(t *testing.T) {
 // 分支名和标签重名时，checkout 必须落在分支上 —— 短名消歧的顺序在
 // checkout 这里是 heads 优先（和 rev-parse 相反），这条把它钉住。
 func TestCheckoutLocalPrefersBranchOverTag(t *testing.T) {
+	t.Parallel()
 	r := tempRepo(t)
 	ctx := context.Background()
 	git(t, r.Root, "branch", "v1")
@@ -53,6 +55,7 @@ func TestCheckoutLocalPrefersBranchOverTag(t *testing.T) {
 
 // 从远程分支检出：建一条本地分支并设好上游。
 func TestCheckoutRemoteTracksUpstream(t *testing.T) {
+	t.Parallel()
 	r := tempRepo(t)
 	ctx := context.Background()
 	// 只有远程上那条，本地还没有 —— 这正是「把远程分支拉下来」的场景
@@ -74,6 +77,7 @@ func TestCheckoutRemoteTracksUpstream(t *testing.T) {
 
 // 本地重名时 git 自己会拒 —— 上层靠这个错误降级成「检出本地那条」。
 func TestCheckoutRemoteRejectsExistingLocalBranch(t *testing.T) {
+	t.Parallel()
 	r := tempRepo(t)
 	ctx := context.Background()
 	git(t, r.Root, "branch", "feature/x")
@@ -90,6 +94,7 @@ func TestCheckoutRemoteRejectsExistingLocalBranch(t *testing.T) {
 
 // 检出标签：切过去了，而且是分离 HEAD（标签不是分支，没有「附」这一说）。
 func TestCheckoutTagDetaches(t *testing.T) {
+	t.Parallel()
 	r := tempRepo(t)
 	ctx := context.Background()
 	git(t, r.Root, "tag", "v1")
@@ -112,6 +117,7 @@ func TestCheckoutTagDetaches(t *testing.T) {
 // 工作区有挡道的改动时，checkout 失败，而且那句话里带着文件名 ——
 // 界面把 Detail 摆出来，用户才知道是哪个文件。
 func TestCheckoutBlockedByLocalChanges(t *testing.T) {
+	t.Parallel()
 	r := tempRepo(t)
 	ctx := context.Background()
 	git(t, r.Root, "checkout", "-q", "-b", "other")
@@ -143,6 +149,7 @@ func headRef(t *testing.T, dir string) string {
 
 // 轻量标签：不 -a，指到提交上。
 func TestCreateTagLightweight(t *testing.T) {
+	t.Parallel()
 	r := tempRepo(t)
 	ctx := context.Background()
 
@@ -156,6 +163,7 @@ func TestCreateTagLightweight(t *testing.T) {
 
 // 附注标签：-a -m，是一个 tag 对象，带着说明。
 func TestCreateTagAnnotated(t *testing.T) {
+	t.Parallel()
 	r := tempRepo(t)
 	ctx := context.Background()
 
@@ -177,6 +185,7 @@ func TestCreateTagAnnotated(t *testing.T) {
 
 // 打在指定的提交上，不是 HEAD。
 func TestCreateTagAtRevision(t *testing.T) {
+	t.Parallel()
 	r := tempRepo(t)
 	ctx := context.Background()
 	first := strings.TrimSpace(gitOut(t, r.Root, "rev-parse", "HEAD"))
@@ -193,6 +202,7 @@ func TestCreateTagAtRevision(t *testing.T) {
 
 // 重名和非法名：都靠 git 自己拒，错误原话留给界面翻。
 func TestCreateTagFailures(t *testing.T) {
+	t.Parallel()
 	r := tempRepo(t)
 	ctx := context.Background()
 	git(t, r.Root, "tag", "v1")
@@ -214,6 +224,7 @@ func TestCreateTagFailures(t *testing.T) {
 // 「错误确实来自 git」这件事记一笔 —— runIn 在 stderr 为空时会退回
 // exit status，那种情况不该出现在这几条里。
 func TestGitErrorsCarryStderr(t *testing.T) {
+	t.Parallel()
 	r := tempRepo(t)
 	err := r.CheckoutLocal(context.Background(), "不存在的分支")
 	if err == nil {

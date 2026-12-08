@@ -32,6 +32,7 @@ func selectEditorFile(t *testing.T, a *app, path string) {
 
 // 进「编辑器」视图该把左栏那个文件读进来，并配好 git 基线。
 func TestEditorViewLoadsSelectedFile(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	selectEditorFile(t, a, "internal/server/handler.go")
 	a.setViewMode(viewModeEditor)
@@ -55,6 +56,7 @@ func TestEditorViewLoadsSelectedFile(t *testing.T) {
 
 // 换文件（左栏选中变了）编辑器要跟着换缓冲区。
 func TestEditorViewFollowsFileSelection(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	a.setViewMode(viewModeEditor)
 	settle(t, a)
@@ -73,6 +75,7 @@ func TestEditorViewFollowsFileSelection(t *testing.T) {
 // 保存只写工作区、不动 index；而且编辑器视图存完要继续留着（不像「编辑代码」
 // 对话框那样存完就关）。
 func TestEditorViewSaveWritesWorktreeOnly(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	selectEditorFile(t, a, "README.md")
 	a.setViewMode(viewModeEditor)
@@ -110,6 +113,7 @@ func TestEditorViewSaveWritesWorktreeOnly(t *testing.T) {
 // 换仓库要把编辑器缓冲区丢掉 —— 否则下一次保存会把上一个仓库的内容写进新仓库
 // （保存用的是 a.repoPath 底下的相对路径）。
 func TestSwitchRepoClosesEditorPane(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	a.setViewMode(viewModeEditor)
 	settle(t, a)
@@ -132,6 +136,7 @@ func TestSwitchRepoClosesEditorPane(t *testing.T) {
 // 「编辑器」视图的顶栏不再摆保存/还原：保存只剩 ⌘S，未保存的缓冲区跟着
 // tab 走（关 tab 时才问要不要丢）。
 func TestEditorViewToolbarHasNoSaveOrRevert(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	a.setViewMode(viewModeEditor)
 	settle(t, a)
@@ -147,6 +152,7 @@ func TestEditorViewToolbarHasNoSaveOrRevert(t *testing.T) {
 
 // 「编辑器」视图整屏该同时出现左栏文件列表和右边的编辑器栏头。
 func TestEditorViewRendersFileListAndHeader(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	a.setViewMode(viewModeEditor)
 	settle(t, a)

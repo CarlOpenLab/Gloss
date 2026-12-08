@@ -7,6 +7,7 @@ import (
 )
 
 func TestAICommitGeneration(t *testing.T) {
+	t.Parallel()
 	srv, calls := fakeLLM(t, "feat(server): update handler logic")
 	a := richApp(t)
 	withProvider(t, a, srv)
@@ -33,6 +34,7 @@ func TestAICommitGeneration(t *testing.T) {
 }
 
 func TestAICommitGenerationFromUI(t *testing.T) {
+	t.Parallel()
 	srv, _ := fakeLLM(t, "feat: update api")
 	a := richApp(t)
 	withProvider(t, a, srv)
@@ -55,6 +57,7 @@ func TestAICommitGenerationFromUI(t *testing.T) {
 }
 
 func TestAICommitShortcut(t *testing.T) {
+	t.Parallel()
 	srv, _ := fakeLLM(t, "chore: cleanup files")
 	a := richApp(t)
 	withProvider(t, a, srv)
@@ -89,6 +92,7 @@ func TestAICommitWithoutProviderOpensSettings(t *testing.T) {
 }
 
 func TestAICommitCancel(t *testing.T) {
+	t.Parallel()
 	srv, _ := fakeLLM(t, "slow chunk")
 	a := richApp(t)
 	withProvider(t, a, srv)
@@ -107,6 +111,7 @@ func TestAICommitCancel(t *testing.T) {
 }
 
 func TestAIBranchGeneration(t *testing.T) {
+	t.Parallel()
 	srv, calls := fakeLLM(t, "```bash\nfeat/handler-logic-update\n```")
 	a := richApp(t)
 	withProvider(t, a, srv)
@@ -131,6 +136,7 @@ func TestAIBranchGeneration(t *testing.T) {
 }
 
 func TestAIBranchGenerationFromUI(t *testing.T) {
+	t.Parallel()
 	srv, _ := fakeLLM(t, "fix/router-bug")
 	a := richApp(t)
 	withProvider(t, a, srv)
@@ -164,6 +170,7 @@ func TestAIBranchWithoutProviderOpensSettings(t *testing.T) {
 }
 
 func TestCleanCommitMessage(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		input string
 		want  string

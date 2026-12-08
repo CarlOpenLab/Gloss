@@ -12,6 +12,7 @@ import (
 // 只测这个纯函数。
 
 func TestParseWebRepo(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		raw  string
 		host string
@@ -49,6 +50,7 @@ func TestParseWebRepo(t *testing.T) {
 }
 
 func TestWebRepoCommitURL(t *testing.T) {
+	t.Parallel()
 	gh, _ := parseWebRepo("git@github.com:owner/repo.git")
 	if got, want := gh.commitURL("abc123"), "https://github.com/owner/repo/commit/abc123"; got != want {
 		t.Errorf("GitHub: %q, want %q", got, want)
@@ -65,6 +67,7 @@ func TestWebRepoCommitURL(t *testing.T) {
 }
 
 func TestHostName(t *testing.T) {
+	t.Parallel()
 	for host, want := range map[string]string{
 		"github.com":      "GitHub",
 		"gitee.com":       "Gitee",
@@ -80,6 +83,7 @@ func TestHostName(t *testing.T) {
 
 // 详情栏该出现的时候出现，不该出现的时候不出现。
 func TestCommitDetailVisible(t *testing.T) {
+	t.Parallel()
 	a := graphApp(t)
 	if a.commitDetailVisible() {
 		t.Fatalf("还没切到历史 tab 就不该有详情卡")
@@ -99,6 +103,7 @@ func TestCommitDetailVisible(t *testing.T) {
 
 // 栏里的字真的画在了屏幕上，而且没有「提交信息」标题、没有点击复制。
 func TestCommitDetailPaneRenders(t *testing.T) {
+	t.Parallel()
 	a := graphApp(t)
 	tt := ui.NewTester(a.view, 1280, 900)
 	a.setTab(1)
@@ -153,6 +158,7 @@ func detailApp(t *testing.T) (*app, *ui.Tester) {
 
 // 正文要照着作者排的版画出来，不能只给第一行。
 func TestCommitDetailShowsBody(t *testing.T) {
+	t.Parallel()
 	a, tt := detailApp(t)
 	cm := a.commits[a.commitSel]
 	if cm.Body == "" {
@@ -167,6 +173,7 @@ func TestCommitDetailShowsBody(t *testing.T) {
 
 // 认得出的远程给一条「在网页上看」，点它把地址交给 openURL 钩子。
 func TestCommitDetailWebLink(t *testing.T) {
+	t.Parallel()
 	a, tt := detailApp(t)
 	if !tt.HasText("在 Gitee 上查看") {
 		t.Fatalf("配了 gitee 远程，该有那条链接：%q", tt.Texts())
@@ -199,6 +206,7 @@ func TestCommitDetailWebLink(t *testing.T) {
 
 // 改动 tab 不画这一栏：那儿没有「选中的提交」可讲。
 func TestCommitDetailHiddenOnChangesTab(t *testing.T) {
+	t.Parallel()
 	a, _ := detailApp(t)
 	a.setTab(0)
 	settle(t, a)
@@ -210,6 +218,7 @@ func TestCommitDetailHiddenOnChangesTab(t *testing.T) {
 // 三栏摆不下的时候整个不出面板：详情、文件、diff 各守着自己的最小宽度硬挤，
 // diff 被压到 0，用户看到的是「点了提交，右边什么都没有」。
 func TestCommitDetailHiddenWhenNarrow(t *testing.T) {
+	t.Parallel()
 	a, tt := detailApp(t)
 	if _, ok := tt.Find("在 Gitee 上查看"); !ok {
 		t.Fatalf("默认宽度下该有详情栏：%q", tt.Texts())
@@ -240,6 +249,7 @@ func TestCommitDetailHiddenWhenNarrow(t *testing.T) {
 // 详情栏在文件列表**左边**：这是它存在的形式（独立一栏），不是文件列表头上
 // 的一张卡。
 func TestCommitDetailSitsLeftOfFiles(t *testing.T) {
+	t.Parallel()
 	a, tt := detailApp(t)
 	detail, ok := tt.Find("在 Gitee 上查看")
 	if !ok {

@@ -72,6 +72,7 @@ func remoteHead(t *testing.T, bare, branch string) string {
 
 // 点「推送」，提交真的到了远程上 —— 这一整块功能存在的意义。
 func TestPushSendsToRemote(t *testing.T) {
+	t.Parallel()
 	a, bare := remoteApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	tt.Frame()
@@ -106,6 +107,7 @@ func TestPushSendsToRemote(t *testing.T) {
 // `git fetch --all` 在没有远程时**静默成功**，真放它跑，用户会收到一句
 // 「已抓取远程的更新」—— 一个什么都没做的谎。
 func TestNoRemoteButtonsWithoutRemote(t *testing.T) {
+	t.Parallel()
 	a := testApp(t) // 本地仓库，没有远程
 	tt := ui.NewTester(a.view, 1280, 860)
 	tt.Frame()
@@ -130,6 +132,7 @@ func TestNoRemoteButtonsWithoutRemote(t *testing.T) {
 
 // 抓取：别人推上来的提交，点一下就在本地的远程分支上出现；工作区一动不动。
 func TestFetchUpdatesRemoteRefsWithoutTouchingWorktree(t *testing.T) {
+	t.Parallel()
 	a, bare := remoteApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	tt.Frame()
@@ -165,6 +168,7 @@ func TestFetchUpdatesRemoteRefsWithoutTouchingWorktree(t *testing.T) {
 
 // 拉取：远程的新提交合进当前分支，工作区跟着变。
 func TestPullBringsCommitsIntoWorktree(t *testing.T) {
+	t.Parallel()
 	a, bare := remoteApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	tt.Frame()
@@ -197,6 +201,7 @@ func TestPullBringsCommitsIntoWorktree(t *testing.T) {
 // 的仓库根本走不到合并那一步。这条测试逼出来一个真 bug：原来的模式串是照着
 // 想象的错误消息写的，git 的实际原话里那句在末尾的 fatal 行上。
 func TestPullDivergedExplainsHowToChoose(t *testing.T) {
+	t.Parallel()
 	a, bare := remoteApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	tt.Frame()
@@ -232,6 +237,7 @@ func TestPullDivergedExplainsHowToChoose(t *testing.T) {
 // 横幅说人话，冲突文件按冲突的样子（`!`）出现在列表里：光说「有冲突」
 // 而不指出是哪个文件、去哪儿继续，用户下一步还是不知道怎么办。
 func TestPullConflictShowsBannerAndFiles(t *testing.T) {
+	t.Parallel()
 	a, bare := remoteApp(t)
 	// 选一次「合并」：git 2.27 起不选就不肯拉，这一步是用户自己在终端里做的
 	runGit(t, a.repoPath, "config", "pull.rebase", "false")
@@ -276,6 +282,7 @@ func TestPullConflictShowsBannerAndFiles(t *testing.T) {
 	}
 }
 func TestPushRejectedShowsFriendlyBanner(t *testing.T) {
+	t.Parallel()
 	a, bare := remoteApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	tt.Frame()
@@ -314,6 +321,7 @@ func TestPushRejectedShowsFriendlyBanner(t *testing.T) {
 
 // 分离 HEAD 上：拉取和推送没有落点，抓取照常。
 func TestRemoteButtonsOnDetachedHead(t *testing.T) {
+	t.Parallel()
 	a, _ := remoteApp(t)
 	runGit(t, a.repoPath, "push", "-q", "-u", "origin", "main")
 	runGit(t, a.repoPath, "checkout", "-q", "--detach", "HEAD")
@@ -351,6 +359,7 @@ func TestRemoteButtonsOnDetachedHead(t *testing.T) {
 // 说得清的失败，而不是把短哈希当成分支名推出去（git 会报「src refspec
 // 不匹配」，那句话谁读都摸不着头脑）。
 func TestPushShortcutOnDetachedExplains(t *testing.T) {
+	t.Parallel()
 	a, bare := remoteApp(t)
 	runGit(t, a.repoPath, "push", "-q", "-u", "origin", "main")
 	runGit(t, a.repoPath, "checkout", "-q", "--detach", "HEAD")
@@ -376,6 +385,7 @@ func TestPushShortcutOnDetachedExplains(t *testing.T) {
 
 // 进行中的那几秒：按钮灰着，工具栏上写着在做什么。
 func TestToolbarShowsRemoteOpInFlight(t *testing.T) {
+	t.Parallel()
 	a, _ := remoteApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	tt.Frame()
@@ -400,6 +410,7 @@ func TestToolbarShowsRemoteOpInFlight(t *testing.T) {
 // （syncMenu 和 remoteBar 都问 canReachRemote）—— 菜单亮着而按钮是灰的，
 // 用户不知道该信哪个。
 func TestRemoteMenuMirrorsButtons(t *testing.T) {
+	t.Parallel()
 	a, _ := remoteApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	m := buildAppMenu(a)
@@ -432,6 +443,7 @@ func TestRemoteMenuMirrorsButtons(t *testing.T) {
 
 // 没有远程的仓库：菜单里那三条也是灰的。
 func TestRemoteMenuWithoutRemote(t *testing.T) {
+	t.Parallel()
 	a := testApp(t)
 	m := buildAppMenu(a)
 	ui.NewTester(a.view, 1280, 860).Frame()
@@ -446,6 +458,7 @@ func TestRemoteMenuWithoutRemote(t *testing.T) {
 // 框架不给禁用元素报 hover，所以 tooltip 挂在外层盒子上 —— 这条链路没有
 // 别的地方会替它报错，坏了就是一片沉默的灰。
 func TestDisabledRemoteButtonExplainsItself(t *testing.T) {
+	t.Parallel()
 	a, _ := remoteApp(t)
 	runGit(t, a.repoPath, "checkout", "-q", "--detach", "HEAD")
 	a.reload()
@@ -475,6 +488,7 @@ func TestDisabledRemoteButtonExplainsItself(t *testing.T) {
 
 // 远程分支落后与超前：推送和拉取按钮上展示对应的 badge 计数。
 func TestAheadBehindBadges(t *testing.T) {
+	t.Parallel()
 	a, bare := remoteApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	tt.Frame()
@@ -558,6 +572,7 @@ func hasAnnouncement(all []string, want string) bool {
 // （gitPanelLive）—— 在终端视图里按下去是干等一个没人汇报的结果。推送有
 // 远程上的痕迹可查，正好当判据。
 func TestRemoteShortcutsIgnoredOutsideGitView(t *testing.T) {
+	t.Parallel()
 	a, bare := remoteApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	tt.Frame()

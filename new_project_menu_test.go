@@ -44,6 +44,7 @@ func openPlusMenu(t *testing.T, tt *ui.Tester, a *app) {
 }
 
 func TestNewProjectMenuListsRecentThenOpenFolder(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	other := committedRepoDir(t)
 	a.store.AddRecentRepo(other)
@@ -70,6 +71,7 @@ func TestNewProjectMenuListsRecentThenOpenFolder(t *testing.T) {
 // 就可能把末位的「打开本地文件夹…」顶出去 —— 而它在滚动列表之外，顶出去就
 // 再也够不到了。
 func TestNewProjectMenuKeepsOpenFolderVisibleWithFullHistory(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	for i := 0; i < 14; i++ { // 超过 store 上限（10），确保塞满
 		a.store.AddRecentRepo(filepath.Join("/tmp", fmt.Sprintf("gloss-recent-%02d", i)))
@@ -93,6 +95,7 @@ func TestNewProjectMenuKeepsOpenFolderVisibleWithFullHistory(t *testing.T) {
 }
 
 func TestNewProjectMenuOpensRecentProjectInNewTab(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	other := committedRepoDir(t)
 	a.store.AddRecentRepo(other)
@@ -124,6 +127,7 @@ func TestNewProjectMenuOpensRecentProjectInNewTab(t *testing.T) {
 
 // 已经在标签页里的项目要标出来：否则「选一个」和「又开一个」看起来一样。
 func TestNewProjectMenuMarksAlreadyOpenProject(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	settle(t, a)
 	a.openInNewTab(a.repoPath) // 当前仓库成为一个标签页

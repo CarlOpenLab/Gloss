@@ -61,6 +61,7 @@ func deleteModifyRepo(t *testing.T, oursDeleted bool) *Repo {
 }
 
 func TestResolveTheirsInRebaseTakesReplayedCommit(t *testing.T) {
+	t.Parallel()
 	r := conflictRepo(t)
 	ctx := context.Background()
 	git(t, r.Root, "checkout", "-q", "topic")
@@ -78,6 +79,7 @@ func TestResolveTheirsInRebaseTakesReplayedCommit(t *testing.T) {
 }
 
 func TestResolveOursInRebaseTakesOntoTarget(t *testing.T) {
+	t.Parallel()
 	r := conflictRepo(t)
 	ctx := context.Background()
 	git(t, r.Root, "checkout", "-q", "topic")
@@ -95,6 +97,7 @@ func TestResolveOursInRebaseTakesOntoTarget(t *testing.T) {
 }
 
 func TestResolveInMergeTakesBothSides(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 
 	ours := conflictRepo(t)
@@ -117,6 +120,7 @@ func TestResolveInMergeTakesBothSides(t *testing.T) {
 }
 
 func TestLoadConflictStages(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 
 	r := deleteModifyRepo(t, false)
@@ -165,6 +169,7 @@ func TestLoadConflictStages(t *testing.T) {
 }
 
 func TestResolveTheirsOnModifyDeleteAcceptsDeletion(t *testing.T) {
+	t.Parallel()
 	r := deleteModifyRepo(t, false)
 	ctx := context.Background()
 	if err := r.ResolveTheirs(ctx, "a.txt"); err != nil {
@@ -179,6 +184,7 @@ func TestResolveTheirsOnModifyDeleteAcceptsDeletion(t *testing.T) {
 }
 
 func TestResolveOursOnModifyDeleteKeepsOurVersion(t *testing.T) {
+	t.Parallel()
 	r := deleteModifyRepo(t, false)
 	ctx := context.Background()
 	if err := r.ResolveOurs(ctx, "a.txt"); err != nil {
@@ -193,6 +199,7 @@ func TestResolveOursOnModifyDeleteKeepsOurVersion(t *testing.T) {
 }
 
 func TestResolveOnDeleteModifyBothDirections(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 
 	take := deleteModifyRepo(t, true)
@@ -219,6 +226,7 @@ func TestResolveOnDeleteModifyBothDirections(t *testing.T) {
 }
 
 func TestResolveRefusesWhenNotConflicted(t *testing.T) {
+	t.Parallel()
 	r := conflictRepo(t)
 	ctx := context.Background()
 	gitExpectFail(t, r.Root, "merge", "topic")
@@ -237,6 +245,7 @@ func TestResolveRefusesWhenNotConflicted(t *testing.T) {
 }
 
 func TestResolveManualWritesAndStagesEditedResult(t *testing.T) {
+	t.Parallel()
 	r := conflictRepo(t)
 	ctx := context.Background()
 	gitExpectFail(t, r.Root, "merge", "topic")
@@ -255,6 +264,7 @@ func TestResolveManualWritesAndStagesEditedResult(t *testing.T) {
 }
 
 func TestConflictContentsReturnsStagesAndMarkers(t *testing.T) {
+	t.Parallel()
 	r := conflictRepo(t)
 	ctx := context.Background()
 	gitExpectFail(t, r.Root, "merge", "topic")
@@ -271,6 +281,7 @@ func TestConflictContentsReturnsStagesAndMarkers(t *testing.T) {
 }
 
 func TestResolveManualRefusesWhenAlreadyResolved(t *testing.T) {
+	t.Parallel()
 	r := conflictRepo(t)
 	ctx := context.Background()
 	gitExpectFail(t, r.Root, "merge", "topic")
@@ -285,6 +296,7 @@ func TestResolveManualRefusesWhenAlreadyResolved(t *testing.T) {
 }
 
 func TestResolveTheirsInStashConflict(t *testing.T) {
+	t.Parallel()
 	r := tempRepo(t)
 	ctx := context.Background()
 	write(t, filepath.Join(r.Root, "a.txt"), "储藏里的\n")
@@ -314,6 +326,7 @@ func TestResolveTheirsInStashConflict(t *testing.T) {
 }
 
 func TestParseSides(t *testing.T) {
+	t.Parallel()
 	out := "100644 df967b96 1\tdir 空/b c.txt\x00" +
 		"100644 e5cdc043 2\tdir 空/b c.txt\x00" +
 		"100644 351be5bf 3\ta.txt\x00"

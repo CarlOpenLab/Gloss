@@ -23,6 +23,7 @@ func worktreePath(t *testing.T) string {
 // Worktrees 要同时认出主工作区和 linked worktree：路径、分支、是不是
 // 主工作区。IsLinkedWorktree 则从打开的那个目录自己回答这个问题。
 func TestWorktreesListsMainAndLinked(t *testing.T) {
+	t.Parallel()
 	r := tempRepo(t)
 	ctx := context.Background()
 	git(t, r.Root, "branch", "topic")
@@ -70,6 +71,7 @@ func TestWorktreesListsMainAndLinked(t *testing.T) {
 // Refs 注解占用：linked 工作区检出的分支带上那个路径，主工作区的当前分支
 // 标 Main。分支列表靠这几个字段画 WT 标记和右键菜单。
 func TestRefsAnnotateWorktreeOccupancy(t *testing.T) {
+	t.Parallel()
 	r := tempRepo(t)
 	ctx := context.Background()
 	git(t, r.Root, "branch", "topic")
@@ -112,6 +114,7 @@ func TestRefsAnnotateWorktreeOccupancy(t *testing.T) {
 
 // 移除有未提交内容的 worktree：普通移除认得出来是「脏」，强制移除才动它。
 func TestRemoveWorktreeDirtyReturnsSentinel(t *testing.T) {
+	t.Parallel()
 	r := tempRepo(t)
 	ctx := context.Background()
 	git(t, r.Root, "branch", "topic")
@@ -139,6 +142,7 @@ func TestRemoveWorktreeDirtyReturnsSentinel(t *testing.T) {
 
 // 目录被外部删掉后记录还在：Worktrees 标 prunable，prune 之后分支重新可用。
 func TestWorktreePrunableAndPrune(t *testing.T) {
+	t.Parallel()
 	r := tempRepo(t)
 	ctx := context.Background()
 	git(t, r.Root, "branch", "topic")
@@ -184,6 +188,7 @@ func TestWorktreePrunableAndPrune(t *testing.T) {
 // 错误译文：脏 worktree 带机器可读的 Code（移除失败要靠它弹强制确认），
 // 分支被占用和兜底各说各的。
 func TestDescribeWorktreeFailures(t *testing.T) {
+	t.Parallel()
 	f := Describe(OpWorktree, ErrWorktreeDirty)
 	if f.Code != FailureCodeWorktreeDirty {
 		t.Errorf("Code = %v, want FailureCodeWorktreeDirty", f.Code)

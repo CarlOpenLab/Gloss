@@ -9,6 +9,7 @@ import (
 
 // 侧栏项目行只剩一个项目时也该能关掉；关光之后落回空状态。
 func TestProjectSidebarClosesLastProject(t *testing.T) {
+	t.Parallel()
 	dir := newRepoDir(t)
 	a := newApp()
 	a.openInNewTab(dir)

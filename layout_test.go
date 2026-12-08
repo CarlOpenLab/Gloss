@@ -18,6 +18,7 @@ import (
 // 无头渲染默认没有窗口控件（TitleBar 是零值），所以这里显式摆上真实
 // 尺寸 —— 在本机量出来的那组数，见 screenshot_test.go 的 realTitleBar。
 func TestSidebarClearsTitleBar(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	tt.SetTitleBar(realTitleBar)
@@ -37,6 +38,7 @@ func TestSidebarClearsTitleBar(t *testing.T) {
 // 红绿灯浮在窗口左上角。侧栏开关（现在在工具栏左端，见 toolbar）要让开它们，
 // 项目行则从标题栏下沿开始，不能和窗口按钮抢同一块地方。
 func TestSidebarChromeClearsTrafficLights(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	tt.SetTitleBar(realTitleBar)
@@ -66,6 +68,7 @@ func TestSidebarChromeClearsTrafficLights(t *testing.T) {
 // 常驻显示完整路径会让侧栏项目行变得很长，也会把项目名挤到看不清。现在
 // 路径只在项目行的悬停提示里：不占地方，想看时悬停就有。
 func TestProjectPathOnlyOnRowTooltip(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 
 	tt := ui.NewTester(a.view, 1280, 860)
@@ -99,6 +102,7 @@ func TestProjectPathOnlyOnRowTooltip(t *testing.T) {
 
 // 项目行上只有项目名。分支属于下面的独立行和分支树，不该被拼进项目名里。
 func TestProjectRowShowsNameOnly(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 
 	tt := ui.NewTester(a.view, 1280, 860)
@@ -121,6 +125,7 @@ func TestProjectRowShowsNameOnly(t *testing.T) {
 // 项目行不再有展开内容，激活只换底色和文字颜色；这条盯的是横向抖动：
 // 曾经激活态把名字换成 semibold，字宽多一个多百分点，横向边界就会跟着跳。
 func TestProjectSwitchKeepsRowWidthStill(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	a.openInNewTab(a.repoPath)
 
@@ -173,6 +178,7 @@ func TestProjectSwitchKeepsRowWidthStill(t *testing.T) {
 // 工具栏在主工作卡片里：侧栏收起时要给红绿灯留出位置，侧栏开着时则贴着
 // 侧栏右边缘，不再额外缩进。
 func TestToolbarHugsSidebarEdge(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	a.sidebarOn = false
 
@@ -351,6 +357,7 @@ func TestUtilityClusterFollowsSidebar(t *testing.T) {
 // 提交列表下面、且不探到它左边」，那才是「上下分」的本意 —— 具体右移多少
 // 由详情栏的宽度说，那一栏在改动 tab 里根本不出现。
 func TestForkLayoutPanesStack(t *testing.T) {
+	t.Parallel()
 	a := graphApp(t)
 	tt := ui.NewTester(a.view, 1280, 1100)
 	a.setTab(1)
@@ -400,6 +407,7 @@ func TestForkLayoutPanesStack(t *testing.T) {
 //
 // 顺带盯住收起之后「分组自己还在」—— 收起的是内容，不是把整节一起藏掉。
 func TestRefGroupToggles(t *testing.T) {
+	t.Parallel()
 	a := graphApp(t)
 	tt := ui.NewTester(a.view, 1280, 1100)
 	tt.Frame()
@@ -441,6 +449,7 @@ func TestRefGroupToggles(t *testing.T) {
 // 写 Margin(1) 量出来还是整整 24。于是每一行的底色首尾相连，一列扫下来是
 // 一整块板子，不是一颗颗选中项。
 func TestTreeSelectionIsPill(t *testing.T) {
+	t.Parallel()
 	a := graphApp(t)
 	settle(t, a)
 	// 这条量的是选中底带压在侧栏上的亮度差，阈值按实色底调的：关掉亚克力
@@ -558,6 +567,7 @@ func TestTreeSelectionIsPill(t *testing.T) {
 
 // 目录行同理：整行可点，收起后里面的文件就不列了。
 func TestFileDirToggles(t *testing.T) {
+	t.Parallel()
 	a := scrollApp(t)
 	tt := ui.NewTester(a.view, 1280, 1100)
 	a.setTab(1)
@@ -596,6 +606,7 @@ func TestFileDirToggles(t *testing.T) {
 // 720 时主区只剩 440 —— 它一个人就吃掉大半条带子，于是连 tab 切换都被挤
 // 进「»」菜单里，那是主区唯一的导航。
 func TestToolbarKeepsTabsWhenNarrow(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	tt := ui.NewTester(a.view, 720, 620)
 	still(tt)
@@ -616,6 +627,7 @@ func TestToolbarKeepsTabsWhenNarrow(t *testing.T) {
 // 「几个文件」只在文件栏栏头报一次。曾经工具栏上也报一遍，两行隔几十像素
 // 摆同一个数字，不是强调，是啰嗦。
 func TestFileCountReportedOnce(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	still(tt)
@@ -631,6 +643,7 @@ func TestFileCountReportedOnce(t *testing.T) {
 // 顶栏按语义归组：刷新和远程（抓取 / 拉取 / 推送）是一组，紧跟在四格视图
 // 切换右边；统一 / 左右对照另起一组，在远程组右边。右侧不再摆这些按钮。
 func TestToolbarGroupsRepositoryActionsLeftOfSplitToggle(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	a.remotes = []string{"origin"}
 	tt := ui.NewTester(a.view, 1280, 860)
@@ -672,6 +685,7 @@ func TestToolbarGroupsRepositoryActionsLeftOfSplitToggle(t *testing.T) {
 // 刷新过程中工具栏按钮零偏移：无论是在 ready 还是 loading 态，
 // 刷新和设置按钮的 X 坐标严格一致，不产生任何横向抖动。
 func TestRefreshLoadingLayoutDoesNotShift(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	tt.Frame()
@@ -699,6 +713,7 @@ func TestRefreshLoadingLayoutDoesNotShift(t *testing.T) {
 
 // 暂存/取消暂存时不展示工具栏操作文字，避免剧烈拉扯工具栏造成页面抖动。
 func TestStageOpDoesNotShowInToolbar(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	tt.Frame()
@@ -725,6 +740,7 @@ func TestStageOpDoesNotShowInToolbar(t *testing.T) {
 // 刷新同一个仓库时，侧栏分支树、筛选框与底部提交栏必须平稳保留，
 // 绝不能在加载期间卸载闪烁或变成空状态。
 func TestReloadKeepsSidebarAndCommitBoxMounted(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	settle(t, a)
@@ -783,6 +799,7 @@ func TestReloadKeepsSidebarAndCommitBoxMounted(t *testing.T) {
 
 // 测试快速暂存写操作（OpStage / OpUnstage）期间，提交按钮和快捷键提示不闪烁禁用。
 func TestStagingOpKeepsCommitButtonAndHintStable(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	settle(t, a)
@@ -816,6 +833,7 @@ func TestStagingOpKeepsCommitButtonAndHintStable(t *testing.T) {
 
 // 测试干净仓库（无改动）刷新时，主区提示稳定不出现闪烁。
 func TestCleanRepoReloadDoesNotFlickerEmptyMessage(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	// 将所有文件标记为无改动（空列表）
 	a.files = nil
@@ -848,6 +866,7 @@ func TestCleanRepoReloadDoesNotFlickerEmptyMessage(t *testing.T) {
 // 300px 里，半暂存时四样一起出现，摆不下就各自折成两行，整条栏头看着像
 // 碎了。现在栏头只留勾选框与文件数，多余的都去掉了。
 func TestFileHeaderNoWrapWhenHalfStaged(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	runGit(t, a.repoPath, "add", "README.md")
 	a.reload()
@@ -872,6 +891,7 @@ func TestFileHeaderNoWrapWhenHalfStaged(t *testing.T) {
 // 增删总数只在栏脚「总计」里报一次。曾经栏头也摆一份，两处相隔几十像素
 // 报同一个数字 —— 和「几个文件」是同一条规则。
 func TestFileTotalsReportedOnce(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	still(tt)
@@ -890,6 +910,7 @@ func TestFileTotalsReportedOnce(t *testing.T) {
 // 主区放不下「状态 + 预检 + AI 生成 + 提交」一行时，提交栏要折成两行，
 // 而不是让提交按钮跑到窗口外面去 —— 那是用户唯一必须够得着的一颗按钮。
 func TestCommitBarKeepsActionsWhenNarrow(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	tt := ui.NewTester(a.view, 720, 620)
 	still(tt)
@@ -914,6 +935,7 @@ func TestCommitBarKeepsActionsWhenNarrow(t *testing.T) {
 // 「退出对比」顶到窗口外；现在是走 specModalSticky 的模态，MaxWidth/MaxHeight
 // 按窗口收，这件事由它自己保证。
 func TestCompareModalFitsNarrowWindow(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	a.startCompare("main", "feature")
 	a.compare.state = loadReady
@@ -975,6 +997,7 @@ func TestSettingsFitsWhenNarrow(t *testing.T) {
 // 侧栏右边缘之后，排成一行，并从左到右依次排列。哪一格缩回侧栏或顺序变了
 // 都会失败。
 func TestWorkspaceNavLivesInToolbar(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 
 	tt := ui.NewTester(a.view, 1280, 860)
@@ -1011,6 +1034,7 @@ func TestWorkspaceNavLivesInToolbar(t *testing.T) {
 // 顶栏删掉了分支 chip 和「打开仓库…」：现在「main」只在侧栏分支树里出现
 // 一次，打开仓库的入口只有侧栏项目标题的 +、菜单和命令面板。
 func TestToolbarNoLongerShowsBranchChipOrOpenRepo(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	still(tt)
@@ -1029,6 +1053,7 @@ func TestToolbarNoLongerShowsBranchChipOrOpenRepo(t *testing.T) {
 // 小标签，而且终端视图里也要在（终端视图没有 pending 状态条）。分离 HEAD
 // 不再占一枚标签。
 func TestToolbarKeepsAbnormalStateWarning(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	still(tt)

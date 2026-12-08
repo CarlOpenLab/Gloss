@@ -94,6 +94,7 @@ func menuHas(items []string, want string) bool {
 
 // 双击侧栏的分支 = 检出：HEAD 附到那条分支上，界面回到「改动」那一栏。
 func TestDoubleClickBranchChecksOut(t *testing.T) {
+	t.Parallel()
 	a := branchApp(t)
 	tt := ui.NewTester(a.view, 1280, 900)
 	tt.Frame()
@@ -151,6 +152,7 @@ func TestDoubleClickBranchChecksOut(t *testing.T) {
 // 里已经是「用户真的又点了一下」，照单全收才是对的。测试钉的是窗内的行为，
 // 就不能让机器速度决定抬起落在窗内还是窗外。
 func TestDoubleClickTrailingReleaseIgnored(t *testing.T) {
+	t.Parallel()
 	a := branchApp(t)
 	tt := ui.NewTester(a.view, 1280, 900)
 	tt.Frame()
@@ -181,6 +183,7 @@ func TestDoubleClickTrailingReleaseIgnored(t *testing.T) {
 //
 // 不说的话，用户分不清「已经在这条分支上了」和「这个程序双击没反应」。
 func TestDoubleClickCurrentBranchIsNoop(t *testing.T) {
+	t.Parallel()
 	a := branchApp(t)
 	tt := ui.NewTester(a.view, 1280, 900)
 	tt.Frame()
@@ -204,6 +207,7 @@ func TestDoubleClickCurrentBranchIsNoop(t *testing.T) {
 
 // 右键一条分支：菜单里写着去向，选它 = 检出。
 func TestRefContextMenuChecksOut(t *testing.T) {
+	t.Parallel()
 	a := branchApp(t)
 	tt := ui.NewTester(a.view, 1280, 900)
 	tt.Frame()
@@ -240,6 +244,7 @@ func TestRefContextMenuChecksOut(t *testing.T) {
 // 远程分支：本地没有同名分支时，检出 = 建一条本地分支并跟踪它。
 // 菜单文案要把这件事说出来 —— 「检出并新建本地分支」，不是含糊的「检出」。
 func TestRemoteRefMenuCreatesTrackingBranch(t *testing.T) {
+	t.Parallel()
 	dir := newRepoDir(t)
 	writeFile(t, filepath.Join(dir, "a.txt"), "base\n")
 	runGit(t, dir, "add", ".")
@@ -279,6 +284,7 @@ func TestRemoteRefMenuCreatesTrackingBranch(t *testing.T) {
 // 远程分支本地已经有了：菜单降级成「检出本地那条」，点下去是切过去，不是
 // 撞一句 "a branch named 'x' already exists" 再自己想明白。
 func TestRemoteRefWithLocalFallsBackToLocalBranch(t *testing.T) {
+	t.Parallel()
 	dir := newRepoDir(t)
 	writeFile(t, filepath.Join(dir, "a.txt"), "base\n")
 	runGit(t, dir, "add", ".")
@@ -326,6 +332,7 @@ func TestRemoteRefWithLocalFallsBackToLocalBranch(t *testing.T) {
 
 // 检出标签：分离 HEAD，而且界面上要看得出来。
 func TestCheckoutTagDetaches(t *testing.T) {
+	t.Parallel()
 	dir := newRepoDir(t)
 	writeFile(t, filepath.Join(dir, "a.txt"), "base\n")
 	runGit(t, dir, "add", ".")
@@ -370,6 +377,7 @@ func TestCheckoutTagDetaches(t *testing.T) {
 
 // 工作区有东西挡着：检出失败，标题是人话，git 的原话留在 Detail 里。
 func TestCheckoutBlockedShowsFriendlyBanner(t *testing.T) {
+	t.Parallel()
 	a := branchApp(t)
 	// topic 上有 b.txt，main 上没有 —— 工作区里放一个同名的未跟踪文件挡道
 	writeFile(t, filepath.Join(a.repoPath, "b.txt"), "未跟踪的同名文件\n")
@@ -439,6 +447,7 @@ func tagDialogApp(t *testing.T) (*app, *ui.Tester, gitrepo.Commit) {
 
 // 附注标签：打字、创建、git 那边真的多了一个 tag 对象，侧栏也看得见。
 func TestTagDialogCreatesAnnotatedTag(t *testing.T) {
+	t.Parallel()
 	a, tt, cm := tagDialogApp(t)
 	dir := a.repoPath
 
@@ -489,6 +498,7 @@ func TestTagDialogCreatesAnnotatedTag(t *testing.T) {
 
 // 轻量标签：取消勾选附注，说明框就没了，创建出来的是一条指向提交的 ref。
 func TestTagDialogLightweightTag(t *testing.T) {
+	t.Parallel()
 	a, tt, cm := tagDialogApp(t)
 	dir := a.repoPath
 
@@ -515,6 +525,7 @@ func TestTagDialogLightweightTag(t *testing.T) {
 
 // 重名：错误留在对话框里，名字和说明一个字都不丢，顶上那条横幅不许抢戏。
 func TestTagDialogFailureStaysInDialog(t *testing.T) {
+	t.Parallel()
 	a, tt, _ := tagDialogApp(t)
 	dir := a.repoPath
 	runGit(t, dir, "tag", "v1")
@@ -569,6 +580,7 @@ func TestTagDialogFailureStaysInDialog(t *testing.T) {
 
 // 一眼看得出的坏名字：按钮灰着，点在灰按钮上什么都不会发生。
 func TestTagDialogRejectsBadName(t *testing.T) {
+	t.Parallel()
 	a, tt, _ := tagDialogApp(t)
 	dir := a.repoPath
 
@@ -595,6 +607,7 @@ func TestTagDialogRejectsBadName(t *testing.T) {
 
 // Esc 关掉对话框，什么都不留下。
 func TestTagDialogEscapeCancels(t *testing.T) {
+	t.Parallel()
 	a, tt, _ := tagDialogApp(t)
 
 	tt.Type("v9")
@@ -615,6 +628,7 @@ func TestTagDialogEscapeCancels(t *testing.T) {
 
 // 菜单/命令栏那条「新建标签…」打的是 HEAD：rev 传空，交给 git 自己解析。
 func TestNewTagAtHead(t *testing.T) {
+	t.Parallel()
 	a := branchApp(t)
 	tt := ui.NewTester(a.view, 1280, 900)
 	tt.Frame()
