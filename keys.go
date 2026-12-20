@@ -174,10 +174,41 @@ func (a *app) handleKeys(c *ui.Context) {
 	if c.Shortcut(ui.Cmd, ui.Key4) {
 		a.setSection(sectionEditor)
 	}
-	// 「编辑器」视图里的 ⌘S 存回工作区。编辑器自身把 ⌘S 让了出来
-	// （State.Bindings 里绑成 NoCommand），所以这里能接住。
-	if a.viewMode == viewModeEditor && c.Shortcut(ui.Cmd, ui.KeyS) {
-		a.saveEditorPane()
+	// 「编辑器」视图的专业快捷键：⌘S 保存 / ⌘⌥S 全部保存 / ⌘P 快开 / ⌃G 跳行 /
+	// ⌘⇧O 符号快跳 / ⌘F 查找 / ⌘⌥F 替换 / ⌘⇧F 全局搜 / ⌘⌥D 左右分栏。
+	if a.viewMode == viewModeEditor {
+		if c.Shortcut(ui.Cmd, ui.KeyS) {
+			a.saveEditorPane()
+		}
+		if c.Shortcut(ui.Cmd|ui.Alt, ui.KeyS) {
+			a.saveAllEditorTabs()
+		}
+		if c.Shortcut(ui.Cmd, ui.KeyP) {
+			a.openQuickOpen("")
+		}
+		if c.Shortcut(ui.Ctrl, ui.KeyG) {
+			a.openQuickOpen(":")
+		}
+		if c.Shortcut(ui.Cmd|ui.Shift, ui.KeyO) {
+			a.openQuickOpen("@")
+		}
+		if c.Shortcut(ui.Cmd, ui.KeyF) {
+			a.openEditorFind(false)
+		}
+		if c.Shortcut(ui.Cmd|ui.Alt, ui.KeyF) {
+			a.openEditorFind(true)
+		}
+		if c.Shortcut(ui.Cmd|ui.Shift, ui.KeyF) {
+			a.setSidebar(true)
+			a.wsTab = wsTabSearch
+			a.focusWsSearch = true
+		}
+		if c.Shortcut(ui.Cmd|ui.Alt, ui.KeyD) {
+			a.toggleEditorSplit()
+		}
+		if a.editorFind.on && !a.modalOn() && c.Shortcut(0, ui.KeyEscape) {
+			a.closeEditorFind()
+		}
 	}
 	// 改动区里的 ⌘S：右侧改过就存下来（冲突文件顺手 git add）。同样是因为
 	// DiffView 把 ⌘S 让给了应用（见 review.go 里那份 Bindings）。

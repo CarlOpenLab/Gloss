@@ -144,10 +144,12 @@ type app struct {
 	activeTab  int        // 当前激活的标签页下标
 	viewMode   int        // 0 = Git GUI 面板, 1 = 内置终端
 	split      bool       // true = split（左右对照），false = unified
-	codeSize   float32    // 代码字号；0 表示用默认值
-	wrapCode   bool       // 代码编辑器的自动换行（tab 与整文件编辑器共用）
-	wrapDiff   bool       // diff 视图的自动换行（改动区与对比弹窗共用）
-	uiFontSize float32    // 界面字号档位；0 表示用默认档
+	codeSize     float32    // 代码字号；0 表示用默认值
+	codeTheme    string     // 代码编辑器配色方案 ID（留空回退 defaultCodeTheme）
+	formatOnSave bool       // 编辑器保存时自动格式化
+	wrapCode     bool       // 代码编辑器的自动换行（tab 与整文件编辑器共用）
+	wrapDiff     bool       // diff 视图的自动换行（改动区与对比弹窗共用）
+	uiFontSize   float32    // 界面字号档位；0 表示用默认档
 	// termThemePushed / termThemeDark 记着上一次推给终端的明暗。终端的配色
 	// 是启动时给的一份快照，换主题它不会自己跟上 —— 比一眼，变了才推
 	// （见 syncTerminalThemes）。第一个字段是「推过没有」：默认（浅色）
@@ -491,21 +493,34 @@ type app struct {
 	// 清屏 / 重启固定留在右端。termReveal 是一次性的「把当前芯片滚进视野」。
 	termChipScroll ui.ScrollState
 	termReveal     bool
+
+	// —— 双轴外壳与专业编辑器状态 ——
+	projectTabScroll    ui.ScrollState
+	branchDropdownOpen  bool
+	histRefsOpen        bool
+	editorOutlineOn     bool
+	editorOutlineScroll ui.ScrollState
+	editorOutlineFilter string
+	quickOpen           quickOpenState
+	editorFind          editorFindState
+	wsFileDlg           wsFileDialogState
 }
 
 func newApp() *app {
 	SetLocale("zh")
 	a := &app{
-		split:     true,
-		sidebarOn: true,
-		themeMode: "system",
-		locale:    "zh",
-		bgBlur:    blurDefault,
-		bgOpacity: bgOpacityDefault,
-		viewed:    map[string]string{},
-		commitSel: -1,
-		fileSel:   -1,
-		wsSel:     -1,
+		split:           true,
+		sidebarOn:       true,
+		histRefsOpen:    true,
+		editorOutlineOn: true,
+		themeMode:       "system",
+		locale:          "zh",
+		bgBlur:          blurDefault,
+		bgOpacity:       bgOpacityDefault,
+		viewed:          map[string]string{},
+		commitSel:       -1,
+		fileSel:         -1,
+		wsSel:           -1,
 		// 没接上真实目录之前先用一个空 store，这样 newApp 之后随时可以
 		// 直接跑（测试就是这么用的）；main 里再换成真正的数据目录。
 		store: store.Open(""),
@@ -559,6 +574,8 @@ func (a *app) attachStore(s *store.Store) {
 	a.store = s
 	cfg := s.Config()
 	a.codeSize = cfg.CodeSize
+	a.codeTheme = cfg.CodeTheme
+	a.formatOnSave = cfg.FormatOnSave
 	a.wrapCode = cfg.WrapCode
 	a.wrapDiff = cfg.WrapDiff
 	// 界面字号档位：读回来就拨上去，这样第一帧就是用户要的大小 —— 等用户在
@@ -646,6 +663,8 @@ func (a *app) saveViewSettings() {
 	cfg.Unified = !a.split
 	cfg.SidebarOff = !a.sidebarOn
 	cfg.CodeSize = a.codeSize
+	cfg.CodeTheme = a.codeTheme
+	cfg.FormatOnSave = a.formatOnSave
 	cfg.WrapCode = a.wrapCode
 	cfg.WrapDiff = a.wrapDiff
 	cfg.UIFontSize = a.uiFontSize
@@ -833,6 +852,42 @@ func (a *app) setTermFontFamily(family string) {
 	a.saveViewSettings()
 }
 
+// setCodeTheme 切换代码编辑器语法配色方案并持久化。
+func (a *app) setCodeTheme(id string) {
+	if codeThemePresetByID(id) == nil {
+		id = defaultCodeTheme
+	}
+	if a.codeTheme == id {
+		return
+	}
+	a.codeTheme = id
+	a.saveViewSettings()
+	a.opNote = Tf("代码主题已切换为 %s", "Code theme: %s", codeThemeLabel(id))
+}
+
+// cycleCodeTheme 在内置代码配色方案间循环切换。
+func (a *app) cycleCodeTheme() {
+	cur := a.codeTheme
+	if cur == "" {
+		cur = defaultCodeTheme
+	}
+	a.setCodeTheme(nextCodeThemeID(cur))
+}
+
+// setFormatOnSave 开/关编辑器保存时自动格式化并持久化。
+func (a *app) setFormatOnSave(on bool) {
+	if a.formatOnSave == on {
+		return
+	}
+	a.formatOnSave = on
+	a.saveViewSettings()
+	if on {
+		a.opNote = T("已开启保存时自动格式化", "Format on Save enabled")
+	} else {
+		a.opNote = T("已关闭保存时自动格式化", "Format on Save disabled")
+	}
+}
+
 // setAutoFetch 开/关后台自动抓取，并把开关告诉轮询。
 //
 // 轮询只认 atomic（见 autorefresh.go 头上的线程约定），所以真状态在 app
@@ -935,33 +990,31 @@ func (a *app) view(c *ui.Context) {
 	// 侧栏的收起/展开是同一条宽度动画：进度挂在根行上（元素身份跨帧不变），
 	// 侧栏外壳按它裁切。a.sidebarShown 留给工具栏 —— 动画走到一半时，界面
 	// 该按「已经收起到哪了」摆，而不是按最终状态突然跳一下。
-	row := ui.Row(c).Fill().AlignItems(ui.Stretch)
+	// 通栏无缝玻璃布局：顶栏与侧栏通透承接系统原生磨砂材质，主画布满幅贴合，
+	// 与内部分割线自然统一，同时彻底消除全屏大圆角卡片阴影带来的 GPU 帧耗。
+	if a.sidebarOn {
+		a.sidebarShown = 1
+	} else {
+		a.sidebarShown = 0
+	}
+	root := ui.Column(c).Fill().AlignItems(ui.Stretch)
 	shellBackdrop(c, pal)
-	progress := row.AnimateTo("sidebar", b2f(a.sidebarOn), sidebarMotion)
-	a.sidebarShown = clamp(progress, 0, 1)
-	row.Children(func() {
-		a.sidebarShell(c, pal, progress)
-		main := ui.Column(c).Grow(1).MinWidth(0).MinHeight(0).
-			Padding(shellCardGap).DragWindow()
-		main.Children(func() {
-			card := ui.Column(c).Grow(1).FillWidth().MinHeight(0).
-				Radius(shellCardRadius()).Background(a.cardFill(pal)).Clip()
-			raisedSurface(card, pal)
-			card.Children(func() {
-				a.toolbar(c, pal)
+	root.Children(func() {
+		a.nativeToolbar(c, pal)
+		a.repoTabStrip(c, pal)
+		ui.Row(c).Grow(1).FillWidth().MinHeight(0).AlignItems(ui.Stretch).Children(func() {
+			if a.sidebarOn {
+				a.unifiedSidebar(c, pal)
+			}
+			ui.Column(c).Grow(1).MinWidth(0).MinHeight(0).
+				Background(a.cardFill(pal)).Clip().Children(func() {
 				a.mainArea(c, pal)
 			})
 		})
-		// 侧栏的拖拽带排在主区之后：它压在卡片左沿上，而主区那一层会
-		// 盖住侧栏伸出来的那一半（见 sidebarResizer）。
-		a.sidebarResizer(c)
-		// The utility cluster stays in a fixed title-bar slot when the sidebar is
-		// folded, rather than becoming part of the card toolbar's flex layout.
-		if a.sidebarShown < 0.5 {
-			a.sidebarToolbar(c, pal, true, sidebarControlsW, c.TitleBar())
-		}
 	})
 	a.paletteDialog(c, pal)
+	a.quickOpenDialog(c, pal)
+	a.wsFileDialog(c, pal)
 	a.tagDialog(c, pal)
 	a.resetDialog(c, pal)
 	a.newBranchDialog(c, pal)
@@ -1053,162 +1106,14 @@ func (a *app) resetSidebarWidth() {
 	a.saveViewSettings()
 }
 
-// toolbarHeight 是工具栏那条带子的高度。toolbar 用的是同一个公式 ——
+// toolbarHeight 是工具栏那条带子的高度。nativeToolbar 与 repoTabStrip 用的是同一个公式 ——
 // 分成两处算的话，主区的高度就会和实际差几个像素，分隔条的夹逼跟着错。
 func (a *app) toolbarHeight(c *ui.Context) float32 {
-	return shellHeaderH
-}
-
-// toolbar 是二级工具栏：左边从 [改动 | 历史 | 终端 | 编辑器] 四选一开始，
-// 跟着是仓库级动作（刷新 + 抓取/拉取/推送），再右边是当前这一屏的显示方式
-// （统一 / 左右对照）。所有常驻控件都收在左侧；右侧只留给会临时出现的
-// 操作进度提示和窗口控件。
-func (a *app) toolbar(c *ui.Context, pal palette) {
-	t := c.Theme()
-	bar := c.TitleBar()
-
-	padLeft := float32(12)
-	if bar.Left > 0 {
-		// 侧栏收起时卡片会滑到窗口左沿，卡片里的工具栏得让开系统红绿灯。
-		// 按卡片当前左沿（不是最终状态）算，侧栏动画中途内容才不会从灯底下
-		// 穿过去。
-		cardLeft := a.sidebarShown*a.sidebarWidth(c) + shellCardGap
-		if need := bar.Left + shellCardGap - cardLeft; need > padLeft {
-			padLeft = need
-		}
+	h := max(c.TitleBar().Height, nativeToolbarH)
+	if len(a.tabs) > 1 {
+		h += repoTabStripH
 	}
-	padRight := float32(12)
-	if bar.Right > 0 {
-		padRight = bar.Right + 12
-	}
-	// 窗口按钮画在卡片右上角（Windows / Linux），工具栏右端要让开它们。
-	if reserved := a.windowControlsReservedRight(); reserved > padRight {
-		padRight = reserved
-	}
-
-	ui.Toolbar(c, func() {
-		// Reserve the fixed title controls' footprint while the sidebar is folded.
-		// The controls themselves are drawn above this toolbar in view().
-		if a.sidebarShown < 0.5 {
-			ui.Box(c).Width(sidebarControlsW + 10).Shrink(0)
-		}
-
-		// 「现在看哪一块」的四个选择都在这一处：改动 / 历史 / 终端 / 编辑器。
-		//
-		// 改动与历史原先长在侧栏顶部（一行文字 + 图标），终端与编辑器在这里
-		// —— 同一个问题（我现在看的是哪一块）在屏幕两端各摆了一份，⌘1 ⌘2
-		// 还得按当前模式分两种意思。并成一条之后，四格就是四种看法，⌘1~⌘4
-		// 依次对应，侧栏那一栏也空出来给分支树。
-		//
-		// 前两格要有仓库才点得动（setTab 自己也把着这道门），后两格不必，
-		// 所以关闭的是单格而不是整条控件。
-		noRepo := !a.repoReady()
-		sec := a.section()
-		toolbarSegmentedIcons(c, pal, &sec, false,
-			segmentedIconItem{label: T("改动", "Changes"), tip: Tf("工作区改动 %s", "Working tree changes %s", K("⌘1")), icon: iconFileDiff, off: noRepo},
-			segmentedIconItem{label: T("历史", "History"), tip: Tf("提交历史与拓扑图 %s", "Commit history & graph %s", K("⌘2")), icon: iconHistory, off: noRepo},
-			segmentedIconItem{label: T("终端", "Terminal"), tip: Tf("内置终端 %s / Ctrl+~", "Built-in Terminal %s / Ctrl+~", K("⌘3")), icon: iconTerminal},
-			segmentedIconItem{label: T("编辑器", "Editor"), tip: Tf("代码编辑器 %s", "Code Editor %s", K("⌘4")), icon: iconCode},
-		)
-		if sec != a.section() {
-			a.setSection(sec)
-		}
-
-		toolbarDivider(c, pal)
-
-		// 分离 HEAD / 变基中的警示在所有视图里都要看得见（终端视图没有
-		// pending 状态条）。分支本身不再占一条 chip —— 它属于侧栏。
-		a.abnormalStateChip(c, t, pal)
-
-		if a.viewMode == viewModeTerm {
-			// 终端视图原先在这儿 early return，于是刷新 / 抓取 / 拉取 / 推送
-			// 一个都没有 —— 而用户待在终端里的时候恰好是最常想「远端又更新
-			// 了，拉一下」的时候（跑完 git status 发现落后了）。现在只把仓库
-			// 级那一组放出来，视图切换和 unified/split 照旧不画：那两样管的是
-			// 改动 tab 里的东西，终端视图里没有 diff 可排，摆着是死的。
-			//
-			// 路径那一行字也不要了：标签页自己会说（见 terminalTabStrip），
-			// 工具栏上再放一个终端图标是重复 —— 四格里「终端」那一格已经亮着，
-			// 而这颗既不说明路径也不点得动，hover 才飘一行绝对路径，纯噪音。
-		}
-
-		// 仓库级动作归一组，紧跟在四格视图切换右边：刷新 + 远程（抓取 /
-		// 拉取 / 推送）。它们回答的是「仓库和远端现在怎么样」，和右边那些
-		// 「眼前这一屏怎么看」的控件不是一码事。
-		//
-		// 终端视图也走这一条（上面只少了路径那一行字）—— 这一组说的是仓库
-		// 的状态，和眼前是哪一屏没关系。
-		refreshing := a.state == loadLoading
-		refreshTip := Tf("刷新仓库状态 %s", "Refresh Repository %s", K("⌘R"))
-		if refreshing {
-			refreshTip = T("正在刷新仓库状态…", "Refreshing repository…")
-		}
-		if toolIconButton(c, pal, T("刷新", "Refresh"), refreshTip, noRepo, refreshing, drawRefreshIcon) {
-			a.reload()
-		}
-		if len(a.remotes) > 0 {
-			a.remoteBar(c, pal)
-		}
-
-		// 终端视图没有 diff，unified/split 在那边无从排起；编辑器有自己的
-		// 分栏（见 editorPane），也不接这一对。
-		if a.viewMode != viewModeEditor && a.viewMode != viewModeTerm {
-			toolbarDivider(c, pal)
-
-			// unified / split 切换（Lucide rows-3 / columns-2 矢量图标）。
-			split := a.split
-			mode := 0
-			if split {
-				mode = 1
-			}
-			toolbarSegmentedIcons(c, pal, &mode, noRepo,
-				segmentedIconItem{label: "Unified", tip: Tf("统一视图（单栏） %s", "Unified View %s", K("⌘U")), icon: iconUnified},
-				segmentedIconItem{label: "Split", tip: T("左右对照（分栏）", "Split View"), icon: iconSplit},
-			)
-			if (mode == 1) != split {
-				a.setSplit(mode == 1)
-			}
-		}
-
-		// 耗时写操作（抓取/拉取/推送/变基/合并/检出等）在左侧动作组之后展示，
-		// 宽度由 Spacer 弹性吸收，避免左边的核心按钮发生任何水平抖动与重排。
-		// 暂存/取消暂存为瞬时操作，提交在底部提交栏展示，均不在此喧宾夺主。
-		if a.toolbarOpVisible() {
-			ui.Box(c).Radius(radiusPill).Padding(3, 9).
-				Background(pal.chip).
-				Border(1, pal.hairline).
-				Children(func() {
-					ui.Row(c).Gap(6).AlignItems(ui.Center).Shrink(0).Children(func() {
-						ui.Spinner(c).Size(12, 12)
-						ui.Text(c, a.opName).FontSize(uiFontSize(textCaption)).
-							TextColor(pal.inkMuted).SingleLine()
-					})
-				})
-		}
-
-		ui.Spacer(c)
-
-		// 侧栏未开启时，仓库名下拉摆到工具栏最右端 —— 紧贴着窗口控件那一头。
-		//
-		// 用户报的是：「collapse 的时候 最近最近打开的项目这个最好移动到最
-		// 右边。」它原先夹在四格视图切换和刷新之间（x≈331），读起来像动作链
-		// 的一环；而它是这一排里唯一指向「我现在在哪个仓库、怎么换一个」的
-		// 控件，语义上属于窗口的身份，不属于左边那一串「眼前这屏怎么动」。
-		//
-		// 挪到 Spacer 右边之后，左边是一串纯动作、右边一端是身份 + 窗口按钮，
-		// 读法分开。侧栏开着时项目名归侧栏顶栏的标签，这一行整个不画。
-		if a.sidebarShown < 0.5 {
-			a.repoHeader(c, pal)
-		}
-		// 设置固定在项目侧栏底部；这条工具栏只服务当前视图。
-	}).Height(a.toolbarHeight(c)).Shrink(0).
-		Padding(0, padRight, 0, padLeft).
-		Gap(10).
-		DragWindow().
-		Background(ui.Transparent).
-		BorderWidth(0, 0, 1, 0).
-		BorderColor(pal.hairline).
-		Label(T("工具栏", "Toolbar"))
+	return h
 }
 
 // repoHeader 是工具栏右端的仓库选择器：仓库名（带下拉箭头，点击展开最近
@@ -1414,8 +1319,8 @@ func (a *app) abnormalStateChip(c *ui.Context, t *ui.Theme, pal palette) {
 		return
 	}
 
-	ui.Box(c).Height(28).Shrink(0).Radius(radiusSM).Padding(0, 9).
-		Background(pal.chip).Border(1, pal.hairline).Tooltip(tip).Children(func() {
+	chip := ui.Box(c).Height(28).Shrink(0).Radius(radiusPill).Padding(0, 10).Tooltip(tip)
+	glassPillSurface(chip, pal, false).Children(func() {
 		ui.Row(c).Gap(5).AlignItems(ui.Center).Children(func() {
 			drawIcon(c, iconGitBranch, 12, t.Warning)
 			ui.Text(c, name).FontSize(uiFontSize(textButton)).FontWeight(weightMedium).
@@ -1906,6 +1811,8 @@ func (a *app) applyModel(m *gitrepo.Model) {
 	// 再刷一次。裸 ⌘R、写操作后的重读也都走这里，baseline 跟着归位。
 	a.setAutoWatch(m.Repo.Root)
 	a.setWorktree(m)
+	// 外部（终端 / AI CLI）改动了磁盘文件时，静默同步编辑器里未修改的干净标签页。
+	a.syncCleanEditorTabsFromDisk()
 }
 
 // workBranch 是「改动」列表该认的分支名。
@@ -1925,7 +1832,7 @@ func (a *app) workBranch() string {
 // 菜单在系统层拦键、视图在自己那一帧拦，各写各的判断迟早漏掉一处
 // （新加一个对话框，忘了改其中一个，⌘R 就会在对话框背后偷偷刷新）。
 func (a *app) modalOn() bool {
-	return a.codeEdit.on || a.palette.on || a.settingsOn || a.tag.on || a.reset.on || a.newBranch.on || a.rename.on || a.confirm.on || a.stashDlg.on || a.compare.dialog || a.compare.on || a.prDlg.on || a.prReview.reviewModal || a.riskScan.dialog || a.fileHist.on
+	return a.codeEdit.on || a.palette.on || a.quickOpen.on || a.wsFileDlg.on || a.settingsOn || a.tag.on || a.reset.on || a.newBranch.on || a.rename.on || a.confirm.on || a.stashDlg.on || a.compare.dialog || a.compare.on || a.prDlg.on || a.prReview.reviewModal || a.riskScan.dialog || a.fileHist.on
 }
 
 // toggleAmend 切换修改上次提交状态。勾选时预填最近一次提交的说明。

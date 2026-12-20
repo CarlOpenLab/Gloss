@@ -75,6 +75,15 @@ func (a *app) fileMenu(m *ui.Menu, f gitrepo.File) {
 	if m.Item(T("在访达中显示", "Reveal in Finder")).Chosen() {
 		a.revealInFinder(f)
 	}
+	if a.viewMode == viewModeEditor && a.repoReady() {
+		m.Separator()
+		if m.Item(T("重命名…", "Rename…")).Chosen() {
+			a.openWsRenameDialog(pathOf(f))
+		}
+		if m.Item(T("删除文件…", "Delete File…")).Chosen() {
+			a.confirmDeleteWorkspaceFile(pathOf(f))
+		}
+	}
 
 	m.Separator()
 	p := pathOf(f)

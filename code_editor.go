@@ -131,7 +131,13 @@ func (a *app) codeEditorTheme(c *ui.Context, pal palette) *editor.Theme {
 	th.Selection = pal.accent.Alpha(0.35)
 	th.InactiveSelection = th.Selection
 	th.ActiveLine = pal.accent.Alpha(0.12)
-	if p := codeThemePresetByID(defaultCodeTheme); p != nil {
+	id := a.codeTheme
+	if id == "" {
+		id = defaultCodeTheme
+	}
+	if p := codeThemePresetByID(id); p != nil {
+		p.apply(th, c.Theme().Dark)
+	} else if p := codeThemePresetByID(defaultCodeTheme); p != nil {
 		p.apply(th, c.Theme().Dark)
 	}
 	return th

@@ -359,49 +359,73 @@ func (a *app) selectStash(ref gitrepo.Ref) {
 	})
 }
 
-// historyArea 是历史 tab 的主区：上半提交列表，下半「文件列表 + diff」，
-// 中间一条可以拖的分隔条。
-//
-// 分隔条自己画，不用 ui.SplitVertical：框架那条线取主题的 t.Border，而
-// Gloss 把 t.Border 设成了透明（框架自绘的控件一律不描边）—— 能拖的缝在
-// 屏幕上一根线都没有，用户只能猜。线用发丝线（§2.2），悬停提亮一档，
-// 和文件栏那两条竖分隔条（paneSplitter）同一副面孔。
+// historyArea 是历史 tab 的主区：左侧可选折叠的分支与标签树，右侧上半提交列表、
+// 下半「文件列表 + diff」，中间一条可以拖的分隔条。
 func (a *app) historyArea(c *ui.Context, pal palette) {
 	minPane, hi := a.clampHistSplit(c)
 	grip := float32(6)
 
-	ui.Column(c).Grow(1).FillWidth().MinHeight(0).AlignItems(ui.Stretch).Children(func() {
-		ui.Box(c).FillWidth().Shrink(0).Height(a.histSplit).MinHeight(0).Clip().Children(func() {
-			a.commitListPane(c, pal)
-		})
+	ui.Row(c).Grow(1).FillWidth().MinHeight(0).AlignItems(ui.Stretch).Children(func() {
+		ui.Column(c).Grow(1).MinWidth(0).MinHeight(0).AlignItems(ui.Stretch).Children(func() {
+			ui.Box(c).FillWidth().Shrink(0).Height(a.histSplit).MinHeight(0).Clip().Children(func() {
+				a.commitListPane(c, pal)
+			})
 
-		// 1px 的槽：线本身由下面的把手画，这里只占位、把两栏分开。
-		ui.Box(c).FillWidth().Height(paneSplitterW).Shrink(0)
+			// 1px 的槽：线本身由下面的把手画，这里只占位、把两栏分开。
+			ui.Box(c).FillWidth().Height(paneSplitterW).Shrink(0)
 
-		ui.Box(c).Grow(1).Shrink(1).FillWidth().MinHeight(0).Clip().Children(func() {
-			a.detailPane(c, pal)
-		})
+			ui.Box(c).Grow(1).Shrink(1).FillWidth().MinHeight(0).Clip().Children(func() {
+				a.detailPane(c, pal)
+			})
 
-		// 把手最后建：它盖在上下两栏的交界上，命中区比那 1px 各探出 3px
-		// —— 一条发丝线是世界上最难点中的东西。放最后才压得住两栏里的内容，
-		// 指针落在缝上时不会先被列表或 diff 接走。
-		handle := ui.Box(c).Absolute().Left(0).Right(0).
-			Top(a.histSplit - (grip-1)/2).Height(grip).
-			Cursor(ui.CursorResizeNS).Role(ui.RoleNone)
-		if handle.DoubleClicked() {
-			a.histSplit = 0 // 下一帧由 clampHistSplit 重新给默认值
-		}
-		if _, dy, held := handle.Dragged(); held && dy != 0 {
-			a.histSplit = clamp(a.histSplit+dy, minPane, hi)
-		}
-		handle.Draw(func(p *ui.Painter, r ui.Rect) {
-			// 悬停 / 按下只把发丝线提亮一档，不用强调蓝：它是两栏的边界，
-			// 不是可点击的主 CTA（§5 的强调预算），和 paneSplitter 一致。
-			line := pal.hairline
-			if handle.Hovered() || handle.Pressed() {
-				line = pal.hairlineStrong
+			// 把手最后建：它盖在上下两栏的交界上，命中区比那 1px 各探出 3px
+			// —— 一条发丝线是世界上最难点中的东西。放最后才压得住两栏里的内容，
+			// 指针落在缝上时不会先被列表或 diff 接走。
+			handle := ui.Box(c).Absolute().Left(0).Right(0).
+				Top(a.histSplit - (grip-1)/2).Height(grip).
+				Cursor(ui.CursorResizeNS).Role(ui.RoleNone)
+			if handle.DoubleClicked() {
+				a.histSplit = 0 // 下一帧由 clampHistSplit 重新给默认值
 			}
-			p.Fill(ui.Rect{X: r.X, Y: r.Y + (grip-1)/2, W: r.W, H: 1}, line, 0)
+			if _, dy, held := handle.Dragged(); held && dy != 0 {
+				a.histSplit = clamp(a.histSplit+dy, minPane, hi)
+			}
+			handle.Draw(func(p *ui.Painter, r ui.Rect) {
+				line := pal.hairline
+				if handle.Hovered() || handle.Pressed() {
+					line = pal.hairlineStrong
+				}
+				p.Fill(ui.Rect{X: r.X, Y: r.Y + (grip-1)/2, W: r.W, H: 1}, line, 0)
+			})
+		})
+	})
+}
+
+// historyRefsPane 是历史视图左侧内嵌的分支、远程、标签与储藏树。
+// 只在历史视图中显示，改动 / 终端 / 编辑器视图得以享有完整的横向工作区宽度。
+func (a *app) historyRefsPane(c *ui.Context, pal palette) {
+	ui.Column(c).Width(224).Shrink(0).FillHeight().MinHeight(0).
+		BorderWidth(0, 1, 0, 0).BorderColor(pal.hairline).Children(func() {
+		ui.Row(c).Height(32).Shrink(0).FillWidth().Padding(0, 10, 0, 12).Gap(6).AlignItems(ui.Center).Children(func() {
+			shellSectionLabel(c, pal, T("分支与引用", "BRANCHES & REFS"))
+			ui.Spacer(c)
+			plus := ui.ButtonBase(c).Size(22, 22).Radius(radiusXS).Center().
+				Cursor(ui.CursorPointer).Label(T("新建分支…", "New Branch…")).
+				Tooltip(Tf("新建分支… %s", "New Branch… %s", K("⌘⇧N")))
+			if plus.Hovered() {
+				plus.Background(pal.rowHover)
+			}
+			fadeColors(plus)
+			plus.Children(func() { drawIcon(c, iconGitBranchPlus, 13, pal.inkMuted) })
+			if plus.Clicked() {
+				a.newBranchAtHead()
+			}
+		})
+		ui.Box(c).Key("ref-filter-wrap").Padding(0, 10, 6, 10).Shrink(0).Children(func() {
+			a.refFilterInput(c, pal)
+		})
+		ui.Box(c).Key("history-refs-wrap").Grow(1).FillWidth().MinHeight(0).Children(func() {
+			a.refsView(c, pal)
 		})
 	})
 }

@@ -153,6 +153,12 @@ func (a *app) workspaceFilePane(c *ui.Context, pal palette, t *ui.Theme) {
 	// 不铺底：和改动栏的文件列表一样，让卡片的亚克力透上来（见
 	// fileListPane 的注释）。
 	ui.Column(c).Width(a.filePaneWidth(c)).Shrink(0).FillHeight().Children(func() {
+		a.workspaceFilePaneInner(c, pal, t)
+	})
+}
+
+// workspaceFilePaneInner 是工作区文件树/搜索栏的内部内容，供独立栏与统一侧栏复用。
+func (a *app) workspaceFilePaneInner(c *ui.Context, pal palette, t *ui.Theme) {
 		ui.Row(c).Shrink(0).Padding(5, 8, 5, 12).Gap(4).AlignItems(ui.Center).Children(func() {
 			if a.wsPaneTabButton(c, pal, T("文件树", "Files"),
 				T("浏览工作区的文件", "Browse the workspace files"),
@@ -172,6 +178,53 @@ func (a *app) workspaceFilePane(c *ui.Context, pal palette, t *ui.Theme) {
 					label = Tf("%d 个文件", "%d files", len(a.wsFiles))
 				}
 				ui.Text(c, label).FontSize(uiFontSize(textCaption)).TextColor(pal.inkSubtle)
+				if a.repoReady() {
+					newFileBtn := ui.ButtonBase(c).Size(20, 20).Shrink(0).Radius(radiusXS).Center().
+						Cursor(ui.CursorPointer).
+						Label(T("新建文件", "New File")).
+						Tooltip(T("在工作区中新建文件", "Create a new file in workspace"))
+					if newFileBtn.Hovered() {
+						newFileBtn.Background(pal.rowHover)
+					}
+					fadeColors(newFileBtn)
+					newFileBtn.Children(func() {
+						drawIcon(c, iconFilePlus, 11.5, pal.inkSubtle)
+					})
+					if newFileBtn.Clicked() {
+						a.openWsNewFileDialog("")
+					}
+
+					newDirBtn := ui.ButtonBase(c).Size(20, 20).Shrink(0).Radius(radiusXS).Center().
+						Cursor(ui.CursorPointer).
+						Label(T("新建文件夹", "New Folder")).
+						Tooltip(T("在工作区中新建文件夹", "Create a new folder in workspace"))
+					if newDirBtn.Hovered() {
+						newDirBtn.Background(pal.rowHover)
+					}
+					fadeColors(newDirBtn)
+					newDirBtn.Children(func() {
+						drawIcon(c, iconFolderPlus, 11.5, pal.inkSubtle)
+					})
+					if newDirBtn.Clicked() {
+						a.openWsNewFolderDialog("")
+					}
+				}
+				if len(a.wsOpen) > 0 {
+					collapseBtn := ui.ButtonBase(c).Size(20, 20).Shrink(0).Radius(radiusXS).Center().
+						Cursor(ui.CursorPointer).
+						Label(T("全部折叠文件夹", "Collapse All Folders")).
+						Tooltip(T("折叠所有已展开的目录", "Collapse all expanded folders"))
+					if collapseBtn.Hovered() {
+						collapseBtn.Background(pal.rowHover)
+					}
+					fadeColors(collapseBtn)
+					collapseBtn.Children(func() {
+						drawIcon(c, iconMinus, 11, pal.inkSubtle)
+					})
+					if collapseBtn.Clicked() {
+						a.wsOpen = nil
+					}
+				}
 			}
 		})
 		if a.wsTab == wsTabSearch {
@@ -185,7 +238,6 @@ func (a *app) workspaceFilePane(c *ui.Context, pal palette, t *ui.Theme) {
 			})
 		}
 		a.workspaceFooter(c, pal)
-	})
 }
 
 // workspaceFilterInput 是编辑器栏的筛选框。

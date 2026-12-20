@@ -288,30 +288,28 @@ type segmentedIconItem struct {
 func toolbarSegmentedIcons(c *ui.Context, pal palette, selected *int, off bool, items ...segmentedIconItem) ui.Element {
 	parts := ui.SegmentedBase(c, selected, len(items))
 	g := parts.Track
-	g.Height(28).AlignItems(ui.Center).Padding(2).Gap(2).Disabled(off)
+	g.Height(28).AlignItems(ui.Center).Padding(2).Gap(2).Radius(radiusPill).Disabled(off)
+	glassTrackSurface(g, pal)
 
 	g.Children(func() {
 		for i, it := range items {
-			s := parts.Segment(i).Size(26, 24).Radius(radiusSM).
+			s := parts.Segment(i).Size(26, 22).Radius(radiusPill).
 				Cursor(ui.CursorPointer).Label(it.label).Tooltip(it.tip)
 			if it.off {
 				s.Disabled(true)
 			}
 			sel := i == *selected && !it.off
-			bg := ui.Transparent
 			fg := pal.inkMuted
 			switch {
 			case off || it.off:
 				fg = pal.inkTertiary
 			case sel:
-				bg = pal.rowSelected
 				fg = pal.ink
-				s.Border(1, pal.hairlineStrong)
+				glassPillSurface(s, pal, true)
 			case s.Hovered():
-				bg = pal.rowHover
+				s.Background(pal.rowHover)
 				fg = pal.ink
 			}
-			s.Background(bg)
 			fadeColors(s)
 			s.Children(func() {
 				ui.Box(c).Size(14, 14).Shrink(0).Draw(func(p *ui.Painter, r ui.Rect) {
@@ -337,29 +335,23 @@ func toolbarSegmentedIcons(c *ui.Context, pal palette, selected *int, off bool, 
 // 保持按钮总尺寸与布局毫厘不差，彻底杜绝在按钮外侧横向弹出额外 icon 造成的剧烈布局偏移。
 func toolButton(c *ui.Context, pal palette, label, tip string, off, loading bool, icon func(p *ui.Painter, r ui.Rect, col ui.Color)) bool {
 	disabled := off || loading
-	btn := ui.ButtonBase(c).Height(28).Shrink(0).Radius(radiusSM).
-		Padding(0, 9).Gap(6).AlignItems(ui.Center).
+	btn := ui.ButtonBase(c).Height(28).Shrink(0).Radius(radiusPill).
+		Padding(0, 10).Gap(6).AlignItems(ui.Center).
 		Cursor(ui.CursorPointer).Label(label).Disabled(disabled)
-	if disabled && tip != "" {
-		btn.Tooltip(tip)
-	} else {
-		btn.Tooltip(tip)
-	}
+	btn.Tooltip(tip)
 
-	bg := ui.Transparent
 	fg := pal.inkSubtle
 	switch {
 	case disabled:
 		fg = pal.inkTertiary
 		btn.Cursor(ui.CursorDefault)
 	case btn.Pressed():
-		bg = pal.rowSelected
+		glassPillSurface(btn, pal, true)
 		fg = pal.ink
 	case btn.Hovered():
-		bg = pal.rowHover
+		glassPillSurface(btn, pal, false)
 		fg = pal.ink
 	}
-	btn.Background(bg)
 	fadeColors(btn)
 
 	btn.Children(func() {
@@ -380,23 +372,21 @@ func toolButton(c *ui.Context, pal palette, label, tip string, off, loading bool
 // rowSelected，操作提示交给 Tooltip。
 func toolIconButton(c *ui.Context, pal palette, label, tip string, off, loading bool, icon func(p *ui.Painter, r ui.Rect, col ui.Color)) bool {
 	disabled := off || loading
-	btn := ui.ButtonBase(c).Size(28, 28).Shrink(0).Radius(radiusSM).Center().
+	btn := ui.ButtonBase(c).Size(28, 28).Shrink(0).Radius(radiusPill).Center().
 		Cursor(ui.CursorPointer).Label(label).Tooltip(tip).Disabled(disabled)
 
-	bg := ui.Transparent
 	fg := pal.inkSubtle
 	switch {
 	case disabled:
 		fg = pal.inkTertiary
 		btn.Cursor(ui.CursorDefault)
 	case btn.Pressed():
-		bg = pal.rowSelected
+		glassPillSurface(btn, pal, true)
 		fg = pal.ink
 	case btn.Hovered():
-		bg = pal.rowHover
+		glassPillSurface(btn, pal, false)
 		fg = pal.ink
 	}
-	btn.Background(bg)
 	fadeColors(btn)
 
 	btn.Children(func() {
@@ -410,23 +400,21 @@ func toolIconButton(c *ui.Context, pal palette, label, tip string, off, loading 
 	return btn.Clicked() && !loading
 }
 
-// toolToggle 是工具栏上的开关键：外观和 toolButton 同一档，开启时带
-// rowSelected 洗色底与正文色图标 —— 「现在开着」得一眼看得出来，只换
-// 图标颜色的话在亚克力卡上太轻。
+// toolToggle 是工具栏上的开关键：macOS 26 液态玻璃胶囊开关。
 func toolToggle(c *ui.Context, pal palette, label, tip string, on bool, icon func(p *ui.Painter, r ui.Rect, col ui.Color)) bool {
-	btn := ui.ButtonBase(c).Height(28).Shrink(0).Radius(radiusSM).
-		Padding(0, 9).Gap(6).AlignItems(ui.Center).
+	btn := ui.ButtonBase(c).Height(28).Shrink(0).Radius(radiusPill).
+		Padding(0, 10).Gap(6).AlignItems(ui.Center).
 		Cursor(ui.CursorPointer).Label(label).Tooltip(tip)
 
-	bg := ui.Transparent
 	fg := pal.inkSubtle
 	switch {
 	case on, btn.Pressed():
-		bg, fg = pal.rowSelected, pal.ink
+		glassPillSurface(btn, pal, true)
+		fg = pal.ink
 	case btn.Hovered():
-		bg, fg = pal.rowHover, pal.ink
+		glassPillSurface(btn, pal, false)
+		fg = pal.ink
 	}
-	btn.Background(bg)
 	fadeColors(btn)
 
 	btn.Children(func() {
@@ -438,21 +426,20 @@ func toolToggle(c *ui.Context, pal palette, label, tip string, on bool, icon fun
 	return btn.Clicked()
 }
 
-// toolIconToggle 是纯图标的开关键：28×28，给工具栏上放不下文字的位置用。
-// 和 toolToggle 一样，开启态带洗色底；无障碍名字仍由 label 给。
+// toolIconToggle 是纯图标的液态玻璃圆形开关键：28×28。
 func toolIconToggle(c *ui.Context, pal palette, label, tip string, on bool, icon func(p *ui.Painter, r ui.Rect, col ui.Color)) bool {
-	btn := ui.ButtonBase(c).Size(28, 28).Shrink(0).Radius(radiusSM).Center().
+	btn := ui.ButtonBase(c).Size(28, 28).Shrink(0).Radius(radiusPill).Center().
 		Cursor(ui.CursorPointer).Label(label).Tooltip(tip)
 
-	bg := ui.Transparent
 	fg := pal.inkSubtle
 	switch {
 	case on, btn.Pressed():
-		bg, fg = pal.rowSelected, pal.ink
+		glassPillSurface(btn, pal, true)
+		fg = pal.ink
 	case btn.Hovered():
-		bg, fg = pal.rowHover, pal.ink
+		glassPillSurface(btn, pal, false)
+		fg = pal.ink
 	}
-	btn.Background(bg)
 	fadeColors(btn)
 
 	btn.Children(func() {
@@ -670,11 +657,10 @@ func specModalOpts(c *ui.Context, pal palette, open *bool, keepOnBackdrop bool, 
 		if keepOnBackdrop && back.Clicked() {
 			*open = true
 		}
-		back.Background(ui.RGBA(0, 0, 0, 0.25))
-		panel.Padding(t.Space(5)).Gap(t.Space(3)).Radius(radiusXL).
-			Background(pal.surface4).Border(1, pal.hairline).
-			MaxWidth(w-t.Space(10)).MaxHeight(h-t.Space(10)).
-			Shadow(0, 8, 24, 0, ui.RGBA(0, 0, 0, 0.24))
+		back.Background(ui.RGBA(0, 0, 0, 0.22))
+		panel.Padding(t.Space(5)).Gap(t.Space(3)).Radius(radiusXL).Clip().
+			MaxWidth(w-t.Space(10)).MaxHeight(h-t.Space(10))
+		glassModalSurface(panel, pal)
 		fn()
 	})
 }

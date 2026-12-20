@@ -107,6 +107,13 @@ func (a *app) commands() []command {
 		{T("外观: 跟随系统", "Theme: Follow System"), "", func(a *app) { a.setThemeMode("system") }},
 		{T("外观: 浅色模式", "Theme: Light Mode"), "", func(a *app) { a.setThemeMode("light") }},
 		{T("外观: 深色模式", "Theme: Dark Mode"), "", func(a *app) { a.setThemeMode("dark") }},
+		{T("代码主题: Vitesse", "Code Theme: Vitesse"), "", func(a *app) { a.setCodeTheme("vitesse") }},
+		{T("代码主题: GitHub", "Code Theme: GitHub"), "", func(a *app) { a.setCodeTheme("github") }},
+		{T("代码主题: Tokyo Night", "Code Theme: Tokyo Night"), "", func(a *app) { a.setCodeTheme("tokyonight") }},
+		{T("代码主题: Catppuccin", "Code Theme: Catppuccin"), "", func(a *app) { a.setCodeTheme("catppuccin") }},
+		{T("切换保存时自动格式化", "Toggle Format on Save"), "", func(a *app) { a.setFormatOnSave(!a.formatOnSave) }},
+		{T("快速打开文件 / 跳行 / 符号", "Quick Open / Go to Line / Symbol"), K("⌘P"), func(a *app) { a.openQuickOpen("") }},
+		{T("左右分栏编辑", "Toggle Split Editor"), K("⌘⌥D"), func(a *app) { a.toggleEditorSplit() }},
 		{T("语言: 简体中文", "Language: 简体中文"), "", func(a *app) { a.setLocale("zh") }},
 		{T("语言: English", "Language: English"), "", func(a *app) { a.setLocale("en") }},
 		{T("放大代码字号", "Increase Font Size"), K("⌘+"), func(a *app) { a.setCodeSize(a.codeSizeValue() + codeSizeStep) }},
@@ -262,12 +269,9 @@ func (a *app) paletteDialog(c *ui.Context, pal palette) {
 
 	open := true
 	ui.DialogBase(c, &open, func(back, panel ui.Element) {
-		back.Background(ui.RGBA(0, 0, 0, 0.25))
-		// 模态落 Surface 4（§2.1），圆角 xl(16)（§3）；投影收到贴着边的一圈 ——
-		// 阶梯已经把「它浮在最上面」说清楚了，大模糊只会糊出一圈灰边。
-		panel.Width(520).Padding(0).Radius(radiusXL).
-			Background(pal.surface4).Border(1, pal.hairline).
-			Shadow(0, 8, 24, 0, ui.RGBA(0, 0, 0, 0.24))
+		back.Background(ui.RGBA(0, 0, 0, 0.22))
+		panel.Width(520).Padding(0).Radius(radiusXL).Clip()
+		glassModalSurface(panel, pal)
 		panel.Children(func() {
 			var in ui.Element
 			ui.Box(c).Padding(10, 12).Shrink(0).
