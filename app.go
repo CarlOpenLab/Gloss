@@ -224,6 +224,7 @@ type app struct {
 	detailPaneDragging bool
 	fileFilter         string
 	fileTreeFilter     string // 建树时用的筛选词，和 fileFilter 不一致就说明该重建了
+	fileFlatList       bool   // 文件栏是否使用平铺列表视图（false = 目录树，true = 平铺）
 	// filesClosed 记的是用户收起过的目录，同 refsClosed：默认展开。
 	// review 改动时几乎总想直接看到文件列表，默认收起反而要先点一下。
 	filesClosed map[string]bool
@@ -992,20 +993,15 @@ func (a *app) view(c *ui.Context) {
 	// 该按「已经收起到哪了」摆，而不是按最终状态突然跳一下。
 	// 通栏无缝玻璃布局：顶栏与侧栏通透承接系统原生磨砂材质，主画布满幅贴合，
 	// 与内部分割线自然统一，同时彻底消除全屏大圆角卡片阴影带来的 GPU 帧耗。
-	if a.sidebarOn {
-		a.sidebarShown = 1
-	} else {
-		a.sidebarShown = 0
-	}
-	root := ui.Column(c).Fill().AlignItems(ui.Stretch)
+	root := ui.Column(c).Key("shell-root").Fill().AlignItems(ui.Stretch)
+	progress := root.AnimateTo("sidebar", b2f(a.sidebarOn), sidebarMotion)
+	a.sidebarShown = progress
 	shellBackdrop(c, pal)
 	root.Children(func() {
 		a.nativeToolbar(c, pal)
 		a.repoTabStrip(c, pal)
-		ui.Row(c).Grow(1).FillWidth().MinHeight(0).AlignItems(ui.Stretch).Children(func() {
-			if a.sidebarOn {
-				a.unifiedSidebar(c, pal)
-			}
+		ui.Row(c).Key("shell-body").Grow(1).FillWidth().MinHeight(0).AlignItems(ui.Stretch).Children(func() {
+			a.unifiedSidebarShell(c, pal, progress)
 			ui.Column(c).Grow(1).MinWidth(0).MinHeight(0).
 				Background(a.cardFill(pal)).Clip().Children(func() {
 				a.mainArea(c, pal)
@@ -1109,11 +1105,7 @@ func (a *app) resetSidebarWidth() {
 // toolbarHeight 是工具栏那条带子的高度。nativeToolbar 与 repoTabStrip 用的是同一个公式 ——
 // 分成两处算的话，主区的高度就会和实际差几个像素，分隔条的夹逼跟着错。
 func (a *app) toolbarHeight(c *ui.Context) float32 {
-	h := max(c.TitleBar().Height, nativeToolbarH)
-	if len(a.tabs) > 1 {
-		h += repoTabStripH
-	}
-	return h
+	return max(c.TitleBar().Height, nativeToolbarH) + repoTabStripH
 }
 
 // repoHeader 是工具栏右端的仓库选择器：仓库名（带下拉箭头，点击展开最近

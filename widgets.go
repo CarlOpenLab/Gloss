@@ -219,9 +219,9 @@ func drawMagnifier(p *ui.Painter, r ui.Rect, col ui.Color) {
 // 文字视觉等重时，笔画密的图标看着会小一号。
 const toolIconSize = 15
 
-// toolbarDivider 画工具栏上的细分割线。
+// toolbarDivider 画工具栏上的细分割线，左右留白让功能组之间有清晰呼吸感。
 func toolbarDivider(c *ui.Context, pal palette) {
-	ui.Box(c).Width(1).Height(16).Shrink(0).Background(pal.hairline)
+	ui.Box(c).Width(1).Height(14).Shrink(0).Margin(0, 4).Background(pal.hairline)
 }
 
 // toolbarSegmentedText 是工具栏上的文字分段控件（如「改动 / 历史」）。
@@ -288,28 +288,31 @@ type segmentedIconItem struct {
 func toolbarSegmentedIcons(c *ui.Context, pal palette, selected *int, off bool, items ...segmentedIconItem) ui.Element {
 	parts := ui.SegmentedBase(c, selected, len(items))
 	g := parts.Track
-	g.Height(28).AlignItems(ui.Center).Padding(2).Gap(2).Radius(radiusPill).Disabled(off)
-	glassTrackSurface(g, pal)
+	g.Height(28).AlignItems(ui.Center).Padding(2).Gap(2).Radius(radiusMD).
+		Background(pal.chip).Border(1, pal.hairline).Disabled(off)
 
 	g.Children(func() {
 		for i, it := range items {
-			s := parts.Segment(i).Size(26, 22).Radius(radiusPill).
+			s := parts.Segment(i).Size(30, 24).Radius(radiusSM).
 				Cursor(ui.CursorPointer).Label(it.label).Tooltip(it.tip)
 			if it.off {
 				s.Disabled(true)
 			}
 			sel := i == *selected && !it.off
-			fg := pal.inkMuted
+			bg := ui.Transparent
+			fg := pal.inkSubtle
 			switch {
 			case off || it.off:
 				fg = pal.inkTertiary
 			case sel:
+				bg = pal.rowSelected
 				fg = pal.ink
-				glassPillSurface(s, pal, true)
+				s.Border(1, pal.hairlineStrong)
 			case s.Hovered():
-				s.Background(pal.rowHover)
+				bg = pal.rowHover
 				fg = pal.ink
 			}
+			s.Background(bg)
 			fadeColors(s)
 			s.Children(func() {
 				ui.Box(c).Size(14, 14).Shrink(0).Draw(func(p *ui.Painter, r ui.Rect) {

@@ -189,6 +189,27 @@ func (a *app) stageSelected() {
 	a.stageDirFiles(files)
 }
 
+// unstageSelected 把选中的已暂存文件撤出 index；没有多选时退回当前选中的那一个。
+func (a *app) unstageSelected() {
+	files := a.chosenFiles()
+	if len(files) == 0 {
+		if a.fileSel < 0 || a.fileSel >= len(a.files) {
+			return
+		}
+		files = []gitrepo.File{a.files[a.fileSel]}
+	}
+	var staged []gitrepo.File
+	for _, f := range files {
+		if f.Section == gitrepo.SectionStaged {
+			staged = append(staged, f)
+		}
+	}
+	if len(staged) == 0 {
+		return
+	}
+	a.unstageDirFiles(staged)
+}
+
 // discardSelected 丢掉选中文件的未暂存改动；没有多选时退回当前那一个。
 //
 // 先问一句，和 promptDiscard / promptDiscardDir 同一道闸 —— 一次动一批文件，

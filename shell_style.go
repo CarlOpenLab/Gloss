@@ -275,24 +275,24 @@ func floatingSurface(e ui.Element, pal palette) ui.Element {
 // GPU-friendly shadow.
 func popoverSurface(e ui.Element, pal palette) ui.Element {
 	if pal.dark {
-		return e.Background(ui.RGBA(34, 36, 44, 0.94)).
-			Border(1, ui.RGBA(255, 255, 255, 0.14)).
-			InsetShadow(0, 1, 0, 0, ui.RGBA(255, 255, 255, 0.18)).
-			Shadow(0, 6, 16, 0, ui.RGBA(0, 0, 0, 0.36))
+		return e.Background(ui.RGBA(28, 30, 36, 0.95)).
+			Border(1, ui.RGBA(255, 255, 255, 0.13)).
+			InsetShadow(0, 1, 0, 0, ui.RGBA(255, 255, 255, 0.16)).
+			Shadow(0, 6, 16, 0, ui.RGBA(0, 0, 0, 0.38))
 	}
-	return e.Background(ui.RGBA(252, 253, 255, 0.94)).
-		Border(1, ui.RGBA(15, 23, 42, 0.10)).
-		InsetShadow(0, 1, 0, 0, ui.RGBA(255, 255, 255, 0.96)).
-		Shadow(0, 6, 16, 0, ui.RGBA(15, 23, 42, 0.12))
+	return e.Background(ui.RGBA(255, 255, 255, 0.95)).
+		Border(1, ui.RGBA(24, 26, 32, 0.09)).
+		InsetShadow(0, 1, 0, 0, ui.RGBA(255, 255, 255, 0.98)).
+		Shadow(0, 6, 16, 0, ui.RGBA(24, 26, 32, 0.11))
 }
 
 // glassSidebarSurface styles the edge-to-edge sidebar with a lightweight
 // translucent tint over native macOS vibrancy (zero blur shadows for 120fps).
 func glassSidebarSurface(e ui.Element, pal palette) ui.Element {
 	if pal.dark {
-		return e.Background(ui.RGBA(28, 30, 38, 0.34))
+		return e.Background(ui.RGBA(18, 19, 24, 0.56))
 	}
-	return e.Background(ui.RGBA(255, 255, 255, 0.36))
+	return e.Background(ui.RGBA(255, 255, 255, 0.38))
 }
 
 // glassCanvasSurface is kept as a lightweight zero-blur glass edge helper.
@@ -308,22 +308,22 @@ func glassCanvasSurface(e ui.Element, pal palette) ui.Element {
 func glassPillSurface(e ui.Element, pal palette, active bool) ui.Element {
 	if pal.dark {
 		bg := ui.RGBA(255, 255, 255, 0.07)
-		rim := ui.RGBA(255, 255, 255, 0.14)
-		spec := ui.RGBA(255, 255, 255, 0.22)
+		rim := ui.RGBA(255, 255, 255, 0.13)
+		spec := ui.RGBA(255, 255, 255, 0.20)
 		if active {
-			bg = ui.RGBA(255, 255, 255, 0.14)
-			rim = ui.RGBA(255, 255, 255, 0.22)
-			spec = ui.RGBA(255, 255, 255, 0.30)
+			bg = ui.RGBA(255, 255, 255, 0.13)
+			rim = ui.RGBA(255, 255, 255, 0.20)
+			spec = ui.RGBA(255, 255, 255, 0.28)
 		}
 		return e.Background(bg).
 			Border(1, rim).
 			InsetShadow(0, 1, 0, 0, spec)
 	}
-	bg := ui.RGBA(255, 255, 255, 0.72)
-	rim := ui.RGBA(15, 23, 42, 0.10)
+	bg := ui.RGBA(255, 255, 255, 0.74)
+	rim := ui.RGBA(24, 26, 32, 0.09)
 	if active {
-		bg = ui.RGBA(255, 255, 255, 0.92)
-		rim = ui.RGBA(15, 23, 42, 0.14)
+		bg = ui.RGBA(255, 255, 255, 0.94)
+		rim = ui.RGBA(24, 26, 32, 0.14)
 	}
 	return e.Background(bg).
 		Border(1, rim).
@@ -337,20 +337,20 @@ func glassTrackSurface(e ui.Element, pal palette) ui.Element {
 		return e.Background(ui.RGBA(255, 255, 255, 0.05)).
 			Border(1, ui.RGBA(255, 255, 255, 0.10))
 	}
-	return e.Background(ui.RGBA(255, 255, 255, 0.44)).
-		Border(1, ui.RGBA(15, 23, 42, 0.08))
+	return e.Background(ui.RGBA(255, 255, 255, 0.46)).
+		Border(1, ui.RGBA(24, 26, 32, 0.08))
 }
 
 // glassActiveRow styles active navigation and session pills inside the sidebar
 // with a crisp zero-blur specular glass highlight.
 func glassActiveRow(e ui.Element, pal palette) ui.Element {
 	if pal.dark {
-		return e.Background(ui.RGBA(255, 255, 255, 0.11)).
+		return e.Background(ui.RGBA(255, 255, 255, 0.10)).
 			Border(1, ui.RGBA(255, 255, 255, 0.14)).
 			InsetShadow(0, 1, 0, 0, ui.RGBA(255, 255, 255, 0.18))
 	}
-	return e.Background(ui.RGBA(255, 255, 255, 0.84)).
-		Border(1, ui.RGBA(15, 23, 42, 0.08)).
+	return e.Background(ui.RGBA(255, 255, 255, 0.86)).
+		Border(1, ui.RGBA(24, 26, 32, 0.08)).
 		InsetShadow(0, 1, 0, 0, ui.RGBA(255, 255, 255, 0.96))
 }
 
@@ -358,15 +358,15 @@ func glassActiveRow(e ui.Element, pal palette) ui.Element {
 // glass sheet look with a fast, restrained shadow.
 func glassModalSurface(e ui.Element, pal palette) ui.Element {
 	if pal.dark {
-		return e.Background(ui.RGBA(32, 34, 42, 0.95)).
-			Border(1, ui.RGBA(255, 255, 255, 0.14)).
-			InsetShadow(0, 1, 0, 0, ui.RGBA(255, 255, 255, 0.20)).
-			Shadow(0, 10, 20, 0, ui.RGBA(0, 0, 0, 0.42))
+		return e.Background(ui.RGBA(26, 28, 34, 0.96)).
+			Border(1, ui.RGBA(255, 255, 255, 0.13)).
+			InsetShadow(0, 1, 0, 0, ui.RGBA(255, 255, 255, 0.18)).
+			Shadow(0, 10, 20, 0, ui.RGBA(0, 0, 0, 0.44))
 	}
-	return e.Background(ui.RGBA(252, 253, 255, 0.95)).
-		Border(1, ui.RGBA(15, 23, 42, 0.10)).
+	return e.Background(ui.RGBA(255, 255, 255, 0.96)).
+		Border(1, ui.RGBA(24, 26, 32, 0.09)).
 		InsetShadow(0, 1, 0, 0, ui.RGBA(255, 255, 255, 0.98)).
-		Shadow(0, 10, 20, 0, ui.RGBA(15, 23, 42, 0.15))
+		Shadow(0, 10, 20, 0, ui.RGBA(24, 26, 32, 0.14))
 }
 
 // litSurfaceEdge makes a dark surface read as lit from above.

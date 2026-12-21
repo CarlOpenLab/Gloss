@@ -266,12 +266,12 @@ func isViolet(c ui.Color) bool {
 	return float64(c.R) >= 0.85*float64(c.G)
 }
 
-// TestAccentPalette pins the blue accent shared by both appearances.
+// TestAccentPalette pins the neutral monochrome accent shared by both appearances.
 //
 // The main action, focus ring, selection and navigation cues all read this
 // value, so a small drift here changes the whole shell at once.
 func TestAccentPalette(t *testing.T) {
-	// Keep the violet guard: the blue may change depth, but not drift back.
+	// Keep the violet guard so accents never drift back to purple.
 	for _, old := range []string{"#5e6ad2", "#828fff", "#5e69d1", "#9d8df1", "#7e6cd8"} {
 		if !isViolet(ui.Hex(old)) {
 			t.Errorf("自查失败：%s 是上一版的紫，这道闸却放行了", old)
@@ -282,17 +282,19 @@ func TestAccentPalette(t *testing.T) {
 		th := themeFor(dark, ui.Preferences{})
 		pal := paletteFor(th, laneSet{})
 
-		wantAccent := ui.Hex("#3b6cf6")
-		wantHover := ui.Hex("#527ef7")
-		wantPressed := ui.Hex("#2f5ddb")
-		wantFocus := ui.RGBA(59, 108, 246, 0.55)
-		wantSelection := ui.RGBA(59, 108, 246, 0.25)
+		wantAccent := ui.Hex("#1c1e24")
+		wantHover := ui.Hex("#2e313b")
+		wantPressed := ui.Hex("#0f1115")
+		wantAccentText := ui.Hex("#ffffff")
+		wantFocus := ui.RGBA(24, 26, 32, 0.38)
+		wantSelection := ui.RGBA(24, 26, 32, 0.14)
 		if dark {
-			wantAccent = ui.Hex("#6b93ff")
-			wantHover = ui.Hex("#82a3ff")
-			wantPressed = ui.Hex("#5b82ee")
-			wantFocus = ui.RGBA(107, 147, 255, 0.65)
-			wantSelection = ui.RGBA(107, 147, 255, 0.25)
+			wantAccent = ui.Hex("#eceef2")
+			wantHover = ui.Hex("#ffffff")
+			wantPressed = ui.Hex("#d6d9e0")
+			wantAccentText = ui.Hex("#111215")
+			wantFocus = ui.RGBA(255, 255, 255, 0.45)
+			wantSelection = ui.RGBA(255, 255, 255, 0.16)
 		}
 
 		for _, tc := range []struct {
@@ -315,8 +317,8 @@ func TestAccentPalette(t *testing.T) {
 			}
 		}
 
-		if th.AccentText != ui.Hex("#ffffff") {
-			t.Errorf("dark=%v: 强调键上的文字应为白色，实际 %#v", dark, th.AccentText)
+		if th.AccentText != wantAccentText {
+			t.Errorf("dark=%v: 强调键文字 = %#v, want %#v", dark, th.AccentText, wantAccentText)
 		}
 	}
 }

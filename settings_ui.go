@@ -237,6 +237,7 @@ func settingsIconButton(c *ui.Context, pal palette, label, tip string, icon *ui.
 // 主按钮和 primaryAction 一样靠**有没有实心底**分主次，不靠投影：实心强调色
 // 的是「就这么办」，洗色的是「再想想」。
 func settingsButton(c *ui.Context, pal palette, label string, primary, disabled bool) ui.Element {
+	t := c.Theme()
 	btn := ui.ButtonBase(c).Height(30).Shrink(0).Padding(0, 14).Gap(8).
 		Radius(radiusMD).AlignItems(ui.Center).Center().
 		Label(label).Disabled(disabled).Cursor(ui.CursorPointer)
@@ -245,12 +246,11 @@ func settingsButton(c *ui.Context, pal palette, label string, primary, disabled 
 	case disabled:
 		bg, border, fg = pal.chip, pal.hairline, pal.inkTertiary
 	case primary:
-		bg, border, fg = pal.accent, pal.accent, ui.Hex("#ffffff")
-		if btn.Hovered() {
-			bg = bg.Mix(ui.Hex("#ffffff"), 0.08)
-		}
+		bg, border, fg = t.Accent, t.Accent, t.AccentText
 		if btn.Pressed() {
-			bg = bg.Mix(ui.Hex("#000000"), 0.08)
+			bg, border = t.AccentPressed, t.AccentPressed
+		} else if btn.Hovered() {
+			bg, border = t.AccentHover, t.AccentHover
 		}
 	case btn.Pressed(), btn.Hovered():
 		bg, border, fg = pal.rowSelected, pal.hairlineStrong, pal.ink
@@ -261,7 +261,8 @@ func settingsButton(c *ui.Context, pal palette, label string, primary, disabled 
 		Border(1, border).TextColor(fg)
 	fadeColors(btn)
 	btn.Children(func() {
-		ui.Text(c, label).FontSize(uiFontSize(textBody)).FontWeight(weightMedium).SingleLine()
+		ui.Text(c, label).FontSize(uiFontSize(textBody)).FontWeight(weightMedium).
+			SingleLine().TextColor(fg)
 	})
 	return btn
 }

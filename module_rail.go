@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"math"
 	"strings"
 
 	"github.com/egoist/mygo/ui"
@@ -11,7 +12,7 @@ import (
 
 // Fork / Tower 原生统一架构尺寸常量：
 // - 顶部唯一原生工具栏：44px（红绿灯居中、左侧同步组、居中项目/分支胶囊、右侧上下文动作 + ⌘K + 设置）
-// - 条件多项目全宽标签条：30px（仅在打开 ≥2 个项目时显示，单项目自动隐藏）
+// - 常驻多项目全宽标签条：30px（单项目同样展示但不可关闭，右侧常驻 [+] 新增项目）
 // - 左侧统一原生侧栏：232px（可 ⌘⇧B 收起；上方 4 模块入口 + 下方上下文树）
 const (
 	nativeToolbarH   = float32(44)
@@ -25,9 +26,9 @@ func (a *app) nativeToolbar(c *ui.Context, pal palette) {
 	bar := c.TitleBar()
 	h := max(bar.Height, nativeToolbarH)
 	padLeft := titleBarLead(bar)
-	padRight := float32(12)
+	padRight := float32(16)
 	if bar.Right > 0 {
-		padRight = bar.Right + 12
+		padRight = bar.Right + 14
 	}
 	if reserved := a.windowControlsReservedRight(); reserved > padRight {
 		padRight = reserved
@@ -35,7 +36,7 @@ func (a *app) nativeToolbar(c *ui.Context, pal palette) {
 	noRepo := !a.repoReady()
 
 	ui.Row(c).Key("native-toolbar").Height(h).FillWidth().Shrink(0).
-		Padding(0, padRight, 0, padLeft).Gap(6).AlignItems(ui.Center).
+		Padding(0, padRight, 0, padLeft).Gap(8).AlignItems(ui.Center).
 		BorderWidth(0, 0, 1, 0).BorderColor(pal.hairline).
 		DragWindow().Children(func() {
 		// 左侧：侧栏开关 + Git 同步组
@@ -155,7 +156,7 @@ func (a *app) nativeToolbar(c *ui.Context, pal palette) {
 				if cur.buffer != nil {
 					if toolIconToggle(c, pal, T("查找与替换", "Find & Replace"),
 						Tf("在当前文件中查找或替换 %s / %s", "Find or replace in current file %s / %s", K("⌘F"), K("⌘⌥F")),
-						a.editorFind.on, func(p *ui.Painter, r ui.Rect, col ui.Color) { p.Icon(iconHash, r, col) }) {
+						a.editorFind.on, func(p *ui.Painter, r ui.Rect, col ui.Color) { p.Icon(iconFindReplace, r, col) }) {
 						if a.editorFind.on {
 							a.closeEditorFind()
 						} else {
@@ -224,30 +225,8 @@ func (a *app) nativeToolbar(c *ui.Context, pal palette) {
 
 		toolbarDivider(c, pal)
 
-		// 单项目时标签条隐藏，在工具栏右侧保留 [+] 方便随时打开第二个项目。
-		if len(a.tabs) <= 1 {
-			plus := ui.ButtonBase(c).Size(28, 28).Radius(radiusPill).Center().Shrink(0).
-				Cursor(ui.CursorPointer).Label(T("添加项目", "Add Project")).
-				Tooltip(Tf("打开最近项目或本地仓库 %s / %s", "Open recent project or local repository %s / %s", K("⌘T"), K("⌘O")))
-			if plus.Hovered() || a.newTabMenuOpen {
-				glassPillSurface(plus, pal, a.newTabMenuOpen)
-			}
-			fadeColors(plus)
-			plus.Children(func() { drawIcon(c, iconPlus, 14, pal.inkMuted) })
-			if plus.Clicked() {
-				a.branchDropdownOpen = false
-				a.repoDropdownOpen = false
-				a.newTabMenuOpen = !a.newTabMenuOpen
-			}
-			if a.newTabMenuOpen {
-				ui.PopoverBase(c, plus, &a.newTabMenuOpen, func(panel ui.Element) {
-					a.newProjectMenuPanel(c, panel, pal)
-				})
-			}
-		}
-
 		// 命令面板 ⌘K（macOS 26 液态玻璃胶囊）
-		cmdBtn := ui.ButtonBase(c).Height(28).Radius(radiusPill).Padding(0, 10).Gap(5).
+		cmdBtn := ui.ButtonBase(c).Height(28).Radius(radiusPill).Padding(0, 11).Gap(6).
 			Shrink(0).AlignItems(ui.Center).Cursor(ui.CursorPointer).
 			Label(T("命令面板", "Command Palette")).
 			Tooltip(Tf("快速搜索命令、文件或切换项目 %s", "Quickly search commands, files, or switch projects %s", K("⌘K")))
@@ -255,7 +234,7 @@ func (a *app) nativeToolbar(c *ui.Context, pal palette) {
 		fadeColors(cmdBtn)
 		cmdBtn.Children(func() {
 			drawIcon(c, iconSearch, 12, pal.inkSubtle)
-			ui.Text(c, K("⌘K")).Font("monospace").FontSize(10).TextColor(pal.inkSubtle)
+			ui.Text(c, K("⌘K")).Font("monospace").FontSize(10.5).TextColor(pal.inkSubtle)
 		})
 		if cmdBtn.Clicked() {
 			a.openPalette()
@@ -299,13 +278,13 @@ func (a *app) centerRepoBranchPill(c *ui.Context, pal palette) {
 			SingleLine().MaxWidth(150).TextColor(pal.ink)
 		if branch != "" {
 			ui.Text(c, "/").FontSize(uiFontSize(textCaption)).TextColor(pal.inkTertiary)
-			iconCol := pal.accent
+			iconCol := pal.accentTeal
 			if a.detached {
 				iconCol = pal.warning
 			}
 			drawIcon(c, iconGitBranch, 12, iconCol)
 			ui.Text(c, branch).FontSize(uiFontSize(textButton)).FontWeight(weightMedium).
-				SingleLine().MaxWidth(150).TextColor(pal.accent)
+				SingleLine().MaxWidth(150).TextColor(pal.inkMuted)
 			if a.ahead > 0 || a.behind > 0 {
 				track := ""
 				if a.ahead > 0 {
@@ -340,19 +319,24 @@ func (a *app) centerRepoBranchPill(c *ui.Context, pal palette) {
 	}
 }
 
-// repoTabStrip 是 Safari / Fork 风格的全宽多项目标签条。
-// 仅在打开 ≥2 个项目时显示；单项目时自动隐藏，让出完整垂直空间。
+// repoTabStrip 是 Safari / Fork 风格的常驻全宽项目标签条。
+// 单项目时静默无边框（双击可唤出打开/切换项目菜单），右侧展示轻量「+ 打开项目」入口；
+// 多项目时激活项呈现玻璃胶囊、关闭按钮贴齐右侧，右端收拢为紧凑 [+] 按钮。
 func (a *app) repoTabStrip(c *ui.Context, pal palette) {
-	if len(a.tabs) <= 1 {
-		return
-	}
-
 	ui.Row(c).Key("repo-tab-strip").Height(repoTabStripH).FillWidth().Shrink(0).
-		Padding(2, 6).Gap(3).AlignItems(ui.Stretch).
+		Padding(2, 6).Gap(4).AlignItems(ui.Stretch).
 		BorderWidth(0, 0, 1, 0).BorderColor(pal.hairline).Children(func() {
 		closeIdx := -1
 		switchIdx := -1
 		dropFrom, dropTo := -1, -1
+		multiTab := len(a.tabs) > 1
+		canClose := multiTab
+
+		if len(a.tabs) == 0 {
+			ui.Row(c).Grow(1).MinWidth(0).FillHeight().Padding(0, 10).AlignItems(ui.Center).Children(func() {
+				ui.Text(c, T("未打开项目", "No Open Project")).FontSize(uiFontSize(textCaption)).TextColor(pal.inkSubtle)
+			})
+		}
 
 		for i, tab := range a.tabs {
 			active := i == a.activeTab
@@ -369,15 +353,26 @@ func (a *app) repoTabStrip(c *ui.Context, pal palette) {
 				name = "Gloss"
 			}
 
+			tip := tab.path
+			if !multiTab {
+				tip = Tf("%s · 双击打开或切换项目", "%s · Double-click to open or switch project", tab.path)
+			}
+
 			el := ui.ButtonBase(c).Grow(1).MinWidth(0).FillHeight().Radius(radiusSM).
-				Padding(0, 10).Gap(6).AlignItems(ui.Center).Justify(ui.Center).
-				Cursor(ui.CursorPointer).Label(name).Tooltip(tab.path)
+				Padding(0, 6, 0, 8).Gap(4).AlignItems(ui.Center).
+				Cursor(ui.CursorPointer).Label(name).Tooltip(tip)
 
 			fg := pal.inkSubtle
 			switch {
-			case active:
+			case active && multiTab:
 				fg = pal.ink
 				glassPillSurface(el, pal, true)
+			case !multiTab:
+				fg = pal.inkMuted
+				if el.Hovered() {
+					fg = pal.ink
+					el.Background(pal.rowHover)
+				}
 			case el.Hovered():
 				fg = pal.ink
 				el.Background(pal.rowHover)
@@ -388,9 +383,11 @@ func (a *app) repoTabStrip(c *ui.Context, pal palette) {
 				if m.Item(T("打开项目…", "Open Project…")).Chosen() {
 					a.chooseFolder()
 				}
-				m.Separator()
-				if m.Item(T("关闭项目", "Close Project")).Chosen() {
-					a.closeTab(i)
+				if canClose {
+					m.Separator()
+					if m.Item(T("关闭项目", "Close Project")).Chosen() {
+						a.closeTab(i)
+					}
 				}
 			})
 
@@ -412,39 +409,51 @@ func (a *app) repoTabStrip(c *ui.Context, pal palette) {
 
 			var xClicked bool
 			el.Children(func() {
-				iconCol := pal.inkTertiary
-				if active {
-					iconCol = pal.accent
+				// 左侧对称占位：确保标题在 tab 内视觉居中，同时关闭按钮始终贴齐最右侧
+				if canClose {
+					ui.Box(c).Width(16).Shrink(0)
 				}
-				drawIcon(c, iconFolder, 12, iconCol)
-				ui.Text(c, name).FontSize(uiFontSize(textCaption)).FontWeight(weightMedium).
-					SingleLine().TextColor(fg)
-				if branch != "" {
-					ui.Textf(c, "(%s)", branch).Font("monospace").FontSize(10).
-						SingleLine().MaxWidth(110).TextColor(pal.inkTertiary)
-				}
-				if dirty > 0 {
-					ui.Box(c).Height(15).Padding(0, 4).Radius(radiusPill).Center().Shrink(0).
-						Background(pal.accent.Alpha(0.16)).Children(func() {
-						ui.Textf(c, "%d", dirty).Font("monospace").FontFeatures("tnum").
-							FontSize(10).FontWeight(weightMedium).TextColor(pal.accent)
-					})
-				}
-				closeBtn := ui.ButtonBase(c).Size(16, 16).Radius(radiusXS).Center().Shrink(0).
-					Cursor(ui.CursorPointer).
-					Label(Tf("关闭项目 %s", "Close project %s", name))
-				if closeBtn.Hovered() {
-					closeBtn.Background(pal.rowSelected)
-				}
-				fadeColors(closeBtn)
-				closeBtn.Children(func() { drawIcon(c, iconX, 9.5, pal.inkSubtle) })
-				if closeBtn.Clicked() {
-					xClicked = true
-					closeIdx = i
+				ui.Row(c).Grow(1).MinWidth(0).Gap(6).AlignItems(ui.Center).Justify(ui.Center).Children(func() {
+					iconCol := pal.inkSubtle
+					if active && multiTab {
+						iconCol = pal.accent
+					}
+					drawIcon(c, iconFolder, 12, iconCol)
+					ui.Text(c, name).FontSize(uiFontSize(textCaption)).FontWeight(weightMedium).
+						SingleLine().TextColor(fg)
+					if branch != "" {
+						ui.Textf(c, "(%s)", branch).Font("monospace").FontSize(10).
+							SingleLine().MaxWidth(110).TextColor(pal.inkSubtle)
+					}
+					if dirty > 0 {
+						ui.Box(c).Height(15).Padding(0, 4).Radius(radiusPill).Center().Shrink(0).
+							Background(pal.accent.Alpha(0.16)).Children(func() {
+							ui.Textf(c, "%d", dirty).Font("monospace").FontFeatures("tnum").
+								FontSize(10).FontWeight(weightMedium).TextColor(pal.accent)
+						})
+					}
+				})
+				if canClose {
+					closeBtn := ui.ButtonBase(c).Size(16, 16).Radius(radiusXS).Center().Shrink(0).
+						Cursor(ui.CursorPointer).
+						Label(Tf("关闭项目 %s", "Close project %s", name))
+					if closeBtn.Hovered() {
+						closeBtn.Background(pal.rowSelected)
+					}
+					fadeColors(closeBtn)
+					closeBtn.Children(func() { drawIcon(c, iconX, 10, pal.inkSubtle) })
+					if closeBtn.Clicked() {
+						xClicked = true
+						closeIdx = i
+					}
 				}
 			})
 
-			if el.Clicked() && !xClicked && !active {
+			if !multiTab && el.DoubleClicked() {
+				a.branchDropdownOpen = false
+				a.repoDropdownOpen = false
+				a.newTabMenuOpen = true
+			} else if el.Clicked() && !xClicked && !active {
 				switchIdx = i
 			}
 		}
@@ -457,15 +466,33 @@ func (a *app) repoTabStrip(c *ui.Context, pal palette) {
 			a.moveTab(dropFrom, dropTo)
 		}
 
-		// 右端固定 [+] 按钮
-		plus := ui.ButtonBase(c).Width(28).FillHeight().Radius(radiusSM).Center().Shrink(0).
-			Cursor(ui.CursorPointer).Label(T("添加项目", "Add Project")).
-			Tooltip(Tf("打开最近项目或本地仓库 %s / %s", "Open recent project or local repository %s / %s", K("⌘T"), K("⌘O")))
-		if plus.Hovered() || a.newTabMenuOpen {
-			plus.Background(pal.rowHover)
+		// 右端新增项目入口：单项目时显示带文案的轻量胶囊按钮，多项目时收拢为紧凑 [+] 图标
+		var plus ui.Element
+		plusTip := Tf("打开最近项目或本地仓库 %s / %s", "Open recent project or local repository %s / %s", K("⌘T"), K("⌘O"))
+		if !multiTab {
+			plus = ui.ButtonBase(c).FillHeight().Radius(radiusSM).Padding(0, 8).Gap(4).
+				AlignItems(ui.Center).Shrink(0).Cursor(ui.CursorPointer).
+				Label(T("添加项目", "Add Project")).Tooltip(plusTip)
+			bg, bd, fg := pal.chip, pal.hairline, pal.inkMuted
+			if plus.Hovered() || a.newTabMenuOpen {
+				bg, bd, fg = pal.rowHover, pal.hairlineStrong, pal.ink
+			}
+			plus.Background(bg).Border(1, bd)
+			fadeColors(plus)
+			plus.Children(func() {
+				drawIcon(c, iconPlus, 11, fg)
+				ui.Text(c, T("打开项目", "Open Project")).FontSize(uiFontSize(textCaption)).
+					FontWeight(weightMedium).SingleLine().TextColor(fg)
+			})
+		} else {
+			plus = ui.ButtonBase(c).Width(28).FillHeight().Radius(radiusSM).Center().Shrink(0).
+				Cursor(ui.CursorPointer).Label(T("添加项目", "Add Project")).Tooltip(plusTip)
+			if plus.Hovered() || a.newTabMenuOpen {
+				plus.Background(pal.rowHover)
+			}
+			fadeColors(plus)
+			plus.Children(func() { drawIcon(c, iconPlus, 12, pal.inkMuted) })
 		}
-		fadeColors(plus)
-		plus.Children(func() { drawIcon(c, iconPlus, 13, pal.inkMuted) })
 		if plus.Clicked() {
 			a.branchDropdownOpen = false
 			a.repoDropdownOpen = false
@@ -476,6 +503,26 @@ func (a *app) repoTabStrip(c *ui.Context, pal palette) {
 				a.newProjectMenuPanel(c, panel, pal)
 			})
 		}
+	})
+}
+
+// unifiedSidebarShell 为左侧统一侧栏提供平滑的展开/收起过渡动画。
+// 内部面板始终维持固定宽度 unifiedSidebarW，外层通过 ClipX + 负右边距裁切滑出，
+// 配合透明度缓动，彻底避免收起中途文字折行或布局抖动。
+func (a *app) unifiedSidebarShell(c *ui.Context, pal palette, progress float32) {
+	shown := clamp(progress, 0, 1)
+	sideW := unifiedSidebarW
+	w := float32(math.Round(float64(sideW * shown)))
+
+	ui.Row(c).Key("unified-sidebar-shell").Width(w).Shrink(0).FillHeight().MinHeight(0).
+		AlignItems(ui.Stretch).ClipX().Children(func() {
+		if w <= 0.5 {
+			return
+		}
+		ui.Column(c).Width(sideW).Shrink(0).FillHeight().MinHeight(0).
+			Margin(0, w-sideW, 0, 0).
+			Opacity(0.35 + 0.65*shown).
+			Children(func() { a.unifiedSidebar(c, pal) })
 	})
 }
 
@@ -504,22 +551,22 @@ func (a *app) unifiedSidebar(c *ui.Context, pal palette) {
 				shellSectionLabel(c, pal, T("工作区", "WORKSPACE"))
 			})
 			a.unifiedNavRow(c, pal, unifiedNavSpec{
-				label: T("改动", "Changes"), kbd: K("⌘1"), icon: iconFileDiff,
+				label: T("改动", "Changes"), kbd: K("⌘1"), icon: iconFileDiff, activeIcon: iconFileDiffActive,
 				active: sec == sectionChanges, off: noRepo, badge: dirtyCount,
 				onClick: func() { a.setSection(sectionChanges) },
 			})
 			a.unifiedNavRow(c, pal, unifiedNavSpec{
-				label: T("历史", "History"), kbd: K("⌘2"), icon: iconHistory,
+				label: T("历史", "History"), kbd: K("⌘2"), icon: iconHistory, activeIcon: iconHistoryActive,
 				active: sec == sectionHistory, off: noRepo,
 				onClick: func() { a.setSection(sectionHistory) },
 			})
 			a.unifiedNavRow(c, pal, unifiedNavSpec{
-				label: T("终端", "Terminal"), kbd: K("⌘3"), icon: iconTerminal,
+				label: T("终端", "Terminal"), kbd: K("⌘3"), icon: iconTerminal, activeIcon: iconTerminalActive,
 				active: sec == sectionTerminal, showDot: termActive, dotCol: pal.success,
 				onClick: func() { a.setSection(sectionTerminal) },
 			})
 			a.unifiedNavRow(c, pal, unifiedNavSpec{
-				label: T("编辑器", "Editor"), kbd: K("⌘4"), icon: iconCode,
+				label: T("编辑器", "Editor"), kbd: K("⌘4"), icon: iconCode, activeIcon: iconCodeActive,
 				active: sec == sectionEditor, showDot: editorDirty, dotCol: pal.accent,
 				onClick: func() { a.setSection(sectionEditor) },
 			})
@@ -566,15 +613,16 @@ func (a *app) unifiedSidebar(c *ui.Context, pal palette) {
 }
 
 type unifiedNavSpec struct {
-	label   string
-	kbd     string
-	icon    *ui.SVG
-	active  bool
-	off     bool
-	badge   int
-	showDot bool
-	dotCol  ui.Color
-	onClick func()
+	label      string
+	kbd        string
+	icon       *ui.SVG
+	activeIcon *ui.SVG
+	active     bool
+	off        bool
+	badge      int
+	showDot    bool
+	dotCol     ui.Color
+	onClick    func()
 }
 
 func (a *app) unifiedNavRow(c *ui.Context, pal palette, sp unifiedNavSpec) {
@@ -598,12 +646,16 @@ func (a *app) unifiedNavRow(c *ui.Context, pal palette, sp unifiedNavSpec) {
 
 	btn.Children(func() {
 		iconCol := pal.inkSubtle
+		iconSVG := sp.icon
 		if sp.active && !sp.off {
 			iconCol = pal.accent
+			if sp.activeIcon != nil {
+				iconSVG = sp.activeIcon
+			}
 		} else if sp.off {
 			iconCol = pal.inkTertiary
 		}
-		drawIcon(c, sp.icon, 14, iconCol)
+		drawIcon(c, iconSVG, 14, iconCol)
 		txt := ui.Text(c, sp.label).FontSize(uiFontSize(textBodySM)).SingleLine().
 			Grow(1).MinWidth(0).TextColor(fg)
 		if sp.active {
@@ -622,7 +674,13 @@ func (a *app) unifiedNavRow(c *ui.Context, pal palette, sp unifiedNavSpec) {
 		} else if sp.showDot && !sp.off {
 			ui.Box(c).Size(6, 6).Shrink(0).Radius(radiusPill).Background(sp.dotCol)
 		}
-		ui.Text(c, sp.kbd).Font("monospace").FontSize(10).TextColor(pal.inkTertiary).Shrink(0)
+		kbdCol := pal.inkSubtle
+		if sp.active && !sp.off {
+			kbdCol = pal.inkMuted
+		} else if sp.off {
+			kbdCol = pal.inkTertiary
+		}
+		ui.Text(c, sp.kbd).Font("monospace").FontSize(10).TextColor(kbdCol).Shrink(0)
 	})
 
 	if btn.Clicked() && !sp.off && sp.onClick != nil {

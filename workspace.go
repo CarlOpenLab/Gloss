@@ -188,7 +188,7 @@ func (a *app) workspaceFilePaneInner(c *ui.Context, pal palette, t *ui.Theme) {
 					}
 					fadeColors(newFileBtn)
 					newFileBtn.Children(func() {
-						drawIcon(c, iconFilePlus, 11.5, pal.inkSubtle)
+						drawIcon(c, iconFilePlus, 12, pal.inkSubtle)
 					})
 					if newFileBtn.Clicked() {
 						a.openWsNewFileDialog("")
@@ -203,7 +203,7 @@ func (a *app) workspaceFilePaneInner(c *ui.Context, pal palette, t *ui.Theme) {
 					}
 					fadeColors(newDirBtn)
 					newDirBtn.Children(func() {
-						drawIcon(c, iconFolderPlus, 11.5, pal.inkSubtle)
+						drawIcon(c, iconFolderPlus, 12, pal.inkSubtle)
 					})
 					if newDirBtn.Clicked() {
 						a.openWsNewFolderDialog("")
@@ -219,7 +219,7 @@ func (a *app) workspaceFilePaneInner(c *ui.Context, pal palette, t *ui.Theme) {
 					}
 					fadeColors(collapseBtn)
 					collapseBtn.Children(func() {
-						drawIcon(c, iconMinus, 11, pal.inkSubtle)
+						drawIcon(c, iconMinus, 12, pal.inkSubtle)
 					})
 					if collapseBtn.Clicked() {
 						a.wsOpen = nil

@@ -1184,13 +1184,14 @@ func settingsSwitch(c *ui.Context, pal palette, label string, on *bool) ui.Eleme
 		off = pal.text.Alpha(0.20)
 	}
 	track := off.Mix(pal.accent, pos)
+	knobCol := ui.RGB(255, 255, 255).Mix(c.Theme().AccentText, pos)
 	sw.Draw(func(p *ui.Painter, r ui.Rect) {
 		p.Fill(r, track, r.H/2)
 		const in = 2.0
 		d := r.H - 2*in
 		knob := ui.Rect{X: r.X + in + pos*16, Y: r.Y + in, W: d, H: d}
 		p.Shadow(knob, d/2, 0, 1, 2, 0, ui.RGBA(0, 0, 0, 0.22))
-		p.Fill(knob, ui.RGB(255, 255, 255), d/2)
+		p.Fill(knob, knobCol, d/2)
 		if sw.FocusVisible() {
 			p.FocusRing(r, [4]float32{r.H / 2, r.H / 2, r.H / 2, r.H / 2})
 		}

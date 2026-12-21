@@ -24,6 +24,40 @@ func (a *app) fileMenu(m *ui.Menu, f gitrepo.File) {
 	untracked := f.Status == gitrepo.StatusUntracked
 	unstaged := f.Section == gitrepo.SectionUnstaged
 
+	// 多选感知：当前右键的文件属于多选集且选中数 > 1 时，顶部直接提供批量动作。
+	if live && a.filesChosen.Len() > 1 && a.filesChosen.Has(fileKey(f)) {
+		chosen := a.chosenFiles()
+		var nStaged, nUnstaged int
+		for _, cf := range chosen {
+			switch cf.Section {
+			case gitrepo.SectionStaged:
+				nStaged++
+			case gitrepo.SectionUnstaged:
+				nUnstaged++
+			}
+		}
+		restore, remove := dirDiscardPaths(chosen)
+		nDiscard := len(restore) + len(remove)
+		if nUnstaged > 0 {
+			if m.Item(Tf("暂存选中的 %d 个文件", "Stage %d Selected Files", nUnstaged)).Disabled(busy).Chosen() {
+				a.stageSelected()
+			}
+		}
+		if nStaged > 0 {
+			if m.Item(Tf("取消暂存选中的 %d 个文件", "Unstage %d Selected Files", nStaged)).Disabled(busy).Chosen() {
+				a.unstageSelected()
+			}
+		}
+		if nDiscard > 0 {
+			if m.Item(Tf("丢弃选中的 %d 个文件更改…", "Discard %d Selected Files…", nDiscard)).Disabled(busy).Chosen() {
+				a.discardSelected()
+			}
+		}
+		if nUnstaged > 0 || nStaged > 0 || nDiscard > 0 {
+			m.Separator()
+		}
+	}
+
 	if live && conflict {
 		// 冲突文件的解决动作摆最前面：保留远端统一 fileMenu，同时提供
 		// 内置 Diff 编辑器和外部编辑器两条手工解决路径。
