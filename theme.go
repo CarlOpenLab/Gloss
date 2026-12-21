@@ -422,9 +422,11 @@ func windowGround(dark bool) string {
 	return hexOf(paletteFor(themeFor(dark, ui.Preferences{}), laneSet{}).sideBg)
 }
 
-// glossTheme gives the framework-drawn controls the same soft, blue-accented
-// material as the shell. Surfaces stand apart by fill and a restrained edge;
-// semantic colors remain available for diffs, warnings and destructive actions.
+// glossTheme gives the framework-drawn controls a refined macOS Graphite /
+// Linear neutral monochrome material: deep obsidian & crisp alabaster accents
+// in dark mode, pure mist & deep graphite ink accents in light mode — zero
+// garish electric blue. Semantic colors remain reserved for diffs, status,
+// warnings and destructive actions.
 func glossTheme(dark bool) *ui.Theme {
 	t := ui.LightTheme()
 	if dark {
@@ -432,44 +434,44 @@ func glossTheme(dark bool) *ui.Theme {
 	}
 
 	if dark {
-		t.Background = ui.Hex("#232328")
-		t.Surface = ui.Hex("#404047")
-		t.SurfaceHover = ui.Hex("#4a4a52")
-		t.SurfacePressed = ui.Hex("#52525a")
+		t.Background = ui.Hex("#18191d")
+		t.Surface = ui.Hex("#32353e")
+		t.SurfaceHover = ui.Hex("#3c404b")
+		t.SurfacePressed = ui.Hex("#464a57")
 		t.Border = ui.Transparent
-		t.Text = ui.Hex("#ececf0")
-		t.TextMuted = ui.Hex("#a9a9b4")
-		t.Accent = ui.Hex("#6b93ff")
-		t.AccentHover = ui.Hex("#82a3ff")
-		t.AccentPressed = ui.Hex("#5b82ee")
-		t.AccentText = ui.Hex("#ffffff")
-		t.Danger = ui.Hex("#ff6961")
-		t.Warning = ui.Hex("#f0a33a")
-		t.Success = ui.Hex("#27a644")
-		t.Selection = ui.RGBA(107, 147, 255, 0.25)
-		t.Focus = ui.RGBA(107, 147, 255, 0.65)
-		t.Scrollbar = ui.RGBA(255, 255, 255, 0.16)
+		t.Text = ui.Hex("#f5f6f8")
+		t.TextMuted = ui.Hex("#c4c8d4")
+		t.Accent = ui.Hex("#eceef2")
+		t.AccentHover = ui.Hex("#ffffff")
+		t.AccentPressed = ui.Hex("#d6d9e0")
+		t.AccentText = ui.Hex("#111215")
+		t.Danger = ui.Hex("#f26d6d")
+		t.Warning = ui.Hex("#e5a445")
+		t.Success = ui.Hex("#2fb36d")
+		t.Selection = ui.RGBA(255, 255, 255, 0.16)
+		t.Focus = ui.RGBA(255, 255, 255, 0.45)
+		t.Scrollbar = ui.RGBA(255, 255, 255, 0.22)
 		t.Radius = radiusMD
 		return t
 	}
 
 	t.Background = ui.Hex("#ffffff")
 	t.Surface = ui.Hex("#ffffff")
-	t.SurfaceHover = ui.Hex("#f7f7f9")
-	t.SurfacePressed = ui.Hex("#eeeef1")
+	t.SurfaceHover = ui.Hex("#f6f7f9")
+	t.SurfacePressed = ui.Hex("#ebedf0")
 	t.Border = ui.Transparent
-	t.Text = ui.Hex("#1d1d1f")
-	t.TextMuted = ui.Hex("#6e6e78")
-	t.Accent = ui.Hex("#3b6cf6")
-	t.AccentHover = ui.Hex("#527ef7")
-	t.AccentPressed = ui.Hex("#2f5ddb")
+	t.Text = ui.Hex("#141518")
+	t.TextMuted = ui.Hex("#4c505c")
+	t.Accent = ui.Hex("#1c1e24")
+	t.AccentHover = ui.Hex("#2e313b")
+	t.AccentPressed = ui.Hex("#0f1115")
 	t.AccentText = ui.Hex("#ffffff")
-	t.Danger = ui.Hex("#d93a35")
-	t.Warning = ui.Hex("#c27b0f")
-	t.Success = ui.Hex("#22863a")
-	t.Selection = ui.RGBA(59, 108, 246, 0.25)
-	t.Focus = ui.RGBA(59, 108, 246, 0.55)
-	t.Scrollbar = ui.RGBA(0, 0, 0, 0.18)
+	t.Danger = ui.Hex("#d63c40")
+	t.Warning = ui.Hex("#c47b16")
+	t.Success = ui.Hex("#1f9d55")
+	t.Selection = ui.RGBA(24, 26, 32, 0.14)
+	t.Focus = ui.RGBA(24, 26, 32, 0.38)
+	t.Scrollbar = ui.RGBA(0, 0, 0, 0.20)
 	t.Radius = radiusMD
 	return t
 }
@@ -520,120 +522,108 @@ func paletteFor(t *ui.Theme, ls laneSet) palette {
 	if t.Dark {
 		return palette{
 			dark:        true,
-			text:        ui.Hex("#ececf0"),
-			textMuted:   ui.Hex("#a9a9b4"),
-			textFaint:   ui.Hex("#83838f"),
-			rowHover:    ui.RGBA(255, 255, 255, 0.05),
-			rowSelected: ui.RGBA(255, 255, 255, 0.10),
-			card:        ui.Hex("#232328"),
-			cardBorder:  ui.RGBA(255, 255, 255, 0.08),
+			text:        ui.Hex("#f5f6f8"),
+			textMuted:   ui.Hex("#c4c8d4"),
+			textFaint:   ui.Hex("#9ea3b2"),
+			rowHover:    ui.RGBA(255, 255, 255, 0.06),
+			rowSelected: ui.RGBA(255, 255, 255, 0.12),
+			card:        ui.Hex("#18191d"),
+			cardBorder:  ui.RGBA(255, 255, 255, 0.09),
 			cardShadow:  ui.RGBA(0, 0, 0, 0.35),
 			cardShadow2: ui.RGBA(0, 0, 0, 0.20),
 			floatShadow: ui.RGBA(0, 0, 0, 0.45),
-			popover:     ui.Hex("#232327"),
-			accent:      ui.Hex("#6b93ff"),
-			// 表面阶梯（§2.1）
-			surface1: ui.Hex("#232328"),
-			surface2: ui.Hex("#2c2c32"),
-			surface3: ui.Hex("#232327"),
-			surface4: ui.Hex("#2b2b31"),
+			popover:     ui.Hex("#1e2026"),
+			accent:      ui.Hex("#eceef2"),
+			// 表面阶梯（§2.1）：纯中性黑曜石/锌灰阶，零蓝紫偏色
+			surface1: ui.Hex("#18191d"),
+			surface2: ui.Hex("#22242a"),
+			surface3: ui.Hex("#1e2026"),
+			surface4: ui.Hex("#25272e"),
 			// 发丝线（§2.2）
-			hairline:         ui.RGBA(255, 255, 255, 0.07),
-			hairlineStrong:   ui.RGBA(255, 255, 255, 0.11),
-			hairlineTertiary: ui.RGBA(255, 255, 255, 0.16),
-			chip:             ui.RGBA(255, 255, 255, 0.07),
-			rowDivider:       ui.RGBA(255, 255, 255, 0.07),
-			control:          ui.Hex("#404047"),
-			controlHover:     ui.Hex("#4a4a52"),
-			kbd:              ui.RGBA(0, 0, 0, 0.12),
-			// 灰阶（§2.3）
-			ink:         ui.Hex("#ececf0"),
-			inkMuted:    ui.Hex("#a9a9b4"),
-			inkSubtle:   ui.Hex("#83838f"),
-			inkTertiary: ui.Hex("#656570"),
-			// 选中底带：Surface 2 与 3 之间的一档灰，比悬停的 SurfaceHover
-			// 重一档，才压得住「选中的是这一行」。
-			selection: ui.RGBA(107, 147, 255, 0.14),
-			codeBg:    ui.Hex("#232328"),
-			code:      ui.Hex("#ececf0"),
-			addBar:    ui.Hex("#4fd17a"),
-			delBar:    ui.Hex("#ff6961"),
-			gapBg:     ui.Hex("#232328"),
-			sideBg:    ui.Hex("#141418"),
-			ref:       ui.Hex("#a9a9b4"),
-			viewed:    ui.Hex("#4fd17a"),
-			// 小标签亮色（§2.5）：三支都取自下面那 8 色谱系，别单独调，
-			// 调了图里和图外的同一种颜色就对不上了。
-			accentAmber: ui.Hex("#f0a33a"), // = t.Warning 那一支
-			accentBlue:  ui.Hex("#6b93ff"),
-			accentTeal:  ui.Hex("#38b2ac"), // = lanes[6]
+			hairline:         ui.RGBA(255, 255, 255, 0.08),
+			hairlineStrong:   ui.RGBA(255, 255, 255, 0.14),
+			hairlineTertiary: ui.RGBA(255, 255, 255, 0.20),
+			chip:             ui.RGBA(255, 255, 255, 0.08),
+			rowDivider:       ui.RGBA(255, 255, 255, 0.08),
+			control:          ui.Hex("#32353e"),
+			controlHover:     ui.Hex("#3c404b"),
+			kbd:              ui.RGBA(0, 0, 0, 0.22),
+			// 灰阶（§2.3）：针对 macOS 暗黑磨砂玻璃材质拉高四级对比度，避免小字与快捷键发虚
+			ink:         ui.Hex("#f5f6f8"),
+			inkMuted:    ui.Hex("#c4c8d4"),
+			inkSubtle:   ui.Hex("#9ea3b2"),
+			inkTertiary: ui.Hex("#828796"),
+			// 选中底带：中性磨砂灰带，避免高饱和蓝染脏界面
+			selection: ui.RGBA(255, 255, 255, 0.10),
+			codeBg:    ui.Hex("#18191d"),
+			code:      ui.Hex("#f5f6f8"),
+			addBar:    ui.Hex("#3dd68c"),
+			delBar:    ui.Hex("#f26d6d"),
+			gapBg:     ui.Hex("#18191d"),
+			sideBg:    ui.Hex("#0f1014"),
+			ref:       ui.Hex("#c4c8d4"),
+			viewed:    ui.Hex("#3dd68c"),
+			// 小标签语义色（§2.5）：克制低饱和，仅用于微型状态字母与分支点
+			accentAmber: ui.Hex("#e5a445"), // = t.Warning
+			accentBlue:  ui.Hex("#7ca6d8"), // 柔和钢板灰蓝（仅用于 R/C 与符号微标）
+			accentTeal:  ui.Hex("#45b8b0"), // 柔和松石青
 			// 语义三色从主题取：glossTheme 是唯一定义处，别在这里另写一遍 hex。
 			success: t.Success,
 			warning: t.Warning,
 			danger:  t.Danger,
 			// 拓扑图色号：由「方案 + 覆盖」算出来的那一份（见 laneSet.lanes）。
-			// 出厂方案就是 §2.6 那一套：0 号中性 Ink 留给主干，全图只有一支蓝。
-			// 自定义只动这里；下面三支小标签亮色（accentAmber/Blue/Teal）
-			// 不跟着走 —— 它们是状态字母和芯片圆点的固定语义色，见 §2.5。
 			lanes: lanes,
 		}
 	}
 	return palette{
-		text:      ui.Hex("#1d1d1f"),
-		textMuted: ui.Hex("#6e6e78"),
-		textFaint: ui.Hex("#a3a3ad"),
-		rowHover:  ui.RGBA(0, 0, 0, 0.04),
-		// 选中行用中性灰底，不用白胶囊：白底加投影压在灰蓝侧栏上活像一颗
-		// 输入框（下面「筛选分支」就长那样），到了 settings 的白卡片上又
-		// 整个隐形。中性灰在两种底上都成立，比悬停正好重一档 —— 和 dark
-		// 侧「比 SurfaceHover 重一档」是同一条规矩。
-		rowSelected: ui.RGBA(0, 0, 0, 0.07),
+		text:      ui.Hex("#141518"),
+		textMuted: ui.Hex("#4c505c"),
+		textFaint: ui.Hex("#767b89"),
+		rowHover:  ui.RGBA(24, 26, 32, 0.045),
+		// 选中行用纯中性石墨灰底，在浅雾侧栏与白卡片上都清晰克制
+		rowSelected: ui.RGBA(24, 26, 32, 0.08),
 		card:        ui.Hex("#ffffff"),
-		cardBorder:  ui.RGBA(0, 0, 0, 0.07),
-		cardShadow:  ui.RGBA(0, 0, 0, 0.07),
-		cardShadow2: ui.RGBA(0, 0, 0, 0.035),
-		floatShadow: ui.RGBA(20, 20, 40, 0.14),
+		cardBorder:  ui.RGBA(24, 26, 32, 0.08),
+		cardShadow:  ui.RGBA(24, 26, 32, 0.06),
+		cardShadow2: ui.RGBA(24, 26, 32, 0.03),
+		floatShadow: ui.RGBA(24, 26, 32, 0.12),
 		popover:     ui.Hex("#ffffff"),
-		accent:      ui.Hex("#3b6cf6"),
-		// 浅色下的表面阶梯：容器用灰、浮层往白走（理由见 glossTheme 里那段）。
+		accent:      ui.Hex("#1c1e24"),
+		// 浅色下的表面阶梯：纯白主面 + 极淡冷雾辅面
 		surface1:         ui.Hex("#ffffff"),
-		surface2:         ui.Hex("#f7f7f9"),
+		surface2:         ui.Hex("#f6f7f9"),
 		surface3:         ui.Hex("#ffffff"),
 		surface4:         ui.Hex("#ffffff"),
-		hairline:         ui.RGBA(0, 0, 0, 0.06),
-		hairlineStrong:   ui.RGBA(0, 0, 0, 0.10),
-		hairlineTertiary: ui.RGBA(0, 0, 0, 0.14),
-		chip:             ui.RGBA(0, 0, 0, 0.045),
-		rowDivider:       ui.RGBA(0, 0, 0, 0.07),
+		hairline:         ui.RGBA(24, 26, 32, 0.07),
+		hairlineStrong:   ui.RGBA(24, 26, 32, 0.11),
+		hairlineTertiary: ui.RGBA(24, 26, 32, 0.16),
+		chip:             ui.RGBA(24, 26, 32, 0.05),
+		rowDivider:       ui.RGBA(24, 26, 32, 0.07),
 		control:          ui.Hex("#ffffff"),
-		controlHover:     ui.Hex("#f7f7f9"),
-		kbd:              ui.RGBA(255, 255, 255, 0.55),
-		ink:              ui.Hex("#1d1d1f"),
-		inkMuted:         ui.Hex("#6e6e78"),
-		inkSubtle:        ui.Hex("#8d8d97"),
-		inkTertiary:      ui.Hex("#a3a3ad"),
-		selection:        ui.RGBA(59, 108, 246, 0.12),
+		controlHover:     ui.Hex("#f6f7f9"),
+		kbd:              ui.RGBA(255, 255, 255, 0.65),
+		ink:              ui.Hex("#141518"),
+		inkMuted:         ui.Hex("#4c505c"),
+		inkSubtle:        ui.Hex("#686d7a"),
+		inkTertiary:      ui.Hex("#767b89"),
+		selection:        ui.RGBA(24, 26, 32, 0.08),
 		codeBg:           ui.Hex("#ffffff"),
-		code:             ui.Hex("#1d1d1f"),
-		addBar:           ui.Hex("#22863a"),
-		delBar:           ui.Hex("#d93a35"),
+		code:             ui.Hex("#141518"),
+		addBar:           ui.Hex("#1f9d55"),
+		delBar:           ui.Hex("#d63c40"),
 		gapBg:            ui.Hex("#ffffff"),
-		sideBg:           ui.Hex("#eceef4"),
-		ref:              ui.Hex("#6e6e78"),
-		viewed:           ui.Hex("#22863a"),
-		// 小标签亮色（§2.5）：与深色同源，压深一档对应下面 lanes 的浅色版。
-		// 琥珀取的是**告警琥珀**（#d97706，和 t.Warning 同一支），不是下面
-		// lanes[2] 那支暖琥珀沙（#c9822b）：标签、改动标记与告警说的是同一件
-		// 「留神看一眼」的事，一屏里出现两种琥珀比一种更糟。
-		accentAmber: ui.Hex("#c27b0f"), // = t.Warning
-		accentBlue:  ui.Hex("#3b6cf6"),
-		accentTeal:  ui.Hex("#288c87"), // = lanes[6]
+		sideBg:           ui.Hex("#f0f1f3"),
+		ref:              ui.Hex("#4c505c"),
+		viewed:           ui.Hex("#1f9d55"),
+		// 小标签语义色（§2.5）
+		accentAmber: ui.Hex("#c47b16"), // = t.Warning
+		accentBlue:  ui.Hex("#4a78a8"), // 柔和钢板灰蓝
+		accentTeal:  ui.Hex("#288c87"), // 暗青
 		// 语义三色从主题取，理由见深色那段。
 		success: t.Success,
 		warning: t.Warning,
 		danger:  t.Danger,
-		// 浅色下方案自带的那一份压深一档（白底上要更重的色才站得住），
-		// 同样是「0 号中性 Ink + 只有一支蓝」。
+		// 拓扑图色号
 		lanes: lanes,
 	}
 }

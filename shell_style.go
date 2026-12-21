@@ -77,12 +77,10 @@ func shellCardRadiusFor(goos string) float32 {
 
 func shellCardRadius() float32 { return shellCardRadiusFor(runtime.GOOS) }
 
-// 系统红绿灯的位置：关闭按钮的左上角离窗口左上角 18，灯心落在 30px 中线上
-// （mygo 会把灯放在这个位置上方 1 像素，按钮 14 高，于是顶栏正好 60 高，
-// 和侧栏、卡片头同一套节奏）。
+// 系统红绿灯的位置：关闭按钮的左上角离窗口左上角 16，灯心落在 44px 顶部项目栏中线上。
 const (
-	trafficLightX = 18
-	trafficLightY = shellBarMid - 7
+	trafficLightX = 16
+	trafficLightY = 15
 )
 
 // 窗口右侧三颗按钮（Windows / Linux）：28x26、间隔 2，右沿 18px（卡片右边
@@ -273,24 +271,102 @@ func floatingSurface(e ui.Element, pal palette) ui.Element {
 		Shadow(0, 16, 40, 0, pal.floatShadow)
 }
 
-// popoverSurface gives menus a light top edge in dark mode and a quiet warm
-// white gradient in light mode.
+// popoverSurface gives menus a crisp macOS 26 Liquid Glass sheen with a lean,
+// GPU-friendly shadow.
 func popoverSurface(e ui.Element, pal palette) ui.Element {
 	if pal.dark {
-		return e.Background(pal.popover).
-			InsetShadow(0, 0, 0, 1, ui.RGBA(255, 255, 255, 0.12)).
-			Shadow(0, 1, 3, 0, ui.RGBA(0, 0, 0, 0.25)).
-			Shadow(0, 4, 16, 0, ui.RGBA(0, 0, 0, 0.40))
+		return e.Background(ui.RGBA(28, 30, 36, 0.95)).
+			Border(1, ui.RGBA(255, 255, 255, 0.13)).
+			InsetShadow(0, 1, 0, 0, ui.RGBA(255, 255, 255, 0.16)).
+			Shadow(0, 6, 16, 0, ui.RGBA(0, 0, 0, 0.38))
 	}
-	return e.LinearGradient(ui.LinearGradient{
-		Angle: 180,
-		From:  ui.Hex("#fbfbfb"),
-		To:    ui.Hex("#f4f4f5"),
-	}).
-		InsetShadow(0, 1, 0, 0, ui.RGBA(255, 255, 255, 0.90)).
-		InsetShadow(0, -1, 0, 0, ui.RGBA(255, 255, 255, 0.90)).
-		InsetShadow(0, 0, 0, 0.5, ui.RGBA(0, 0, 0, 0.30)).
-		Shadow(0, 5, 10, 0, ui.RGBA(0, 0, 0, 0.22))
+	return e.Background(ui.RGBA(255, 255, 255, 0.95)).
+		Border(1, ui.RGBA(24, 26, 32, 0.09)).
+		InsetShadow(0, 1, 0, 0, ui.RGBA(255, 255, 255, 0.98)).
+		Shadow(0, 6, 16, 0, ui.RGBA(24, 26, 32, 0.11))
+}
+
+// glassSidebarSurface styles the edge-to-edge sidebar with a lightweight
+// translucent tint over native macOS vibrancy (zero blur shadows for 120fps).
+func glassSidebarSurface(e ui.Element, pal palette) ui.Element {
+	if pal.dark {
+		return e.Background(ui.RGBA(18, 19, 24, 0.56))
+	}
+	return e.Background(ui.RGBA(255, 255, 255, 0.38))
+}
+
+// glassCanvasSurface is kept as a lightweight zero-blur glass edge helper.
+func glassCanvasSurface(e ui.Element, pal palette) ui.Element {
+	if pal.dark {
+		return e.InsetShadow(0, 1, 0, 0, ui.RGBA(255, 255, 255, 0.08))
+	}
+	return e.InsetShadow(0, 1, 0, 0, ui.RGBA(255, 255, 255, 0.72))
+}
+
+// glassPillSurface gives toolbar capsules (repo/branch pill, ⌘K, status chips)
+// a crisp macOS 26 specular glass look using zero-blur GPU primitives.
+func glassPillSurface(e ui.Element, pal palette, active bool) ui.Element {
+	if pal.dark {
+		bg := ui.RGBA(255, 255, 255, 0.07)
+		rim := ui.RGBA(255, 255, 255, 0.13)
+		spec := ui.RGBA(255, 255, 255, 0.20)
+		if active {
+			bg = ui.RGBA(255, 255, 255, 0.13)
+			rim = ui.RGBA(255, 255, 255, 0.20)
+			spec = ui.RGBA(255, 255, 255, 0.28)
+		}
+		return e.Background(bg).
+			Border(1, rim).
+			InsetShadow(0, 1, 0, 0, spec)
+	}
+	bg := ui.RGBA(255, 255, 255, 0.74)
+	rim := ui.RGBA(24, 26, 32, 0.09)
+	if active {
+		bg = ui.RGBA(255, 255, 255, 0.94)
+		rim = ui.RGBA(24, 26, 32, 0.14)
+	}
+	return e.Background(bg).
+		Border(1, rim).
+		InsetShadow(0, 1, 0, 0, ui.RGBA(255, 255, 255, 0.96))
+}
+
+// glassTrackSurface styles translucent recessed pill tracks (segmented groups)
+// on the vibrancy backdrop without GPU blur passes.
+func glassTrackSurface(e ui.Element, pal palette) ui.Element {
+	if pal.dark {
+		return e.Background(ui.RGBA(255, 255, 255, 0.05)).
+			Border(1, ui.RGBA(255, 255, 255, 0.10))
+	}
+	return e.Background(ui.RGBA(255, 255, 255, 0.46)).
+		Border(1, ui.RGBA(24, 26, 32, 0.08))
+}
+
+// glassActiveRow styles active navigation and session pills inside the sidebar
+// with a crisp zero-blur specular glass highlight.
+func glassActiveRow(e ui.Element, pal palette) ui.Element {
+	if pal.dark {
+		return e.Background(ui.RGBA(255, 255, 255, 0.10)).
+			Border(1, ui.RGBA(255, 255, 255, 0.14)).
+			InsetShadow(0, 1, 0, 0, ui.RGBA(255, 255, 255, 0.18))
+	}
+	return e.Background(ui.RGBA(255, 255, 255, 0.86)).
+		Border(1, ui.RGBA(24, 26, 32, 0.08)).
+		InsetShadow(0, 1, 0, 0, ui.RGBA(255, 255, 255, 0.96))
+}
+
+// glassModalSurface gives dialogs (⌘K, ⌘P, file dialogs, forms) a crisp macOS 26
+// glass sheet look with a fast, restrained shadow.
+func glassModalSurface(e ui.Element, pal palette) ui.Element {
+	if pal.dark {
+		return e.Background(ui.RGBA(26, 28, 34, 0.96)).
+			Border(1, ui.RGBA(255, 255, 255, 0.13)).
+			InsetShadow(0, 1, 0, 0, ui.RGBA(255, 255, 255, 0.18)).
+			Shadow(0, 10, 20, 0, ui.RGBA(0, 0, 0, 0.44))
+	}
+	return e.Background(ui.RGBA(255, 255, 255, 0.96)).
+		Border(1, ui.RGBA(24, 26, 32, 0.09)).
+		InsetShadow(0, 1, 0, 0, ui.RGBA(255, 255, 255, 0.98)).
+		Shadow(0, 10, 20, 0, ui.RGBA(24, 26, 32, 0.14))
 }
 
 // litSurfaceEdge makes a dark surface read as lit from above.

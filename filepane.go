@@ -1,6 +1,8 @@
 package main
 
 import (
+	"path/filepath"
+
 	"github.com/egoist/mygo/ui"
 
 	"github.com/CarlOpenLab/Gloss/internal/filetree"
@@ -289,14 +291,40 @@ func (a *app) fileListPane(c *ui.Context, pal palette, t *ui.Theme) {
 			}
 			n := T("文件", "Files")
 			if a.hasDiff() || a.state == loadReady {
-				n = Tf("%d 个文件", "%d files", len(a.files))
+				if a.tab == 0 && a.stagedCount() > 0 {
+					n = Tf("已暂存 %d / %d", "%d / %d staged", a.stagedCount(), len(a.allFiles))
+				} else {
+					n = Tf("%d 个文件", "%d files", len(a.files))
+				}
 			}
 			ui.Text(c, n).FontSize(uiFontSize(textCaption)).Font("monospace").FontFeatures("tnum").
 				SingleLine().TextColor(t.TextMuted)
+			ui.Spacer(c)
+			if len(a.files) > 0 {
+				viewIcon := iconList
+				viewTip := T("切换为平铺列表视图", "Switch to flat list view")
+				if a.fileFlatList {
+					viewIcon = iconOutline
+					viewTip = T("切换为目录树视图", "Switch to directory tree view")
+				}
+				modeBtn := ui.ButtonBase(c).Size(22, 22).Radius(radiusXS).Center().Shrink(0).
+					Cursor(ui.CursorPointer).Label(viewTip).Tooltip(viewTip)
+				if modeBtn.Hovered() || a.fileFlatList {
+					modeBtn.Background(pal.rowHover)
+				}
+				fadeColors(modeBtn)
+				modeBtn.Children(func() { drawIcon(c, viewIcon, 13, pal.inkSubtle) })
+				if modeBtn.Clicked() {
+					a.fileFlatList = !a.fileFlatList
+				}
+			}
 		})
 		ui.Box(c).Key("file-filter-wrap").Shrink(0).Padding(0, 12, 8, 12).Children(func() {
 			a.fileFilterInput(c, pal)
 		})
+		if a.tab == 0 && a.filesChosen.Len() > 1 {
+			a.fileSelectionBar(c, pal)
+		}
 		ui.Box(c).Key("file-tree-wrap").Grow(1).FillWidth().Children(func() {
 			a.treeView(c, pal, t)
 		})
@@ -385,8 +413,80 @@ func (a *app) fileFilterInput(c *ui.Context, pal palette) {
 	}
 }
 
-// treeView 画文件树。筛选词变了就重算显示的文件 —— 直接比对值而不是依赖
-// 控件的 Changed()，少一处需要小心维护的时序假设。
+// fileSelectionBar 在用户使用 ⌘/⇧ 多选多个文件时浮出精简批量操作条。
+func (a *app) fileSelectionBar(c *ui.Context, pal palette) {
+	chosen := a.chosenFiles()
+	if len(chosen) < 2 {
+		return
+	}
+	var nStaged, nUnstaged int
+	for _, f := range chosen {
+		switch f.Section {
+		case gitrepo.SectionStaged:
+			nStaged++
+		case gitrepo.SectionUnstaged:
+			nUnstaged++
+		}
+	}
+	restore, remove := dirDiscardPaths(chosen)
+	nDiscard := len(restore) + len(remove)
+	busy := a.op != gitrepo.OpNone
+
+	batchChip := func(label, tip string, danger bool, disabled bool, onClick func()) {
+		btn := ui.ButtonBase(c).Height(20).Padding(0, 6).Radius(radiusXS).Center().Shrink(0).
+			Cursor(ui.CursorPointer).Disabled(disabled).Label(label).Tooltip(tip)
+		fg := pal.inkMuted
+		if danger {
+			fg = pal.delBar
+		}
+		if disabled {
+			fg = pal.inkTertiary
+		} else if btn.Hovered() {
+			btn.Background(pal.rowSelected)
+			if !danger {
+				fg = pal.ink
+			}
+		}
+		fadeColors(btn)
+		btn.Children(func() {
+			ui.Text(c, label).FontSize(uiFontSize(textCaption)).FontWeight(weightMedium).SingleLine().TextColor(fg)
+		})
+		if btn.Clicked() && !disabled {
+			onClick()
+		}
+	}
+
+	ui.Row(c).Key("file-selection-bar").Shrink(0).Margin(0, 12, 6, 12).Padding(4, 8).Gap(4).
+		Radius(radiusSM).AlignItems(ui.Center).
+		Background(pal.selection).Border(1, pal.hairlineStrong).Children(func() {
+		ui.Textf(c, T("已选 %d", "%d sel"), len(chosen)).
+			FontSize(uiFontSize(textCaption)).FontWeight(weightMedium).Font("monospace").FontFeatures("tnum").
+			SingleLine().TextColor(pal.ink)
+		ui.Spacer(c)
+		if nUnstaged > 0 {
+			batchChip(T("暂存", "Stage"), Tf("暂存选中的 %d 个文件", "Stage %d selected files", nUnstaged), false, busy, a.stageSelected)
+		}
+		if nStaged > 0 {
+			batchChip(T("取消", "Unstage"), Tf("取消暂存选中的 %d 个文件", "Unstage %d selected files", nStaged), false, busy, a.unstageSelected)
+		}
+		if nDiscard > 0 {
+			batchChip(T("放弃", "Discard"), Tf("丢弃选中的 %d 个文件改动", "Discard %d selected files", nDiscard), true, busy, a.discardSelected)
+		}
+		clearBtn := ui.ButtonBase(c).Size(18, 18).Radius(radiusXS).Center().Shrink(0).
+			Cursor(ui.CursorPointer).Label(T("清除多选", "Clear Selection")).Tooltip(T("清除多选", "Clear selection"))
+		if clearBtn.Hovered() {
+			clearBtn.Background(pal.rowSelected)
+		}
+		fadeColors(clearBtn)
+		clearBtn.Children(func() { drawIcon(c, iconX, 10, pal.inkSubtle) })
+		if clearBtn.Clicked() {
+			a.filesChosen.Clear()
+		}
+	})
+}
+
+// treeView 画文件树或平铺文件列表。筛选词变了就重算显示的文件 —— 直接比对值
+// 而不是依赖控件的 Changed()，少一处需要小心维护的时序假设。
 func (a *app) treeView(c *ui.Context, pal palette, t *ui.Theme) {
 	if a.fileFilter != a.fileTreeFilter {
 		a.applyFilter()
@@ -397,12 +497,37 @@ func (a *app) treeView(c *ui.Context, pal palette, t *ui.Theme) {
 		return
 	}
 
+	if a.fileFlatList {
+		a.filesList.Key = func(i int) any { return "flat:" + fileKey(a.files[i]) }
+		ui.List(c, &a.filesList, len(a.files), func(i int) {
+			a.flatFileRow(c, pal, i)
+		}).Grow(1)
+		return
+	}
+
 	// 筛选态一律展开：搜出来的文件藏在收起的目录里，等于没搜到。
 	rows := filetree.Flatten(a.tree, a.filesClosed, a.fileFilter != "")
 	a.filesList.Key = func(i int) any { return rows[i].Node.Key }
 	ui.List(c, &a.filesList, len(rows), func(i int) {
 		a.treeRow(c, pal, rows[i])
 	}).Grow(1)
+}
+
+// flatFileRow 以零缩进平铺样式画一行变动文件，最大化展示长文件名，适合快速勾选与 ⇧ 连选。
+func (a *app) flatFileRow(c *ui.Context, pal palette, idx int) {
+	if idx < 0 || idx >= len(a.files) {
+		return
+	}
+	f := a.files[idx]
+	p := pathOf(f)
+	label := filepath.Base(p)
+	if dir := filepath.Dir(p); dir != "." && dir != "" {
+		label = p
+	}
+	n := &filetree.Node{Key: "flat:" + fileKey(f), Label: label, Path: p, FileIdx: idx}
+	a.treeRowIn(c, pal, filetree.Row{Node: n, Depth: 0}, rowSpec{
+		list: a.files, sel: &a.fileSel, onClick: a.openEditorSelection, tree: treeChanges,
+	})
 }
 
 // emptyTreeMsg 是文件树空着时该说的话。空的原因有好几种，说错了会让人以为
@@ -478,14 +603,55 @@ func (a *app) treeRowIn(c *ui.Context, pal palette, r filetree.Row, o rowSpec) {
 				labelColor = statusColor(s, pal)
 			}
 		}
+		var files []gitrepo.File
+		var staged, unstaged int
+		var dirBox ui.Element
+		if !o.plain {
+			files = dirFiles(n, o.list)
+			for _, f := range files {
+				switch f.Section {
+				case gitrepo.SectionStaged:
+					staged++
+				case gitrepo.SectionUnstaged:
+					unstaged++
+				}
+			}
+		}
+		live := staged > 0 || unstaged > 0
 		row, arrow := treeRow(c, t, pal, treeRowOpts{Depth: r.Depth, HasKids: true, Open: open}, func() {
+			if o.plain {
+				folderSVG := iconFolder
+				if open {
+					folderSVG = iconFolderOpen
+				}
+				drawIcon(c, folderSVG, 13, pal.inkSubtle)
+			} else if live {
+				dirBox = dirStageBox(c, pal, n.Label, staged, unstaged, a.op != gitrepo.OpNone)
+			}
 			ui.Text(c, n.Label).FontSize(uiFontSize(textBodySM)).SingleLine().Grow(1).MinWidth(0).
 				TextColor(labelColor)
+			if !o.plain && len(files) > 0 {
+				countText := Tf("%d", "%d", len(files))
+				if staged > 0 && unstaged > 0 {
+					countText = Tf("%d/%d", "%d/%d", staged, len(files))
+				}
+				ui.Text(c, countText).FontSize(uiFontSize(rowChipText)).
+					Font("monospace").FontFeatures("tnum").SingleLine().Shrink(0).
+					TextColor(pal.inkTertiary)
+			}
 		})
 		// 右键菜单挂在整行上（含缩进那块）：一个文件夹底下的改动一起
 		// 暂存 / 取消暂存 / 放弃，见 dir.go。读那一栏（历史、储藏、编辑器
 		// 视图）里也有菜单，但只剩读的那几项 —— 和 fileMenu 一个规矩。
 		row.ContextMenu(func(m *ui.Menu) { a.dirMenu(m, n, o) })
+		if dirBox.Valid() && dirBox.Clicked() {
+			if unstaged > 0 {
+				a.stageDirFiles(files)
+			} else if staged > 0 {
+				a.unstageDirFiles(files)
+			}
+			return
+		}
 		if arrow.Clicked() || row.Clicked() {
 			a.toggleDir(o.tree, n.Key, open)
 		}
@@ -506,7 +672,8 @@ func (a *app) treeRowIn(c *ui.Context, pal palette, r filetree.Row, o rowSpec) {
 	// 了文件又跳转了 diff。
 	var box ui.Element
 
-	row, _ := treeRow(c, t, pal, treeRowOpts{Depth: r.Depth, Selected: n.FileIdx == *o.sel}, func() {
+	selected := n.FileIdx == *o.sel || (!o.plain && a.filesChosen.Has(fileKey(f)))
+	row, _ := treeRow(c, t, pal, treeRowOpts{Depth: r.Depth, Selected: selected}, func() {
 		// 历史提交和储藏的 diff 是只读的（SectionNone），那里不摆勾选框：
 		// 一个点了会对别的仓库状态动手的方框，比没有方框更糟。
 		//
@@ -524,6 +691,10 @@ func (a *app) treeRowIn(c *ui.Context, pal palette, r filetree.Row, o rowSpec) {
 		// 编辑器栏里上色优先于变灰：那一栏本来就是按改动找文件的，灰掉
 		// 等于把要找的东西藏起来。改动栏里反过来 —— 每个文件都改了，
 		// 全都上色等于全彩，反而没了信号，所以那一栏不上色。
+		if o.plain {
+			fIcon, fCol := fileIconFor(n.Label, pal)
+			drawIcon(c, fIcon, 13, fCol)
+		}
 		nameColor := t.Text
 		switch {
 		case o.plain && f.Status != "":
@@ -867,6 +1038,22 @@ func (a *app) navFile(dir int) {
 		return
 	}
 	if len(a.files) == 0 {
+		return
+	}
+	if a.fileFlatList {
+		next := a.fileSel + dir
+		if a.fileSel < 0 {
+			if dir < 0 {
+				next = len(a.files) - 1
+			} else {
+				next = 0
+			}
+		}
+		if next < 0 || next >= len(a.files) {
+			return
+		}
+		a.fileSel = next
+		a.filesList.ScrollIntoView(next)
 		return
 	}
 	rows := filetree.Flatten(a.tree, a.filesClosed, a.fileFilter != "")

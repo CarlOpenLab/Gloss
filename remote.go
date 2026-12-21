@@ -102,7 +102,7 @@ func (a *app) remoteBar(c *ui.Context, pal palette) {
 	if len(a.remotes) == 0 {
 		return
 	}
-	ui.Row(c).Gap(2).Shrink(0).Children(func() {
+	ui.Row(c).Gap(6).Shrink(0).Children(func() {
 		off := !a.canReachRemote()
 
 		// 「为什么是灰的」得说出来：一颗灰按钮自己弹不出 tooltip（框架不给禁用
@@ -179,65 +179,33 @@ func drawPushIcon(p *ui.Painter, r ui.Rect, col ui.Color) {
 	p.Icon(iconPush, r, col)
 }
 
-// iconToolButton 是工具栏上一颗带有徽标（badge）展示能力的图标按钮。
-// 当 badge == 0 时，为精确 28x28 方形无干扰微按钮，图标居中呈现；
-// 当 badge > 0 时，右侧并列一枚计数徽标。
-//
-// 徽标本身是**中性**的：chip 洗色底 + hairline 边 + 计数 pill。原来整颗按钮
-// 在静息态就染着强调色（底、边、图标、数字四处），超前/落后几个提交于是变成
-// 工具栏上最响的东西 —— 而 §5 只留给核心动作一到两处强调色，旁边那颗实心的
-// 「提交」才是。数字本身（等宽 + tnum）已经把「有几个提交要走」说清楚了。
-//
-// 悬停与按下照工具按钮的规矩升洗色阶梯（它长在亚克力工作卡的工具栏上，
-// 不透明的 Surface 会抠出一块实心），不再叠外发光（§5 禁止）。
+// iconToolButton 是工具栏上一颗带有徽标（badge）展示能力的液态玻璃图标按钮。
+// 与 toolIconButton / toolButton 共享完全一致的 28px 高度、radiusPill 胶囊轮廓与
+// glassPillSurface 材质：无徽标时为 28×28 圆形按钮，有超前/落后计数时平滑延展为带数字胶囊。
 func iconToolButton(c *ui.Context, pal palette, label, tip string, off bool, icon iconDraw, badge int, inFlight bool) bool {
 	var clicked bool
 	outer := ui.Box(c).Shrink(0).Tooltip(tip)
 	outer.Children(func() {
-		btn := ui.ButtonBase(c).Height(28).Shrink(0).Radius(radiusSM).
+		btn := ui.ButtonBase(c).Height(28).Shrink(0).Radius(radiusPill).
 			Cursor(ui.CursorPointer).Label(label).Disabled(off)
 
 		if badge > 0 {
-			btn.Padding(0, 7).Gap(5).AlignItems(ui.Center)
+			btn.Padding(0, 9).Gap(5).AlignItems(ui.Center)
 		} else {
 			btn.Width(28).Center()
 		}
 
-		bg := ui.Transparent
-		border := ui.Transparent
-		borderW := float32(0)
-		fg := pal.inkSubtle
-
-		if badge > 0 {
-			borderW = 1
-			switch {
-			case off:
-				// 禁用时连边框都不给：一枚灰按钮还描着边，看着仍像能点的。
-				bg, border, fg = ui.Transparent, ui.Transparent, pal.inkTertiary
-				btn.Cursor(ui.CursorDefault)
-			case btn.Pressed(), btn.Hovered():
-				bg, border, fg = pal.rowSelected, pal.hairlineStrong, pal.ink
-			default:
-				bg, border, fg = pal.chip, pal.hairline, pal.inkMuted
-			}
-		} else {
-			switch {
-			case off:
-				fg = pal.inkTertiary
-				btn.Cursor(ui.CursorDefault)
-			case btn.Pressed():
-				bg = pal.rowSelected
-				fg = pal.ink
-			case btn.Hovered():
-				bg = pal.rowHover
-				fg = pal.ink
-			}
+		fg := pal.inkMuted
+		active := false
+		switch {
+		case off:
+			fg = pal.inkTertiary
+			btn.Cursor(ui.CursorDefault)
+		case btn.Pressed(), btn.Hovered():
+			active = true
+			fg = pal.ink
 		}
-
-		btn.Background(bg)
-		if borderW > 0 {
-			btn.Border(borderW, border)
-		}
+		glassPillSurface(btn, pal, active)
 		fadeColors(btn)
 
 		btn.Children(func() {

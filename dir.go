@@ -72,9 +72,20 @@ func (a *app) dirMenu(m *ui.Menu, n *filetree.Node, o rowSpec) {
 	if group {
 		return
 	}
-	// 分割线只画在「前面真有东西」的时候：只读的那几栏（历史、储藏）菜单里
-	// 没有写操作，开头一道线看着像被谁咬了一口。
-	if live {
+	if o.tree == treeWorkspace && a.repoReady() {
+		if live {
+			m.Separator()
+		}
+		if m.Item(T("在此新建文件…", "New File Here…")).Chosen() {
+			a.openWsNewFileDialog(n.Path)
+		}
+		if m.Item(T("在此新建文件夹…", "New Folder Here…")).Chosen() {
+			a.openWsNewFolderDialog(n.Path)
+		}
+		m.Separator()
+	} else if live {
+		// 分割线只画在「前面真有东西」的时候：只读的那几栏（历史、储藏）菜单里
+		// 没有写操作，开头一道线看着像被谁咬了一口。
 		m.Separator()
 	}
 	if m.Item(T("在访达中显示", "Reveal in Finder")).Chosen() {
@@ -176,6 +187,27 @@ func (a *app) stageSelected() {
 		files = []gitrepo.File{a.files[a.fileSel]}
 	}
 	a.stageDirFiles(files)
+}
+
+// unstageSelected 把选中的已暂存文件撤出 index；没有多选时退回当前选中的那一个。
+func (a *app) unstageSelected() {
+	files := a.chosenFiles()
+	if len(files) == 0 {
+		if a.fileSel < 0 || a.fileSel >= len(a.files) {
+			return
+		}
+		files = []gitrepo.File{a.files[a.fileSel]}
+	}
+	var staged []gitrepo.File
+	for _, f := range files {
+		if f.Section == gitrepo.SectionStaged {
+			staged = append(staged, f)
+		}
+	}
+	if len(staged) == 0 {
+		return
+	}
+	a.unstageDirFiles(staged)
 }
 
 // discardSelected 丢掉选中文件的未暂存改动；没有多选时退回当前那一个。

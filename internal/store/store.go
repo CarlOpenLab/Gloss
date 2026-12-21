@@ -87,6 +87,10 @@ type Config struct {
 	// 在半路撞出冲突来；拉取会合并进当前分支，那一下必须用户自己点。
 	// 默认关（零值 false）—— 后台联网要用户点头。
 	AutoFetch bool `json:"autoFetch,omitempty"`
+	// CodeTheme 是代码编辑器配色方案 ID（vitesse / github / tokyonight / catppuccin），留空用默认。
+	CodeTheme string `json:"codeTheme,omitempty"`
+	// FormatOnSave 开启后，在编辑器保存（⌘S）时自动调用本机格式化工具整理代码。
+	FormatOnSave bool `json:"formatOnSave,omitempty"`
 }
 
 // EffectiveCommitPrompt 返回生效的 Git 提交信息生成系统提示词。
@@ -132,6 +136,8 @@ type State struct {
 	// Drafts 是各仓库的提交信息草稿：仓库根路径 -> 还没提交出去的消息。
 	// 消息写到一半切去看别的仓库、或者关掉窗口，回来还应该在。
 	Drafts map[string]string `json:"drafts,omitempty"`
+	// EditorTabs 记住每个仓库上次在编辑器里打开的文件路径列表，重启后自动恢复。
+	EditorTabs map[string][]string `json:"editorTabs,omitempty"`
 }
 
 // Store 是两份文件（设置、状态）的门面，可被多个 goroutine 同时使用。
@@ -198,7 +204,28 @@ func (s *Store) State() State {
 	for k, v := range s.st.Drafts {
 		cp.Drafts[k] = v
 	}
+	cp.EditorTabs = make(map[string][]string, len(s.st.EditorTabs))
+	for k, v := range s.st.EditorTabs {
+		cp.EditorTabs[k] = slicesClone(v)
+	}
 	return cp
+}
+
+// SetEditorTabs 记住某个仓库在编辑器中打开的文件路径列表。
+func (s *Store) SetEditorTabs(repo string, paths []string) {
+	if repo == "" {
+		return
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.st.EditorTabs == nil {
+		s.st.EditorTabs = map[string][]string{}
+	}
+	if len(paths) == 0 {
+		delete(s.st.EditorTabs, repo)
+		return
+	}
+	s.st.EditorTabs[repo] = slicesClone(paths)
 }
 
 // SetViewed 替换「已 review」标记。

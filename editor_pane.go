@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"path/filepath"
+	"strings"
 
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
@@ -36,6 +37,17 @@ type editorTabState struct {
 	// 迟到的回调两者对不上就什么都不碰。
 	seq  int
 	dead bool
+
+	// 帧级缓存：避免每帧重复解析大纲符号、统计行数与计算光标位置造成卡顿。
+	metricsReady   bool
+	cachedText     string
+	cachedLines    int
+	cachedSyms     []editorSymbol
+	cachedSelStart int
+	cachedSelEnd   int
+	cachedCurLine  int
+	cachedCurCol   int
+	cachedSelLen   int
 }
 
 // editorPaneState 是「编辑器」视图的一列文件 tab 加当前激活下标。
@@ -43,8 +55,12 @@ type editorTabState struct {
 // active 为 -1 表示没有打开的文件。它和 codeEdit（文件右键「编辑代码」弹的
 // 对话框）是两份独立状态：那边是一次性的，这边跟着项目走。
 type editorPaneState struct {
-	tabs   []*editorTabState
-	active int
+	tabs          []*editorTabState
+	active        int
+	splitOn       bool
+	splitIdx      int
+	splitRatio    float32
+	splitDragging bool
 }
 
 // activeEditorTab 返回当前激活的 tab，没有就 nil。
@@ -92,6 +108,7 @@ func (a *app) openEditorTab(f gitrepo.File) {
 	a.editorPane.tabs = append(a.editorPane.tabs, t)
 	a.activateEditorTab(len(a.editorPane.tabs) - 1)
 	a.loadEditorTab(t, f)
+	a.persistEditorTabs()
 }
 
 // activateEditorTab 切到第 i 个 tab。路径能在左栏找到时同步选中，避免
@@ -158,7 +175,16 @@ func (a *app) closeEditorTabNow(i int) {
 			a.editorPane.active = len(a.editorPane.tabs) - 1
 		}
 	}
+	if len(a.editorPane.tabs) < 2 {
+		a.editorPane.splitOn = false
+		a.editorPane.splitIdx = -1
+	} else if i < a.editorPane.splitIdx {
+		a.editorPane.splitIdx--
+	} else if i == a.editorPane.splitIdx {
+		a.editorPane.splitOn = false
+	}
 	a.editorReveal = true
+	a.persistEditorTabs()
 }
 
 // discardEditorTabs 把一个项目里的所有 tab 标死并清空。换仓库、关项目时用：
@@ -218,6 +244,9 @@ func (a *app) syncEditorPane() {
 		return
 	}
 	if len(a.editorPane.tabs) > 0 {
+		return
+	}
+	if a.restoreEditorTabsIfNeeded() {
 		return
 	}
 	if f := a.editorTarget(); f != nil {
@@ -309,6 +338,12 @@ func (a *app) loadEditorTab(t *editorTabState, f gitrepo.File) {
 			}
 			st.Bindings = []editor.Binding{
 				{Mods: ui.Cmd, Key: ui.KeyS, Command: editor.NoCommand},
+				{Mods: ui.Cmd | ui.Alt, Key: ui.KeyS, Command: editor.NoCommand},
+				{Mods: ui.Cmd, Key: ui.KeyF, Command: editor.NoCommand},
+				{Mods: ui.Cmd | ui.Alt, Key: ui.KeyF, Command: editor.NoCommand},
+				{Mods: ui.Cmd, Key: ui.KeyP, Command: editor.NoCommand},
+				{Mods: ui.Ctrl, Key: ui.KeyG, Command: editor.NoCommand},
+				{Mods: ui.Cmd | ui.Shift, Key: ui.KeyO, Command: editor.NoCommand},
 			}
 			t.buffer = buf
 			t.code = st
@@ -333,14 +368,29 @@ func (a *app) saveEditorPane() {
 	text := t.buffer.String()
 	buf := t.buffer
 	dir := a.repoPath
+	fmtOn := a.formatOnSave
+	formattedText := text
+	didFormat := false
 	a.startOp(gitrepo.OpWrite, Tf("正在保存 %s", "Saving %s", path),
 		func(_ context.Context, repo *gitrepo.Repo) (string, error) {
-			if err := repo.WriteContents(path, []byte(text)); err != nil {
+			if fmtOn {
+				if out, ok := formatCodeForPath(path, text); ok {
+					formattedText = out
+					didFormat = true
+				}
+			}
+			if err := repo.WriteContents(path, []byte(formattedText)); err != nil {
 				return "", err
+			}
+			if didFormat {
+				return Tf("已格式化并保存 %s", "Formatted & saved %s", path), nil
 			}
 			return Tf("已保存 %s", "Saved %s", path), nil
 		}, func(ok bool) {
 			if ok {
+				if didFormat && buf.String() == text {
+					buf.Set(formattedText)
+				}
 				buf.MarkSaved()
 			}
 			if a.repoPath == dir {
@@ -371,14 +421,16 @@ func (a *app) editorArea(c *ui.Context, pal palette) {
 		return
 	}
 
+	if a.viewMode == viewModeEditor {
+		// Fork/Tower 统一侧栏已承载工作区文件树，主画布全宽专注代码编辑。
+		ui.Column(c).Grow(1).FillWidth().MinWidth(0).FillHeight().Children(func() {
+			a.editorPaneView(c, pal)
+		})
+		return
+	}
+
 	ui.Row(c).Grow(1).FillWidth().AlignItems(ui.Stretch).Children(func() {
-		// 编辑器视图左边列整个工作区：工作区没改动也照列 —— 「改了什么」是
-		// 改动视图要回答的问题，这里回答的是「仓库里有什么」。
-		if a.viewMode == viewModeEditor {
-			a.workspaceFilePane(c, pal, t)
-		} else {
-			a.fileListPane(c, pal, t)
-		}
+		a.fileListPane(c, pal, t)
 		a.filePaneSplitter(c, pal)
 		ui.Column(c).Grow(1).MinWidth(0).Children(func() {
 			a.editorPaneView(c, pal)
@@ -423,26 +475,48 @@ func (a *app) editorPaneView(c *ui.Context, pal palette) {
 		return
 	}
 
+	a.editorBreadcrumb(c, pal, s)
+	a.editorFindBar(c, pal, s)
+
 	th := a.codeEditorTheme(c, pal)
+	fontFam := fontFamilyWithFallback(a.termFontFamily)
+	if fontFam == "" {
+		fontFam = "monospace"
+	}
+	edFont := ui.Font{Family: fontFam, Size: a.codeSizeValue()}
 	s.code.Theme = th
-	s.code.Font = ui.Font{Family: "monospace", Size: a.codeSizeValue()}
+	s.code.Font = edFont
 	s.code.SoftWrap = a.wrapCode
-	editor.View(c, s.code).Fill().AutoFocus()
+
+	ui.Row(c).Grow(1).FillWidth().MinHeight(0).AlignItems(ui.Stretch).Children(func() {
+		if a.editorPane.splitOn {
+			ratio := a.editorSplitRatio()
+			ui.Box(c).Grow(ratio).MinWidth(0).FillHeight().Children(func() {
+				editor.View(c, s.code).Fill().AutoFocus()
+			})
+			a.editorSplitDivider(c, pal)
+			a.editorSplitSecondaryView(c, pal, th, edFont, 1-ratio)
+		} else {
+			ui.Box(c).Grow(1).MinWidth(0).FillHeight().Children(func() {
+				editor.View(c, s.code).Fill().AutoFocus()
+			})
+		}
+		if a.editorOutlineOn {
+			a.editorOutlinePanel(c, pal, s)
+		}
+	})
+
+	a.editorStatusBar(c, pal, s)
 }
 
-// editorTabBar 是编辑器上方那条文件 tab 栏。
-//
-// 左边是横向滚动的 tab：文件名只写 basename，完整相对路径在 tooltip 里；
-// 右边再报一次当前文件的相对路径，这样两个同名文件分别在不同目录时也能
-// 一眼认出当前是哪一个。tab 自己只报「有没有未保存的改动」（名字前的蓝点），
-// 不再摆已暂存/未暂存 chip —— 那是文件列表那边的事。
+// editorTabBar 是编辑器上方那条简洁的 30px 文件 tab 栏（保存/换行/大纲已收敛到顶部统一工具栏）。
 func (a *app) editorTabBar(c *ui.Context, pal palette) {
-	ui.Row(c).Shrink(0).FillWidth().Height(34).Padding(0, 12).Gap(8).
+	ui.Row(c).Shrink(0).FillWidth().Height(30).Padding(0, 10).Gap(6).
 		AlignItems(ui.Center).
 		BorderWidth(0, 0, 1, 0).BorderColor(pal.hairline).Children(func() {
 		if len(a.editorPane.tabs) == 0 {
 			ui.Text(c, T("未选择文件", "No file selected")).Font("monospace").
-				FontSize(uiFontSize(textBodySM)).SingleLine().TextColor(pal.inkMuted)
+				FontSize(uiFontSize(textCaption)).SingleLine().TextColor(pal.inkMuted)
 			ui.Spacer(c)
 			return
 		}
@@ -450,7 +524,7 @@ func (a *app) editorTabBar(c *ui.Context, pal palette) {
 		var activeEl ui.Element
 		var activeOK bool
 		closeAt := -1
-		ui.ScrollHorizontal(c).Grow(1).MinWidth(0).Height(28).Gap(2).Children(func() {
+		ui.ScrollHorizontal(c).Grow(1).MinWidth(0).Height(26).Gap(2).Children(func() {
 			for i, tab := range a.editorPane.tabs {
 				el, closeClicked := a.editorTabChip(c, pal, i, tab)
 				if i == a.editorPane.active {
@@ -468,29 +542,492 @@ func (a *app) editorTabBar(c *ui.Context, pal palette) {
 			activeEl.ScrollIntoView()
 			a.editorReveal = false
 		}
+	})
+}
 
-		if a.activeEditorTab() == nil {
+// editorBreadcrumb 画 26px 路径面包屑条，并附带当前文件的 Git 增删统计与一键跳转 Diff。
+func (a *app) editorBreadcrumb(c *ui.Context, pal palette, s *editorTabState) {
+	parts := strings.Split(filepath.ToSlash(s.path), "/")
+	var gitFile *gitrepo.File
+	for i := range a.workFiles {
+		if pathOf(a.workFiles[i]) == s.path {
+			gitFile = &a.workFiles[i]
+			break
+		}
+	}
+
+	ui.Row(c).Height(26).Shrink(0).FillWidth().Padding(0, 12).Gap(5).AlignItems(ui.Center).
+		BorderWidth(0, 0, 1, 0).BorderColor(pal.hairline).Children(func() {
+		if a.repoName != "" {
+			ui.Text(c, a.repoName).FontSize(uiFontSize(textCaption)).SingleLine().TextColor(pal.inkSubtle)
+			drawIcon(c, iconChevronRight, 10, pal.inkTertiary)
+		}
+		for i, seg := range parts {
+			last := i == len(parts)-1
+			col := pal.inkSubtle
+			w := weightRegular
+			if last {
+				col = pal.ink
+				w = weightMedium
+			}
+			ui.Text(c, seg).FontSize(uiFontSize(textCaption)).FontWeight(w).SingleLine().TextColor(col)
+			if !last {
+				drawIcon(c, iconChevronRight, 10, pal.inkTertiary)
+			}
+		}
+		ui.Spacer(c)
+		if gitFile != nil {
+			if gitFile.AddCount > 0 {
+				ui.Textf(c, "+%d", gitFile.AddCount).Font("monospace").FontSize(uiFontSize(textCaption)).
+					FontFeatures("tnum").TextColor(pal.addBar)
+			}
+			if gitFile.DelCount > 0 {
+				ui.Textf(c, "−%d", gitFile.DelCount).Font("monospace").FontSize(uiFontSize(textCaption)).
+					FontFeatures("tnum").TextColor(pal.delBar)
+			}
+			diffBtn := ui.ButtonBase(c).Height(20).Shrink(0).Radius(radiusXS).Padding(0, 7).Gap(4).
+				AlignItems(ui.Center).Cursor(ui.CursorPointer).
+				Label(T("查看 Diff", "View Diff")).
+				Tooltip(T("跳到改动视图查看此文件的完整 Diff", "Jump to Changes view for this file"))
+			bg := pal.chip
+			if diffBtn.Hovered() {
+				bg = pal.rowSelected
+			}
+			diffBtn.Background(bg).Border(1, pal.hairline)
+			fadeColors(diffBtn)
+			diffBtn.Children(func() {
+				drawIcon(c, iconFileDiff, 11, pal.inkMuted)
+				ui.Text(c, T("查看 Diff", "Diff")).FontSize(10.5).FontWeight(weightMedium).TextColor(pal.inkMuted)
+			})
+			if diffBtn.Clicked() {
+				fk := fileKey(*gitFile)
+				a.setSection(sectionChanges)
+				a.selectFileKey(fk)
+			}
+		}
+	})
+}
+
+type editorSymbol struct {
+	kind string
+	name string
+	line int
+}
+
+// extractEditorSymbols 从源码文本中轻量提取函数/类型/标题符号，供右侧大纲快速定位。
+func extractEditorSymbols(path, text string) []editorSymbol {
+	ext := strings.ToLower(filepath.Ext(path))
+	lines := strings.Split(text, "\n")
+	var out []editorSymbol
+	for idx, raw := range lines {
+		line := strings.TrimSpace(raw)
+		if line == "" {
+			continue
+		}
+		lineNo := idx + 1
+		switch ext {
+		case ".go":
+			if strings.HasPrefix(line, "func ") {
+				rest := strings.TrimSpace(strings.TrimPrefix(line, "func "))
+				kind := "fn"
+				if strings.HasPrefix(rest, "(") {
+					if closeIdx := strings.Index(rest, ")"); closeIdx > 0 {
+						rest = strings.TrimSpace(rest[closeIdx+1:])
+						kind = "m"
+					}
+				}
+				if cut := strings.IndexAny(rest, "(["); cut > 0 {
+					name := strings.TrimSpace(rest[:cut])
+					if name != "" {
+						out = append(out, editorSymbol{kind: kind, name: name, line: lineNo})
+					}
+				}
+			} else if strings.HasPrefix(line, "type ") {
+				fields := strings.Fields(line)
+				if len(fields) >= 2 {
+					out = append(out, editorSymbol{kind: "T", name: fields[1], line: lineNo})
+				}
+			}
+		case ".ts", ".tsx", ".js", ".jsx":
+			clean := strings.TrimPrefix(line, "export ")
+			clean = strings.TrimPrefix(clean, "default ")
+			clean = strings.TrimPrefix(clean, "async ")
+			switch {
+			case strings.HasPrefix(clean, "function "):
+				rest := strings.TrimSpace(strings.TrimPrefix(clean, "function "))
+				if cut := strings.IndexAny(rest, "(<"); cut > 0 {
+					out = append(out, editorSymbol{kind: "fn", name: strings.TrimSpace(rest[:cut]), line: lineNo})
+				}
+			case strings.HasPrefix(clean, "class "):
+				fields := strings.Fields(clean)
+				if len(fields) >= 2 {
+					out = append(out, editorSymbol{kind: "C", name: strings.TrimRight(fields[1], "{"), line: lineNo})
+				}
+			case strings.HasPrefix(clean, "interface "), strings.HasPrefix(clean, "type "):
+				fields := strings.Fields(clean)
+				if len(fields) >= 2 {
+					out = append(out, editorSymbol{kind: "T", name: strings.TrimRight(fields[1], "=<"), line: lineNo})
+				}
+			}
+		case ".py":
+			if strings.HasPrefix(line, "def ") || strings.HasPrefix(line, "async def ") {
+				rest := strings.TrimPrefix(strings.TrimPrefix(line, "async "), "def ")
+				if cut := strings.Index(rest, "("); cut > 0 {
+					out = append(out, editorSymbol{kind: "fn", name: strings.TrimSpace(rest[:cut]), line: lineNo})
+				}
+			} else if strings.HasPrefix(line, "class ") {
+				rest := strings.TrimPrefix(line, "class ")
+				if cut := strings.IndexAny(rest, "(:"); cut > 0 {
+					out = append(out, editorSymbol{kind: "C", name: strings.TrimSpace(rest[:cut]), line: lineNo})
+				}
+			}
+		case ".rs":
+			clean := strings.TrimPrefix(line, "pub(crate) ")
+			clean = strings.TrimPrefix(clean, "pub ")
+			clean = strings.TrimPrefix(clean, "async ")
+			switch {
+			case strings.HasPrefix(clean, "fn "):
+				rest := strings.TrimSpace(strings.TrimPrefix(clean, "fn "))
+				if cut := strings.IndexAny(rest, "(<"); cut > 0 {
+					out = append(out, editorSymbol{kind: "fn", name: strings.TrimSpace(rest[:cut]), line: lineNo})
+				}
+			case strings.HasPrefix(clean, "struct "), strings.HasPrefix(clean, "enum "), strings.HasPrefix(clean, "trait "):
+				fields := strings.Fields(clean)
+				if len(fields) >= 2 {
+					out = append(out, editorSymbol{kind: "T", name: strings.TrimRight(fields[1], "{<("), line: lineNo})
+				}
+			case strings.HasPrefix(clean, "impl "):
+				rest := strings.TrimSpace(strings.TrimPrefix(clean, "impl "))
+				if cut := strings.Index(rest, "{"); cut > 0 {
+					rest = strings.TrimSpace(rest[:cut])
+				}
+				if rest != "" {
+					out = append(out, editorSymbol{kind: "C", name: "impl " + rest, line: lineNo})
+				}
+			}
+		case ".css", ".scss":
+			if strings.HasSuffix(line, "{") && !strings.HasPrefix(line, "/*") && !strings.HasPrefix(line, "//") {
+				name := strings.TrimSpace(strings.TrimSuffix(line, "{"))
+				if name != "" && len(name) <= 48 {
+					out = append(out, editorSymbol{kind: "H", name: name, line: lineNo})
+				}
+			}
+		case ".sh", ".zsh", ".bash":
+			if strings.HasPrefix(line, "function ") {
+				fields := strings.Fields(line)
+				if len(fields) >= 2 {
+					out = append(out, editorSymbol{kind: "fn", name: strings.TrimRight(fields[1], "(){"), line: lineNo})
+				}
+			} else if strings.Contains(line, "()") && strings.HasSuffix(line, "{") {
+				if cut := strings.Index(line, "()"); cut > 0 {
+					name := strings.TrimSpace(line[:cut])
+					if name != "" && !strings.ContainsAny(name, " \t") {
+						out = append(out, editorSymbol{kind: "fn", name: name, line: lineNo})
+					}
+				}
+			}
+		case ".md", ".mdx":
+			if strings.HasPrefix(line, "#") {
+				name := strings.TrimSpace(strings.TrimLeft(line, "#")) 
+				if name != "" {
+					out = append(out, editorSymbol{kind: "H", name: name, line: lineNo})
+				}
+			}
+		}
+		if len(out) >= 120 {
+			break
+		}
+	}
+	return out
+}
+
+// syncEditorMetrics 按需更新当前标签页的符号大纲、总行数与光标行列缓存，
+// 静止或滚动帧直接命中缓存，避免每帧全量扫描大文件。
+func syncEditorMetrics(s *editorTabState) {
+	if s == nil || s.buffer == nil {
+		return
+	}
+	text := s.buffer.String()
+	textChanged := !s.metricsReady || s.cachedText != text
+	if textChanged {
+		s.cachedText = text
+		if text == "" {
+			s.cachedLines = 1
+		} else {
+			s.cachedLines = strings.Count(text, "\n") + 1
+		}
+		s.cachedSyms = extractEditorSymbols(s.path, text)
+	}
+	var st, ed int
+	if s.code != nil {
+		sel := s.code.Selection()
+		st, ed = sel.Start(), sel.End()
+		if st > ed {
+			st, ed = ed, st
+		}
+	}
+	if textChanged || st != s.cachedSelStart || ed != s.cachedSelEnd {
+		s.cachedSelStart = st
+		s.cachedSelEnd = ed
+		s.cachedSelLen = ed - st
+		pos := ed
+		if pos < 0 {
+			pos = 0
+		}
+		if pos > len(text) {
+			pos = len(text)
+		}
+		prefix := text[:pos]
+		s.cachedCurLine = strings.Count(prefix, "\n") + 1
+		lastNL := strings.LastIndexByte(prefix, '\n')
+		s.cachedCurCol = len([]rune(prefix[lastNL+1:])) + 1
+	}
+	s.metricsReady = true
+}
+
+// editorOutlinePanel 画右侧 204px 可折叠符号大纲面板：支持光标联动高亮当前符号、轻量筛选与一键跳转。
+func (a *app) editorOutlinePanel(c *ui.Context, pal palette, s *editorTabState) {
+	syncEditorMetrics(s)
+	allSyms := s.cachedSyms
+	curLine := s.cachedCurLine
+	// 找出当前光标所在的最近一个符号（行号 <= curLine 的最后一个）
+	activeSymLine := -1
+	for _, sym := range allSyms {
+		if sym.line <= curLine {
+			activeSymLine = sym.line
+		}
+	}
+	q := strings.TrimSpace(a.editorOutlineFilter)
+	var syms []editorSymbol
+	if q == "" {
+		syms = allSyms
+	} else {
+		qLow := strings.ToLower(q)
+		for _, sym := range allSyms {
+			if strings.Contains(strings.ToLower(sym.name), qLow) {
+				syms = append(syms, sym)
+			}
+		}
+	}
+
+	ui.Column(c).Width(204).Shrink(0).FillHeight().
+		BorderWidth(0, 0, 0, 1).BorderColor(pal.hairline).Children(func() {
+		ui.Row(c).Height(28).Shrink(0).FillWidth().Padding(0, 10).Gap(6).AlignItems(ui.Center).
+			BorderWidth(0, 0, 1, 0).BorderColor(pal.hairline).Children(func() {
+			drawIcon(c, iconOutline, 11, pal.inkSubtle)
+			ui.Text(c, T("大纲", "Outline")).FontSize(uiFontSize(textCaption)).
+				FontWeight(weightSemibold).TextColor(pal.inkSubtle)
+			ui.Spacer(c)
+			ui.Textf(c, "%d", len(syms)).FontSize(10).FontFeatures("tnum").TextColor(pal.inkTertiary)
+		})
+		if len(allSyms) > 6 {
+			ui.Box(c).Shrink(0).Padding(6, 8, 2, 8).Children(func() {
+				searchField(c, pal, &a.editorOutlineFilter, T("筛选符号…", "Filter symbols…"))
+			})
+		}
+		if len(syms) == 0 {
+			ui.Box(c).Grow(1).Padding(12).Children(func() {
+				msg := T("当前文件无可索引符号", "No symbols indexed")
+				if q != "" {
+					msg = T("无匹配符号", "No matching symbols")
+				}
+				ui.Text(c, msg).FontSize(uiFontSize(textCaption)).TextColor(pal.inkTertiary)
+			})
 			return
 		}
-		// 换行开关常驻 tab 栏右端：它管的是当前这份代码怎么排，长行
-		// 用户随时要有处切。
-		if toolIconToggle(c, pal, T("自动换行", "Soft Wrap"),
-			T("长行折到下一行显示", "Wrap long lines at the view's width"),
-			a.wrapCode, drawWrapIcon) {
+		ui.Scroll(c).Grow(1).FillWidth().TrackScroll(&a.editorOutlineScroll).Padding(4, 6).Gap(1).Children(func() {
+			for _, sym := range syms {
+				isCur := sym.line == activeSymLine
+				row := ui.ButtonBase(c).Height(24).FillWidth().Radius(radiusXS).Padding(0, 6).Gap(6).
+					AlignItems(ui.Center).Cursor(ui.CursorPointer).Label(sym.name)
+				bg, fg := ui.Transparent, pal.inkMuted
+				if isCur {
+					bg, fg = pal.selection, pal.ink
+				} else if row.Hovered() {
+					bg = pal.rowHover
+				}
+				row.Background(bg)
+				fadeColors(row)
+				badgeColor := pal.accentBlue
+				switch sym.kind {
+				case "T", "C":
+					badgeColor = pal.accentAmber
+				case "H":
+					badgeColor = pal.accentTeal
+				}
+				row.Children(func() {
+					ui.Text(c, sym.kind).Font("monospace").FontSize(10).FontWeight(weightSemibold).
+						MinWidth(14).TextColor(badgeColor)
+					nTxt := ui.Text(c, sym.name).FontSize(uiFontSize(textCaption)).SingleLine().
+						Grow(1).MinWidth(0).TextColor(fg)
+					if isCur {
+						nTxt.FontWeight(weightMedium)
+					}
+					ui.Textf(c, "%d", sym.line).Font("monospace").FontSize(10).
+						FontFeatures("tnum").TextColor(pal.inkTertiary)
+				})
+				if row.Clicked() && s.code != nil {
+					s.code.GoTo(editor.Pos{Line: max(0, sym.line-1), Col: 0})
+				}
+			}
+		})
+	})
+}
+
+func editorLangLabel(path string) string {
+	switch strings.ToLower(filepath.Ext(path)) {
+	case ".go":
+		return "Go"
+	case ".ts":
+		return "TypeScript"
+	case ".tsx":
+		return "TSX"
+	case ".js":
+		return "JavaScript"
+	case ".jsx":
+		return "JSX"
+	case ".py":
+		return "Python"
+	case ".rs":
+		return "Rust"
+	case ".md", ".mdx":
+		return "Markdown"
+	case ".json":
+		return "JSON"
+	case ".yaml", ".yml":
+		return "YAML"
+	case ".html":
+		return "HTML"
+	case ".css":
+		return "CSS"
+	case ".sh", ".zsh":
+		return "Shell"
+	default:
+		return T("纯文本", "Plain Text")
+	}
+}
+
+// editorStatusBar 画编辑器底部 24px 交互式专业状态栏：分支、Git 基线、保存态、实时光标 Ln/Col（点击跳行）、总行数、语言、字号与自动换行开关。
+func (a *app) editorStatusBar(c *ui.Context, pal palette, s *editorTabState) {
+	syncEditorMetrics(s)
+	lines := s.cachedLines
+	ln, col, selLen := s.cachedCurLine, s.cachedCurCol, s.cachedSelLen
+	baseline := "HEAD"
+	if s.section == gitrepo.SectionUnstaged {
+		baseline = "Index"
+	}
+	dirty := s.buffer.Modified()
+
+	ui.Row(c).Height(24).Shrink(0).FillWidth().Padding(0, 12).Gap(10).AlignItems(ui.Center).
+		Background(pal.chip).BorderWidth(1, 0, 0, 0).BorderColor(pal.hairline).Children(func() {
+		if a.branch != "" {
+			ui.Row(c).Gap(4).AlignItems(ui.Center).Shrink(0).Children(func() {
+				drawIcon(c, iconGitBranch, 10, pal.inkSubtle)
+				ui.Text(c, a.branch).FontSize(uiFontSize(textCaption)).SingleLine().TextColor(pal.inkMuted)
+			})
+		}
+		ui.Textf(c, T("基线 %s", "Base %s"), baseline).FontSize(uiFontSize(textCaption)).TextColor(pal.inkSubtle)
+		if dirty {
+			ui.Row(c).Gap(4).AlignItems(ui.Center).Shrink(0).Children(func() {
+				ui.Box(c).Size(6, 6).Shrink(0).Radius(radiusPill).Background(pal.accentAmber)
+				ui.Text(c, T("未保存", "Unsaved")).FontSize(uiFontSize(textCaption)).FontWeight(weightMedium).TextColor(pal.accentAmber)
+			})
+		} else {
+			ui.Text(c, T("已保存", "Saved")).FontSize(uiFontSize(textCaption)).TextColor(pal.inkSubtle)
+		}
+
+		ui.Spacer(c)
+
+		// 实时光标位置（点击弹出跳行 :N）
+		posLabel := fmt.Sprintf("Ln %d, Col %d", ln, col)
+		if selLen > 0 {
+			posLabel = fmt.Sprintf("Ln %d, Col %d (%d 选中)", ln, col, selLen)
+		}
+		posBtn := ui.ButtonBase(c).Height(20).Radius(radiusXS).Padding(0, 6).Center().Shrink(0).
+			Cursor(ui.CursorPointer).Label(posLabel).
+			Tooltip(Tf("点击跳转到指定行号 %s", "Click to jump to line %s", K("⌃G")))
+		if posBtn.Hovered() {
+			posBtn.Background(pal.rowHover)
+		}
+		fadeColors(posBtn)
+		posBtn.Children(func() {
+			ui.Text(c, posLabel).Font("monospace").FontFeatures("tnum").FontSize(10.5).TextColor(pal.inkMuted)
+		})
+		if posBtn.Clicked() {
+			a.openQuickOpen(":")
+		}
+
+		ui.Textf(c, T("%d 行", "%d lines"), lines).FontSize(uiFontSize(textCaption)).
+			FontFeatures("tnum").TextColor(pal.inkSubtle)
+		ui.Text(c, editorLangLabel(s.path)).FontSize(uiFontSize(textCaption)).TextColor(pal.inkMuted)
+
+		// 可点击切换代码主题（Vitesse / GitHub / Tokyo Night / Catppuccin）
+		themeLabel := codeThemeLabel(a.codeTheme)
+		themeBtn := ui.ButtonBase(c).Height(20).Radius(radiusXS).Padding(0, 6).Center().Shrink(0).
+			Cursor(ui.CursorPointer).Label(themeLabel).
+			Tooltip(T("点击切换代码高亮主题（Vitesse / GitHub / Tokyo Night / Catppuccin）", "Click to cycle code theme"))
+		if themeBtn.Hovered() {
+			themeBtn.Background(pal.rowHover)
+		}
+		fadeColors(themeBtn)
+		themeBtn.Children(func() {
+			ui.Text(c, themeLabel).FontSize(uiFontSize(textCaption)).TextColor(pal.inkMuted)
+		})
+		if themeBtn.Clicked() {
+			a.cycleCodeTheme()
+		}
+
+		// 可点击切换保存时自动格式化（Fmt）
+		fmtLabel := T("格式化: 关", "Fmt: Off")
+		fmtCol := pal.inkSubtle
+		if a.formatOnSave {
+			fmtLabel = T("格式化: 开", "Fmt: On")
+			fmtCol = pal.accent
+		}
+		fmtBtn := ui.ButtonBase(c).Height(20).Radius(radiusXS).Padding(0, 6).Center().Shrink(0).
+			Cursor(ui.CursorPointer).Label(fmtLabel).
+			Tooltip(T("保存（⌘S）时自动格式化代码（Go / JSON / TS / JS / Python / Rust）", "Toggle Format on Save (⌘S)"))
+		if fmtBtn.Hovered() {
+			fmtBtn.Background(pal.rowHover)
+		}
+		fadeColors(fmtBtn)
+		fmtBtn.Children(func() {
+			ui.Text(c, fmtLabel).FontSize(uiFontSize(textCaption)).TextColor(fmtCol)
+		})
+		if fmtBtn.Clicked() {
+			a.setFormatOnSave(!a.formatOnSave)
+		}
+
+		ui.Textf(c, "%.0fpx", a.codeSizeValue()).Font("monospace").FontSize(10).TextColor(pal.inkTertiary)
+		ui.Text(c, "UTF-8 · LF").Font("monospace").FontSize(10).TextColor(pal.inkTertiary)
+
+		wrapLabel := T("不换行", "No Wrap")
+		if a.wrapCode {
+			wrapLabel = T("自动换行", "Wrap")
+		}
+		wrapBtn := ui.ButtonBase(c).Height(20).Radius(radiusXS).Padding(0, 6).Center().Shrink(0).
+			Cursor(ui.CursorPointer).Label(wrapLabel).Tooltip(T("点击切换自动换行", "Click to toggle Soft Wrap"))
+		if wrapBtn.Hovered() {
+			wrapBtn.Background(pal.rowHover)
+		}
+		fadeColors(wrapBtn)
+		wrapBtn.Children(func() {
+			ui.Text(c, wrapLabel).FontSize(uiFontSize(textCaption)).TextColor(pal.inkSubtle)
+		})
+		if wrapBtn.Clicked() {
 			a.setCodeWrap(!a.wrapCode)
 		}
 	})
 }
 
-// editorTabChip 画一枚文件 tab，返回元素和这一帧它的关闭 × 有没有被点中。
-// 关闭动作由调用方在这一圈 tab 都画完之后再做（与终端芯片同一理由：画到
-// 一半从切片里删一个，后面的 tab 会整体前移一格）。
+// editorTabChip 画一枚文件 tab（带语言色标圆点与完整右键菜单），返回元素和关闭 × 点击态。
 func (a *app) editorTabChip(c *ui.Context, pal palette, idx int, tab *editorTabState) (ui.Element, bool) {
 	t := c.Theme()
 	active := idx == a.editorPane.active
 	name := filepath.Base(tab.path)
+	dirty := tab.buffer != nil && tab.buffer.Modified()
 
-	chip := ui.ButtonBase(c).Height(28).Shrink(0).MinWidth(110).MaxWidth(220).
+	chip := ui.ButtonBase(c).Height(24).Shrink(0).MinWidth(104).MaxWidth(220).
 		Radius(radiusSM).Padding(0, 6).Gap(5).AlignItems(ui.Center).
 		Cursor(ui.CursorPointer).Label(name).Tooltip(tab.path)
 
@@ -504,14 +1041,58 @@ func (a *app) editorTabChip(c *ui.Context, pal palette, idx int, tab *editorTabS
 	chip.Background(bg).Border(1, bd)
 	fadeColors(chip)
 
+	// 完整专业右键菜单
+	chip.ContextMenu(func(m *ui.Menu) {
+		if m.Item(T("关闭", "Close")).Chosen() {
+			a.closeEditorTab(idx)
+		}
+		if m.Item(T("关闭其他标签页", "Close Others")).Disabled(len(a.editorPane.tabs) <= 1).Chosen() {
+			a.closeOtherEditorTabs(idx)
+		}
+		if m.Item(T("关闭右侧标签页", "Close to the Right")).Disabled(idx >= len(a.editorPane.tabs)-1).Chosen() {
+			a.closeEditorTabsToRight(idx)
+		}
+		if m.Item(T("全部关闭", "Close All")).Chosen() {
+			a.closeAllEditorTabs()
+		}
+		m.Separator()
+		if m.Item(T("在右侧分栏打开", "Open in Split Editor")).Disabled(len(a.editorPane.tabs) < 2).Chosen() {
+			a.openInEditorSplit(idx)
+		}
+		if dirty {
+			if m.Item(T("还原未保存的改动", "Revert Unsaved Changes")).Chosen() {
+				a.revertEditorTab(tab)
+			}
+		}
+		if m.Item(T("从磁盘重新加载", "Reload from Disk")).Chosen() {
+			a.reloadEditorTabFromDisk(tab)
+		}
+		m.Separator()
+		if m.Item(T("重命名…", "Rename…")).Chosen() {
+			a.openWsRenameDialog(tab.path)
+		}
+		if m.Item(T("删除文件…", "Delete File…")).Chosen() {
+			a.confirmDeleteWorkspaceFile(tab.path)
+		}
+		m.Separator()
+		if m.Item(T("复制相对路径", "Copy Relative Path")).Chosen() {
+			a.copyText = tab.path
+		}
+		if a.revealPath != nil && a.repoPath != "" {
+			if m.Item(T("在访达中显示", "Reveal in Finder")).Chosen() {
+				a.revealPath(filepath.Join(a.repoPath, filepath.FromSlash(tab.path)))
+			}
+		}
+	})
+
 	var closeClicked bool
 	chip.Children(func() {
-		if tab.buffer != nil && tab.buffer.Modified() {
-			// 未保存圆点在文件名前面、用强调蓝：它是「这个 tab 里还有东西
-			// 没落盘」，和状态色（警告/危险）不是一回事。带 Label 让读屏
-			// 和测试都知道它是什么。
+		if dirty {
 			ui.Box(c).Size(6, 6).Shrink(0).Radius(radiusPill).
 				Background(t.Accent).Label(T("未保存的改动", "Unsaved changes"))
+		} else {
+			ui.Box(c).Size(6, 6).Shrink(0).Radius(radiusPill).
+				Background(editorFileColor(tab.path, pal))
 		}
 		ui.Text(c, name).FontSize(uiFontSize(textCaption)).SingleLine().
 			Grow(1).MinWidth(0).TextColor(fg)

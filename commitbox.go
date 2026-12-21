@@ -94,6 +94,64 @@ func stageBox(c *ui.Context, pal palette, s stageState, lock bool) ui.Element {
 	return btn
 }
 
+// dirStageBox 是目录行（含根目录、子目录与分组行）上的三态暂存勾选框。
+//
+// 对齐 GitHub Desktop / JetBrains IDEA / Tower 的树形勾选交互：
+//   - 全未暂存：空框，点击一键暂存该目录底下全部未暂存文件；
+//   - 部分暂存：强调色实心框 + 横杠，点击补齐暂存剩余未暂存文件；
+//   - 全已暂存：强调色实心框 + 对勾，点击一键取消暂存该目录底下全部文件。
+func dirStageBox(c *ui.Context, pal palette, dirLabel string, staged, unstaged int, lock bool) ui.Element {
+	t := c.Theme()
+	btn := ui.ButtonBase(c).Size(stageBoxSize, stageBoxSize).Shrink(0).Radius(radiusXS).
+		Cursor(ui.CursorPointer).Disabled(lock)
+
+	allStaged := unstaged == 0 && staged > 0
+	partial := staged > 0 && unstaged > 0
+
+	switch {
+	case allStaged:
+		btn.Label(Tf("取消暂存目录 %s", "Unstage folder %s", dirLabel)).
+			Tooltip(Tf("取消暂存 %s 下的全部 %d 个文件", "Unstage all %d files in %s", staged, dirLabel))
+	case partial:
+		btn.Label(Tf("暂存目录 %s 剩余改动", "Stage remaining in %s", dirLabel)).
+			Tooltip(Tf("暂存 %s 下剩余 %d 个未暂存文件", "Stage remaining %d unstaged files in %s", unstaged, dirLabel))
+	default:
+		btn.Label(Tf("暂存目录 %s", "Stage folder %s", dirLabel)).
+			Tooltip(Tf("一键暂存 %s 下的全部 %d 个文件", "Stage all %d files in %s", unstaged, dirLabel))
+	}
+
+	hovered := btn.Hovered() && !lock
+	var border, fill ui.Color
+	switch {
+	case allStaged, partial:
+		fill, border = t.Accent, t.Accent
+		if hovered {
+			fill, border = t.AccentHover, t.AccentHover
+		}
+	default:
+		border = pal.hairlineStrong
+		if hovered {
+			border = pal.hairlineTertiary
+			fill = pal.rowHover
+		}
+	}
+	btn.Background(fill).Border(1, border)
+	fadeColors(btn)
+
+	if allStaged {
+		btn.Children(func() {
+			ui.Box(c).Size(stageBoxSize-6, stageBoxSize-6).Shrink(0).
+				Draw(func(p *ui.Painter, r ui.Rect) { drawCheckMark(p, r, t.AccentText) })
+		})
+	} else if partial {
+		btn.Children(func() {
+			ui.Box(c).Size(stageBoxSize-6, stageBoxSize-6).Shrink(0).
+				Draw(func(p *ui.Painter, r ui.Rect) { drawMinusMark(p, r, t.AccentText) })
+		})
+	}
+	return btn
+}
+
 // stageStateOf 说一个文件在该段落里勾选框该是什么样。
 func stageStateOf(f gitrepo.File) stageState {
 	switch {
@@ -616,8 +674,12 @@ func (a *app) riskScanButton(c *ui.Context, t *ui.Theme, pal palette) {
 	tip := T("扫描暂存区代码中的潜在漏洞与敏感凭据", "Audit staged changes for security vulnerabilities and leaks")
 	if a.riskScan.loading {
 		tip = T("正在进行代码安全审计… 点击取消", "Auditing changes for security risks… Click to cancel")
+	} else if a.stagedCount() == 0 {
+		tip = T("请先暂存至少一个文件后再进行变更预检", "Stage at least one file before auditing changes")
+	} else if !a.store.Provider().Ready() {
+		tip = T("尚未配置 AI 模型，点击前往设置", "AI model not configured — click to open Settings")
 	}
-	disabled := !a.riskScan.loading && (a.stagedCount() == 0 || !a.store.Provider().Ready())
+	disabled := !a.riskScan.loading && a.stagedCount() == 0
 	btn := ui.ButtonBase(c).Shrink(0).Height(26).Radius(radiusMD).
 		Padding(0, 9).Gap(5).AlignItems(ui.Center).
 		Cursor(ui.CursorPointer).Label(T("🛡️ 变更预检", "🛡️ Audit Changes")).Tooltip(tip).

@@ -1756,8 +1756,37 @@ func (a *app) terminalTabBar(c *ui.Context, pal palette, tab *repoTab) {
 		}
 		// 清屏 / 重启只作用于当前会话，所以跟着会话芯片带待在右端，而不是
 		// 顶部工具栏。没有会话时干脆不画：点不动的按钮只是占地方。
-		if a.activeSession() != nil {
+		if _, cur := a.activeTermChip(); cur != nil && a.activeSession() != nil {
 			ui.Spacer(c)
+			if toolIconButton(c, pal, T("向右分屏", "Split Right"),
+				Tf("向右分出一个终端窗格 %s", "Split terminal pane right %s", K("⌘D")),
+				false, false, func(p *ui.Painter, r ui.Rect, col ui.Color) { p.Icon(iconSplit, r, col) }) {
+				a.splitTerminal(paneRight)
+			}
+			if toolIconButton(c, pal, T("向下分屏", "Split Down"),
+				Tf("向下分出一个终端窗格 %s", "Split terminal pane down %s", K("⌘⇧D")),
+				false, false, func(p *ui.Painter, r ui.Rect, col ui.Color) { p.Icon(iconSplitHorizontal, r, col) }) {
+				a.splitTerminal(paneDown)
+			}
+			if len(paneLeaves(cur.root)) > 1 {
+				if toolIconButton(c, pal, T("均分窗格", "Equalize Panes"),
+					Tf("将所有分屏窗格恢复等宽/等高 %s", "Equalize all split panes %s", K("⌘⌃=")),
+					false, false, func(p *ui.Painter, r ui.Rect, col ui.Color) { p.Icon(iconEqualize, r, col) }) {
+					a.equalizeTerminal()
+				}
+				zoomIcon := iconMaximize
+				zoomLabel := T("放大当前窗格", "Zoom Active Pane")
+				if cur.zoom {
+					zoomIcon = iconRestore
+					zoomLabel = T("还原分屏布局", "Restore Split Layout")
+				}
+				if toolIconToggle(c, pal, zoomLabel,
+					Tf("最大化或还原当前终端窗格 %s", "Toggle maximize for active terminal pane %s", K("⌘⇧⏎")),
+					cur.zoom, func(p *ui.Painter, r ui.Rect, col ui.Color) { p.Icon(zoomIcon, r, col) }) {
+					a.toggleTerminalZoom()
+				}
+			}
+			toolbarDivider(c, pal)
 			if toolIconButton(c, pal, T("清屏", "Clear"), T("清空终端屏幕", "Clear Terminal Screen"), false, false, drawTrashIcon) {
 				a.clearCurrentTerminal()
 			}
@@ -1844,8 +1873,22 @@ func (a *app) renderTerminalChip(c *ui.Context, pal palette, tab *repoTab, idx i
 	// × 的点击只记下来、不在这里动手：调用方要等这一圈芯片都画完再关
 	// （理由见 terminalTabBar）。
 	chip.Children(func() {
+		dotColor := pal.inkTertiary
+		if s != nil && s.active != nil && s.active.pane != nil && s.active.pane.term != nil {
+			dotColor = pal.success
+		}
+		ui.Box(c).Size(6, 6).Shrink(0).Radius(radiusPill).Background(dotColor)
 		drawIcon(c, iconTerminal, 11, fg)
 		ui.Text(c, title).FontSize(uiFontSize(textCaption)).SingleLine().MaxWidth(140).TextColor(fg)
+		if s != nil {
+			if nPanes := len(paneLeaves(s.root)); nPanes > 1 {
+				ui.Row(c).Height(15).Shrink(0).Padding(0, 4).Radius(radiusXS).AlignItems(ui.Center).
+					Background(pal.chip).Border(1, pal.hairline).Children(func() {
+					ui.Textf(c, "%d", nPanes).FontSize(9.5).FontWeight(weightMedium).
+						FontFeatures("tnum").TextColor(pal.inkMuted)
+				})
+			}
+		}
 
 		// 关闭 ×。一直挂在芯片上、不跟着悬停出现：一颗只在悬停时才长出来的
 		// ×，会让芯片宽度在指针扫过时变来变去，下一枚芯片跟着挪 —— 那正是
@@ -1904,7 +1947,9 @@ func (a *app) terminalArea(c *ui.Context, pal palette) {
 	}
 
 	ui.Column(c).Fill().AlignItems(ui.Stretch).Children(func() {
-		a.terminalTabBar(c, pal, tab)
+		if !a.sidebarOn {
+			a.terminalTabBar(c, pal, tab)
+		}
 
 		if len(tab.terms) == 0 {
 			a.terminalEmptyState(c, pal, tab)
@@ -1931,9 +1976,10 @@ func (a *app) terminalArea(c *ui.Context, pal palette) {
 		dark := a.isDark(c)
 		if cur.zoom && cur.active != nil {
 			a.terminalPaneTree(c, pal, tab, cur, cur.active, 1, dark)
-			return
+		} else {
+			a.terminalPaneTree(c, pal, tab, cur, cur.root, 1, dark)
 		}
-		a.terminalPaneTree(c, pal, tab, cur, cur.root, 1, dark)
+		a.terminalStatusBar(c, pal, tab, cur)
 	})
 }
 
@@ -1963,44 +2009,174 @@ func (a *app) terminalPaneTree(c *ui.Context, pal palette, tab *repoTab, s *term
 }
 
 // terminalPane 画一格终端：起 shell、画内容、接住焦点。
+// 分屏（多于一格）时带 24px 窗格微栏、聚焦边框与非活跃降暗，让多窗格主次分明。
 func (a *app) terminalPane(c *ui.Context, pal palette, tab *repoTab, s *termSession, n *paneNode, grow float32, dark bool) {
 	p := n.pane
 	if p == nil {
 		return
 	}
-	box := ui.Box(c).Grow(grow).MinWidth(0).MinHeight(0).Padding(4, 6)
-	if p.err != "" {
-		box.AlignItems(ui.Center).Justify(ui.Center).Children(func() {
-			ui.Column(c).Gap(12).AlignItems(ui.Center).Children(func() {
-				ui.Text(c, T("终端启动失败", "Failed to start terminal")).FontWeight(weightSemibold).TextColor(pal.ink)
-				ui.Text(c, p.err).FontSize(uiFontSize(textCaption)).TextColor(pal.inkSubtle)
-				if secondaryAction(c, pal, T("重试", "Retry"), "", false).Clicked() {
-					p.err = ""
-					p.started = false
-					a.focusActiveTerminal()
-				}
+	split := len(paneLeaves(s.root)) > 1
+	active := s.active == n
+
+	renderBody := func(body ui.Element) {
+		if p.err != "" {
+			body.AlignItems(ui.Center).Justify(ui.Center).Children(func() {
+				ui.Column(c).Gap(12).AlignItems(ui.Center).Children(func() {
+					ui.Text(c, T("终端启动失败", "Failed to start terminal")).FontWeight(weightSemibold).TextColor(pal.ink)
+					ui.Text(c, p.err).FontSize(uiFontSize(textCaption)).TextColor(pal.inkSubtle)
+					if secondaryAction(c, pal, T("重试", "Retry"), "", false).Clicked() {
+						p.err = ""
+						p.started = false
+						a.focusActiveTerminal()
+					}
+				})
 			})
+			return
+		}
+		if !p.started {
+			a.startTerminal(tab, p, dark, pal)
+		}
+		if p.term == nil {
+			return
+		}
+		// 不铺底：卡片的亚克力透明度就是终端画布的底色（见 startTerminal
+		// 的 Transparent）。
+		body.Children(func() {
+			v := terminal.View(c, p.term).Fill()
+			// 鼠标点到哪一格，焦点就跟到哪一格；键盘之后再从这一格出发。
+			if v.Focused() {
+				s.active = n
+			}
+			if s.focusPending && s.active == n {
+				v.Focus()
+				s.focusPending = false
+			}
 		})
+	}
+
+	if !split {
+		box := ui.Box(c).Grow(grow).MinWidth(0).MinHeight(0).Padding(4, 6)
+		renderBody(box)
 		return
 	}
-	if !p.started {
-		a.startTerminal(tab, p, dark, pal)
+
+	wrap := ui.Column(c).Grow(grow).MinWidth(0).MinHeight(0).AlignItems(ui.Stretch)
+	if active {
+		wrap.Border(1, pal.accent.Alpha(0.55))
+	} else {
+		wrap.Border(1, pal.hairline).Opacity(0.82)
 	}
-	if p.term == nil {
-		return
+	wrap.Children(func() {
+		// 24px 窗格微栏：聚焦状态点 + 标题/目录 + 放大/关闭。
+		label := T("终端", "Shell")
+		if p.term != nil {
+			if t := strings.TrimSpace(p.term.Title()); t != "" {
+				label = t
+			} else if dir := p.term.Dir(); dir != "" {
+				label = filepath.Base(dir)
+			}
+		}
+		headerBg := ui.Transparent
+		dotColor := pal.inkTertiary
+		textColor := pal.inkSubtle
+		if active {
+			headerBg = pal.selection
+			dotColor = pal.accent
+			textColor = pal.ink
+		}
+		ui.Row(c).Height(24).Shrink(0).FillWidth().Padding(0, 8).Gap(6).AlignItems(ui.Center).
+			Background(headerBg).BorderWidth(0, 0, 1, 0).BorderColor(pal.hairline).Children(func() {
+			ui.Box(c).Size(6, 6).Shrink(0).Radius(radiusPill).Background(dotColor)
+			ui.Text(c, label).FontSize(uiFontSize(textCaption)).FontWeight(weightMedium).
+				SingleLine().Grow(1).MinWidth(0).TextColor(textColor)
+
+			zoomIcon := iconMaximize
+			zoomTip := T("放大此窗格", "Zoom this pane")
+			if s.zoom && active {
+				zoomIcon = iconRestore
+				zoomTip = T("还原分屏", "Restore split")
+			}
+			zoomBtn := ui.ButtonBase(c).Size(18, 18).Shrink(0).Radius(radiusXS).Center().
+				Cursor(ui.CursorPointer).Label(zoomTip).Tooltip(zoomTip)
+			if zoomBtn.Hovered() {
+				zoomBtn.Background(pal.rowHover)
+			}
+			fadeColors(zoomBtn)
+			zoomBtn.Children(func() {
+				drawIcon(c, zoomIcon, 10, pal.inkSubtle)
+			})
+			if zoomBtn.Clicked() {
+				s.active = n
+				s.zoom = !s.zoom
+				s.focusPending = true
+				a.requestRedraw()
+			}
+
+			closeBtn := ui.ButtonBase(c).Size(18, 18).Shrink(0).Radius(radiusXS).Center().
+				Cursor(ui.CursorPointer).Label(T("关闭此窗格", "Close this pane")).
+				Tooltip(T("关闭此终端窗格", "Close this terminal pane"))
+			if closeBtn.Hovered() {
+				closeBtn.Background(pal.rowHover)
+			}
+			fadeColors(closeBtn)
+			closeBtn.Children(func() {
+				drawIcon(c, iconX, 10, pal.inkSubtle)
+			})
+			if closeBtn.Clicked() {
+				if p.term != nil {
+					_ = p.term.Close()
+					p.term = nil
+				}
+				s.root, s.active = closePaneAt(s.root, n)
+				s.zoom = false
+				s.focusPending = true
+				a.requestRedraw()
+			}
+		})
+		body := ui.Box(c).Grow(1).MinWidth(0).MinHeight(0).Padding(4, 6)
+		renderBody(body)
+	})
+}
+
+// terminalStatusBar 画终端底部的 24px 专业状态栏：PTY 引擎、当前目录、分支、分屏计数与快捷键提示。
+func (a *app) terminalStatusBar(c *ui.Context, pal palette, tab *repoTab, cur *termSession) {
+	dir := tab.path
+	if cur != nil && cur.active != nil && cur.active.pane != nil && cur.active.pane.term != nil {
+		if d := strings.TrimSpace(cur.active.pane.term.Dir()); d != "" {
+			dir = d
+		}
 	}
-	// 不铺底：卡片的亚克力透明度就是终端画布的底色（见 startTerminal
-	// 的 Transparent）。
-	box.Children(func() {
-		v := terminal.View(c, p.term).Fill()
-		// 鼠标点到哪一格，焦点就跟到哪一格；键盘之后再从这一格出发。
-		if v.Focused() {
-			s.active = n
+	if home, err := os.UserHomeDir(); err == nil && home != "" && strings.HasPrefix(dir, home) {
+		dir = "~" + strings.TrimPrefix(dir, home)
+	}
+	nPanes := 1
+	if cur != nil {
+		nPanes = max(1, len(paneLeaves(cur.root)))
+	}
+
+	ui.Row(c).Height(24).Shrink(0).FillWidth().Padding(0, 12).Gap(10).AlignItems(ui.Center).
+		Background(pal.chip).BorderWidth(1, 0, 0, 0).BorderColor(pal.hairline).Children(func() {
+		ui.Row(c).Gap(5).AlignItems(ui.Center).Shrink(0).Children(func() {
+			ui.Box(c).Size(6, 6).Shrink(0).Radius(radiusPill).Background(pal.success)
+			ui.Text(c, "Ghostty PTY").FontSize(uiFontSize(textCaption)).FontWeight(weightMedium).TextColor(pal.inkMuted)
+		})
+		if dir != "" {
+			ui.Text(c, dir).Font("monospace").FontSize(uiFontSize(textCaption)).
+				SingleLine().MaxWidth(280).TextColor(pal.inkSubtle)
 		}
-		if s.focusPending && s.active == n {
-			v.Focus()
-			s.focusPending = false
+		if a.branch != "" {
+			ui.Row(c).Gap(4).AlignItems(ui.Center).Shrink(0).Children(func() {
+				drawIcon(c, iconGitBranch, 10, pal.inkSubtle)
+				ui.Text(c, a.branch).FontSize(uiFontSize(textCaption)).SingleLine().TextColor(pal.inkSubtle)
+			})
 		}
+		ui.Spacer(c)
+		if cur != nil && cur.zoom {
+			specChip(c, pal, T("已放大", "Zoomed"), pal.accent, 16, 10)
+		}
+		ui.Textf(c, T("%d 窗格", "%d panes"), nPanes).FontSize(uiFontSize(textCaption)).
+			FontFeatures("tnum").TextColor(pal.inkSubtle)
+		ui.Text(c, K("⌘D · ⌘⇧D · ⌘⇧⏎")).Font("monospace").FontSize(10).TextColor(pal.inkTertiary)
 	})
 }
 
