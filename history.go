@@ -218,7 +218,11 @@ func (a *app) applyCommitFilter() {
 		a.commits = kept
 	}
 	a.commitFilterBuilt = a.commitFilter
-	a.graph, a.maxLanes = buildGraph(a.commits)
+	if q == "" {
+		a.graph, a.maxLanes = buildGraph(a.commits)
+	} else {
+		a.graph, a.maxLanes = buildGraphFiltered(a.commits)
+	}
 	// 选中可能已经被筛掉了：下标越界时清掉，别让下半区显示别处的 diff
 	// （和 selectRef 清 commitSel 是同一个道理）。
 	if a.commitSel >= len(a.commits) {

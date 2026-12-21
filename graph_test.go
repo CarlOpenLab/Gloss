@@ -161,15 +161,37 @@ func TestGraphOctopus(t *testing.T) {
 	})
 }
 
-// 日志被截断：最后一条的父提交根本没读进来。不能给它开泳道 —— 否则会画一条
-// 通到底部、尽头什么都没有的线。
-func TestGraphTruncatedLogHasNoDanglingLane(t *testing.T) {
-	// 合并提交的第二个父不在列表里，最尾部那条的父也不在
-	checkGraph(t, graphCommits("M:A,X", "A:B", "B:Z"), 1, []rowWant{
-		{lane: 0, in: nil, out: []int{0}, through: nil},
-		{lane: 0, in: []int{0}, out: []int{0}, through: nil},
-		{lane: 0, in: []int{0}, out: nil, through: nil},
+// 分页日志被截断：父提交在当前页之外（不是根提交）时仍延续向下连线，
+// 避免从较早主干切出的特性分支在顶部变成没有下连线的「悬空孤点」。
+func TestGraphTruncatedLogKeepsOffPageParents(t *testing.T) {
+	checkGraph(t, graphCommits("M:A,X", "A:B", "B:Z"), 2, []rowWant{
+		{lane: 0, in: nil, out: []int{0, 1}, through: nil},
+		{lane: 0, in: []int{0}, out: []int{0}, through: []int{1}},
+		{lane: 0, in: []int{0}, out: []int{0}, through: []int{1}},
 	})
+}
+
+// 两个特性分支都从当前页之外的同一个旧主干提交 X 切出时，第二条分支会自然汇入
+// 第一条分支正在等待 X 的泳道，不会多开无意义的平行线。
+func TestGraphOffPageSharedParentConverges(t *testing.T) {
+	checkGraph(t, graphCommits("M1:M2,F1", "F1:X", "M2:B,F2", "F2:X", "B:Y"), 3, []rowWant{
+		{lane: 0, in: nil, out: []int{0, 1}, through: nil},
+		{lane: 1, in: []int{1}, out: []int{1}, through: []int{0}},
+		{lane: 0, in: []int{0}, out: []int{0, 2}, through: []int{1}},
+		{lane: 2, in: []int{2}, out: []int{1}, through: []int{0, 1}},
+		{lane: 0, in: []int{0}, out: []int{0}, through: []int{1}},
+	})
+}
+
+// 筛选态下大量中间提交被隐藏，此时应丢弃不可见父提交，避免每条命中记录拉出悬空死线。
+func TestGraphFilteredDropsUnseenParents(t *testing.T) {
+	rows, maxLanes := buildGraphFiltered(graphCommits("M:A,X", "A:B", "B:Z"))
+	if maxLanes != 1 {
+		t.Fatalf("筛选态泳道数 = %d, want 1", maxLanes)
+	}
+	if len(rows) != 3 || len(rows[0].Out) != 1 || len(rows[2].Out) != 0 {
+		t.Fatalf("筛选态拓扑图未按预期丢弃不可见父提交: %+v", rows)
+	}
 }
 
 // 泳道数超过调色板也要能算出来 —— 图形栏靠它定宽，超出的部分挤在右边缘。

@@ -36,17 +36,31 @@ type graphRow struct {
 // 一次自上而下遍历（子在前、父在后，--topo-order 保证）。泳道里记的是「这条
 // 线在等哪个提交」，于是「一个提交的哈希出现在几条泳道里」就等于「有几条线在
 // 这里汇合」—— 合并提交不用单独判断，它是这个规则的副产品。
+//
+// 未筛选的分页日志中，父提交不在当前已加载页内只是因为还没翻到那一页（不是根提交），
+// 保留它的泳道让分支线自然延续到底部（与 Git Graph / Fork 一致），避免刚从较早主干
+// 切出的分支变成没有下连线的「虚空悬空点」。
 func buildGraph(commits []gitrepo.Commit) (rows []graphRow, maxLanes int) {
+	return buildGraphOpts(commits, false)
+}
+
+// buildGraphFiltered 用于筛选态的提交列表：筛选会藏掉大量中间提交，此时丢弃不可见
+// 的父提交泳道，避免每条命中记录都额外拉出一条贯穿到底的悬空线。
+func buildGraphFiltered(commits []gitrepo.Commit) (rows []graphRow, maxLanes int) {
+	return buildGraphOpts(commits, true)
+}
+
+func buildGraphOpts(commits []gitrepo.Commit, dropUnseen bool) (rows []graphRow, maxLanes int) {
 	if len(commits) == 0 {
 		return nil, 0
 	}
 
-	// 只有这一页里读得到的父提交才配泳道。日志是截断的（logLimit），尾部
-	// 那几条的父往往没读进来 —— 给它们占了泳道，就会画出一条通到底部、
-	// 尽头什么都没有的死线，还平白把图形栏撑宽。
-	visible := make(map[string]bool, len(commits))
-	for _, c := range commits {
-		visible[c.Hash] = true
+	var visible map[string]bool
+	if dropUnseen {
+		visible = make(map[string]bool, len(commits))
+		for _, c := range commits {
+			visible[c.Hash] = true
+		}
 	}
 
 	var lanes []string // 泳道 → 正在等它的提交哈希，"" 表示空着
@@ -87,7 +101,7 @@ func buildGraph(commits []gitrepo.Commit) (rows []graphRow, maxLanes int) {
 
 		var out []graphSeg
 		for k, p := range cm.Parents {
-			if !visible[p] {
+			if dropUnseen && !visible[p] {
 				continue
 			}
 			// 已经有泳道在等这个父提交就直接连过去。这一步对第一个父
