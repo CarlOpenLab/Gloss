@@ -76,8 +76,14 @@ func TestSelectRefLeavesAllBranches(t *testing.T) {
 //
 // 那是一件得处理的事 —— 推上去会新建一条远程分支，而不是更新原来那条。
 // 压暗成和其它计数一样，等于让人看一眼就过去。
+//
+// 不并行且切到英文（"upstream gone"）：无头 Linux CI 没有装中文字体，
+// 中文文案在 DejaVu Sans Mono 下会渲染成空白缺字导致扫不到任何红笔画。
 func TestGoneUpstreamIsRed(t *testing.T) {
-	t.Parallel()
+	prev := CurrentLocale()
+	SetLocale("en")
+	defer SetLocale(string(prev))
+
 	a, _ := remoteApp(t)
 	dir := a.repoPath
 	runGit(t, dir, "checkout", "-q", "-b", "topic")
