@@ -11,8 +11,8 @@ import (
 )
 
 // Fork / Tower 原生统一架构尺寸常量：
-// - 顶部唯一原生工具栏：44px（红绿灯居中、左侧同步组、居中项目/分支胶囊、右侧上下文动作 + ⌘K + 设置）
-// - 常驻多项目全宽标签条：30px（单项目同样展示但不可关闭，右侧常驻 [+] 新增项目）
+// - 顶部唯一原生工具栏：44px（红绿灯居中、左侧同步组、居中项目/分支胶囊 + 单项目时的 [+] 按钮、右侧上下文动作 + ⌘K + 设置）
+// - 条件多项目全宽标签条：30px（2 个及以上项目时展开，关闭按钮贴齐右侧，右端常驻 [+] 新增项目）
 // - 左侧统一原生侧栏：232px（可 ⌘⇧B 收起；上方 4 模块入口 + 下方上下文树）
 const (
 	nativeToolbarH   = float32(44)
@@ -64,8 +64,11 @@ func (a *app) nativeToolbar(c *ui.Context, pal palette) {
 
 		ui.Spacer(c)
 
-		// 居中：Fork / Tower 标志性「项目 / 分支」状态胶囊
+		// 居中：Fork / Tower 标志性「项目 / 分支」状态胶囊（单项目时旁附轻量 [+] 图标入口）
 		a.centerRepoBranchPill(c, pal)
+		if len(a.tabs) <= 1 {
+			a.toolbarAddProjectButton(c, pal)
+		}
 		a.abnormalStateChip(c, t, pal)
 		if a.toolbarOpVisible() {
 			opChip := ui.Box(c).Radius(radiusPill).Padding(3, 10)
@@ -165,19 +168,22 @@ func (a *app) nativeToolbar(c *ui.Context, pal palette) {
 					}
 					dirty := cur.buffer.Modified()
 					saveDisabled := !dirty || a.op != gitrepo.OpNone
-					saveBtn := ui.ButtonBase(c).Height(26).Shrink(0).Radius(radiusSM).
-						Padding(0, 8).Gap(5).AlignItems(ui.Center).
+					saveBtn := ui.ButtonBase(c).Height(28).Shrink(0).Radius(radiusPill).
+						Padding(0, 11).Gap(5).AlignItems(ui.Center).
 						Cursor(ui.CursorPointer).Disabled(saveDisabled).
 						Label(T("保存", "Save")).
 						Tooltip(Tf("保存当前文件 %s", "Save current file %s", K("⌘S")))
-					bg, fg, bd := ui.Transparent, pal.inkTertiary, pal.hairline
+					fg := pal.inkTertiary
 					if dirty && !saveDisabled {
-						bg, fg, bd = pal.selection, pal.accent, pal.accent.Alpha(0.45)
+						bg, bd := pal.selection, pal.accent.Alpha(0.45)
+						fg = pal.accent
 						if saveBtn.Hovered() {
 							bg = pal.accent.Alpha(0.22)
 						}
+						saveBtn.Background(bg).Border(1, bd)
+					} else {
+						glassPillSurface(saveBtn, pal, false)
 					}
-					saveBtn.Background(bg).Border(1, bd)
 					fadeColors(saveBtn)
 					saveBtn.Children(func() {
 						drawIcon(c, iconSave, 12, fg)
@@ -188,14 +194,11 @@ func (a *app) nativeToolbar(c *ui.Context, pal palette) {
 					}
 					if dirtyAll := a.dirtyEditorTabsCount(); dirtyAll >= 2 {
 						allDisabled := a.op != gitrepo.OpNone
-						allBtn := ui.ButtonBase(c).Height(26).Shrink(0).Radius(radiusSM).
-							Padding(0, 7).Center().Cursor(ui.CursorPointer).Disabled(allDisabled).
-							Background(pal.chip).Border(1, pal.hairline).
+						allBtn := ui.ButtonBase(c).Height(28).Shrink(0).Radius(radiusPill).
+							Padding(0, 10).Center().Cursor(ui.CursorPointer).Disabled(allDisabled).
 							Label(T("全部保存", "Save All")).
 							Tooltip(Tf("保存所有 %d 个未保存文件 %s", "Save all %d dirty files %s", dirtyAll, K("⌘⌥S")))
-						if allBtn.Hovered() && !allDisabled {
-							allBtn.Background(pal.rowHover)
-						}
+						glassPillSurface(allBtn, pal, allBtn.Hovered() && !allDisabled)
 						fadeColors(allBtn)
 						allBtn.Children(func() {
 							ui.Textf(c, T("全存(%d)", "All(%d)"), dirtyAll).FontSize(10.5).FontWeight(weightMedium).TextColor(pal.accent)
@@ -230,11 +233,16 @@ func (a *app) nativeToolbar(c *ui.Context, pal palette) {
 			Shrink(0).AlignItems(ui.Center).Cursor(ui.CursorPointer).
 			Label(T("命令面板", "Command Palette")).
 			Tooltip(Tf("快速搜索命令、文件或切换项目 %s", "Quickly search commands, files, or switch projects %s", K("⌘K")))
-		glassPillSurface(cmdBtn, pal, cmdBtn.Hovered())
+		cmdActive := cmdBtn.Hovered() || cmdBtn.Pressed()
+		glassPillSurface(cmdBtn, pal, cmdActive)
 		fadeColors(cmdBtn)
+		cmdFg := pal.inkMuted
+		if cmdActive {
+			cmdFg = pal.ink
+		}
 		cmdBtn.Children(func() {
-			drawIcon(c, iconSearch, 12, pal.inkSubtle)
-			ui.Text(c, K("⌘K")).Font("monospace").FontSize(10.5).TextColor(pal.inkSubtle)
+			drawIcon(c, iconSearch, 12, cmdFg)
+			ui.Text(c, K("⌘K")).Font("monospace").FontSize(10.5).TextColor(cmdFg)
 		})
 		if cmdBtn.Clicked() {
 			a.openPalette()
@@ -319,9 +327,34 @@ func (a *app) centerRepoBranchPill(c *ui.Context, pal palette) {
 	}
 }
 
-// repoTabStrip 是 Safari / Fork 风格的常驻全宽项目标签条。
-// 单项目时静默无边框（双击可唤出打开/切换项目菜单），右侧展示轻量「+ 打开项目」入口；
-// 多项目时激活项呈现玻璃胶囊、关闭按钮贴齐右侧，右端收拢为紧凑 [+] 按钮。
+// toolbarAddProjectButton 是单项目模式下紧贴居中胶囊右侧的圆形 [+] 玻璃按钮，
+// 无需额外占一整行标签栏即可随时新增或切换项目。
+func (a *app) toolbarAddProjectButton(c *ui.Context, pal palette) {
+	plus := ui.ButtonBase(c).Size(28, 28).Shrink(0).Radius(radiusPill).Center().
+		Cursor(ui.CursorPointer).Label(T("添加项目", "Add Project")).
+		Tooltip(Tf("打开最近项目或本地仓库 %s / %s", "Open recent project or local repository %s / %s", K("⌘T"), K("⌘O")))
+	active := plus.Hovered() || plus.Pressed() || a.newTabMenuOpen
+	glassPillSurface(plus, pal, active)
+	fadeColors(plus)
+	fg := pal.inkMuted
+	if active {
+		fg = pal.ink
+	}
+	plus.Children(func() { drawIcon(c, iconPlus, 12, fg) })
+	if plus.Clicked() {
+		a.branchDropdownOpen = false
+		a.repoDropdownOpen = false
+		a.newTabMenuOpen = !a.newTabMenuOpen
+	}
+	if a.newTabMenuOpen {
+		ui.PopoverBase(c, plus, &a.newTabMenuOpen, func(panel ui.Element) {
+			a.newProjectMenuPanel(c, panel, pal)
+		})
+	}
+}
+
+// repoTabStrip 是 Safari / Fork 风格的条件全宽项目标签条（2 个及以上项目时显示）。
+// 激活项呈现玻璃胶囊、关闭按钮始终贴齐标签右侧，右端固定紧凑 [+] 新增项目按钮。
 func (a *app) repoTabStrip(c *ui.Context, pal palette) {
 	ui.Row(c).Key("repo-tab-strip").Height(repoTabStripH).FillWidth().Shrink(0).
 		Padding(2, 6).Gap(4).AlignItems(ui.Stretch).
@@ -329,14 +362,6 @@ func (a *app) repoTabStrip(c *ui.Context, pal palette) {
 		closeIdx := -1
 		switchIdx := -1
 		dropFrom, dropTo := -1, -1
-		multiTab := len(a.tabs) > 1
-		canClose := multiTab
-
-		if len(a.tabs) == 0 {
-			ui.Row(c).Grow(1).MinWidth(0).FillHeight().Padding(0, 10).AlignItems(ui.Center).Children(func() {
-				ui.Text(c, T("未打开项目", "No Open Project")).FontSize(uiFontSize(textCaption)).TextColor(pal.inkSubtle)
-			})
-		}
 
 		for i, tab := range a.tabs {
 			active := i == a.activeTab
@@ -353,26 +378,15 @@ func (a *app) repoTabStrip(c *ui.Context, pal palette) {
 				name = "Gloss"
 			}
 
-			tip := tab.path
-			if !multiTab {
-				tip = Tf("%s · 双击打开或切换项目", "%s · Double-click to open or switch project", tab.path)
-			}
-
 			el := ui.ButtonBase(c).Grow(1).MinWidth(0).FillHeight().Radius(radiusSM).
 				Padding(0, 6, 0, 8).Gap(4).AlignItems(ui.Center).
-				Cursor(ui.CursorPointer).Label(name).Tooltip(tip)
+				Cursor(ui.CursorPointer).Label(name).Tooltip(tab.path)
 
 			fg := pal.inkSubtle
 			switch {
-			case active && multiTab:
+			case active:
 				fg = pal.ink
 				glassPillSurface(el, pal, true)
-			case !multiTab:
-				fg = pal.inkMuted
-				if el.Hovered() {
-					fg = pal.ink
-					el.Background(pal.rowHover)
-				}
 			case el.Hovered():
 				fg = pal.ink
 				el.Background(pal.rowHover)
@@ -383,11 +397,9 @@ func (a *app) repoTabStrip(c *ui.Context, pal palette) {
 				if m.Item(T("打开项目…", "Open Project…")).Chosen() {
 					a.chooseFolder()
 				}
-				if canClose {
-					m.Separator()
-					if m.Item(T("关闭项目", "Close Project")).Chosen() {
-						a.closeTab(i)
-					}
+				m.Separator()
+				if m.Item(T("关闭项目", "Close Project")).Chosen() {
+					a.closeTab(i)
 				}
 			})
 
@@ -410,12 +422,10 @@ func (a *app) repoTabStrip(c *ui.Context, pal palette) {
 			var xClicked bool
 			el.Children(func() {
 				// 左侧对称占位：确保标题在 tab 内视觉居中，同时关闭按钮始终贴齐最右侧
-				if canClose {
-					ui.Box(c).Width(16).Shrink(0)
-				}
+				ui.Box(c).Width(16).Shrink(0)
 				ui.Row(c).Grow(1).MinWidth(0).Gap(6).AlignItems(ui.Center).Justify(ui.Center).Children(func() {
 					iconCol := pal.inkSubtle
-					if active && multiTab {
+					if active {
 						iconCol = pal.accent
 					}
 					drawIcon(c, iconFolder, 12, iconCol)
@@ -433,27 +443,21 @@ func (a *app) repoTabStrip(c *ui.Context, pal palette) {
 						})
 					}
 				})
-				if canClose {
-					closeBtn := ui.ButtonBase(c).Size(16, 16).Radius(radiusXS).Center().Shrink(0).
-						Cursor(ui.CursorPointer).
-						Label(Tf("关闭项目 %s", "Close project %s", name))
-					if closeBtn.Hovered() {
-						closeBtn.Background(pal.rowSelected)
-					}
-					fadeColors(closeBtn)
-					closeBtn.Children(func() { drawIcon(c, iconX, 10, pal.inkSubtle) })
-					if closeBtn.Clicked() {
-						xClicked = true
-						closeIdx = i
-					}
+				closeBtn := ui.ButtonBase(c).Size(16, 16).Radius(radiusXS).Center().Shrink(0).
+					Cursor(ui.CursorPointer).
+					Label(Tf("关闭项目 %s", "Close project %s", name))
+				if closeBtn.Hovered() {
+					closeBtn.Background(pal.rowSelected)
+				}
+				fadeColors(closeBtn)
+				closeBtn.Children(func() { drawIcon(c, iconX, 10, pal.inkSubtle) })
+				if closeBtn.Clicked() {
+					xClicked = true
+					closeIdx = i
 				}
 			})
 
-			if !multiTab && el.DoubleClicked() {
-				a.branchDropdownOpen = false
-				a.repoDropdownOpen = false
-				a.newTabMenuOpen = true
-			} else if el.Clicked() && !xClicked && !active {
+			if el.Clicked() && !xClicked && !active {
 				switchIdx = i
 			}
 		}
@@ -466,33 +470,15 @@ func (a *app) repoTabStrip(c *ui.Context, pal palette) {
 			a.moveTab(dropFrom, dropTo)
 		}
 
-		// 右端新增项目入口：单项目时显示带文案的轻量胶囊按钮，多项目时收拢为紧凑 [+] 图标
-		var plus ui.Element
-		plusTip := Tf("打开最近项目或本地仓库 %s / %s", "Open recent project or local repository %s / %s", K("⌘T"), K("⌘O"))
-		if !multiTab {
-			plus = ui.ButtonBase(c).FillHeight().Radius(radiusSM).Padding(0, 8).Gap(4).
-				AlignItems(ui.Center).Shrink(0).Cursor(ui.CursorPointer).
-				Label(T("添加项目", "Add Project")).Tooltip(plusTip)
-			bg, bd, fg := pal.chip, pal.hairline, pal.inkMuted
-			if plus.Hovered() || a.newTabMenuOpen {
-				bg, bd, fg = pal.rowHover, pal.hairlineStrong, pal.ink
-			}
-			plus.Background(bg).Border(1, bd)
-			fadeColors(plus)
-			plus.Children(func() {
-				drawIcon(c, iconPlus, 11, fg)
-				ui.Text(c, T("打开项目", "Open Project")).FontSize(uiFontSize(textCaption)).
-					FontWeight(weightMedium).SingleLine().TextColor(fg)
-			})
-		} else {
-			plus = ui.ButtonBase(c).Width(28).FillHeight().Radius(radiusSM).Center().Shrink(0).
-				Cursor(ui.CursorPointer).Label(T("添加项目", "Add Project")).Tooltip(plusTip)
-			if plus.Hovered() || a.newTabMenuOpen {
-				plus.Background(pal.rowHover)
-			}
-			fadeColors(plus)
-			plus.Children(func() { drawIcon(c, iconPlus, 12, pal.inkMuted) })
+		// 右端固定紧凑 [+] 图标按钮
+		plus := ui.ButtonBase(c).Width(28).FillHeight().Radius(radiusSM).Center().Shrink(0).
+			Cursor(ui.CursorPointer).Label(T("添加项目", "Add Project")).
+			Tooltip(Tf("打开最近项目或本地仓库 %s / %s", "Open recent project or local repository %s / %s", K("⌘T"), K("⌘O")))
+		if plus.Hovered() || a.newTabMenuOpen {
+			plus.Background(pal.rowHover)
 		}
+		fadeColors(plus)
+		plus.Children(func() { drawIcon(c, iconPlus, 12, pal.inkMuted) })
 		if plus.Clicked() {
 			a.branchDropdownOpen = false
 			a.repoDropdownOpen = false

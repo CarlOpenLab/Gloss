@@ -999,7 +999,9 @@ func (a *app) view(c *ui.Context) {
 	shellBackdrop(c, pal)
 	root.Children(func() {
 		a.nativeToolbar(c, pal)
-		a.repoTabStrip(c, pal)
+		if len(a.tabs) > 1 {
+			a.repoTabStrip(c, pal)
+		}
 		ui.Row(c).Key("shell-body").Grow(1).FillWidth().MinHeight(0).AlignItems(ui.Stretch).Children(func() {
 			a.unifiedSidebarShell(c, pal, progress)
 			ui.Column(c).Grow(1).MinWidth(0).MinHeight(0).
@@ -1105,7 +1107,11 @@ func (a *app) resetSidebarWidth() {
 // toolbarHeight 是工具栏那条带子的高度。nativeToolbar 与 repoTabStrip 用的是同一个公式 ——
 // 分成两处算的话，主区的高度就会和实际差几个像素，分隔条的夹逼跟着错。
 func (a *app) toolbarHeight(c *ui.Context) float32 {
-	return max(c.TitleBar().Height, nativeToolbarH) + repoTabStripH
+	h := max(c.TitleBar().Height, nativeToolbarH)
+	if len(a.tabs) > 1 {
+		h += repoTabStripH
+	}
+	return h
 }
 
 // repoHeader 是工具栏右端的仓库选择器：仓库名（带下拉箭头，点击展开最近
