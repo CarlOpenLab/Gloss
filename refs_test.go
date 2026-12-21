@@ -81,10 +81,10 @@ func TestSelectRefLeavesAllBranches(t *testing.T) {
 // 中文文案在 DejaVu Sans Mono 下会渲染成空白缺字导致扫不到任何红笔画。
 func TestGoneUpstreamIsRed(t *testing.T) {
 	prev := CurrentLocale()
-	SetLocale("en")
 	defer SetLocale(string(prev))
 
 	a, _ := remoteApp(t)
+	a.setLocale("en")
 	dir := a.repoPath
 	runGit(t, dir, "checkout", "-q", "-b", "topic")
 	commitIn(t, dir, "t.txt", "t\n", "topic commit")
@@ -103,10 +103,10 @@ func TestGoneUpstreamIsRed(t *testing.T) {
 	settle(t, a)
 	tt.Frame()
 
-	if !tt.HasText(T("上游已删除", "upstream gone")) {
-		t.Fatalf("侧栏没说上游已删除：%q", tt.Texts())
+	if !tt.HasText("upstream gone") {
+		t.Fatalf("侧栏没说 upstream gone：%q", tt.Texts())
 	}
-	box, ok := tt.Find(T("上游已删除", "upstream gone"))
+	box, ok := tt.Find("upstream gone")
 	if !ok {
 		t.Fatal("找不到那一行字")
 	}
