@@ -137,8 +137,11 @@ func (a *app) refRow(c *ui.Context, pal palette, r filetree.Row) {
 			if ref.UpstreamGone {
 				trackColor = pal.danger
 			}
-			ui.Text(c, track).FontSize(uiFontSize(rowChipText)).Font("monospace").FontFeatures("tnum").
+			trackTxt := ui.Text(c, track).FontSize(uiFontSize(rowChipText)).Font("monospace").FontFeatures("tnum").
 				Shrink(0).TextColor(trackColor)
+			if ref.UpstreamGone {
+				trackTxt.FontWeight(weightMedium)
+			}
 		}
 	})
 

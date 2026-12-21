@@ -237,7 +237,8 @@ func TestSettingsFooterFitsLargeText(t *testing.T) {
 	const note = "设置存储于本地配置文件，所有请求由本机直连服务端"
 
 	// 一档一档地看，大档是最紧的那一档。
-	old := setUIFontSizeStep(uiFontSizeMax)
+	old := uiFontGear
+	setUIFontSizeStep(uiFontSizeMax)
 	t.Cleanup(func() { setUIFontSizeStep(old) })
 
 	a := richApp(t)
@@ -265,7 +266,8 @@ func TestSettingsFooterFitsLargeText(t *testing.T) {
 //
 // 和上一条是同一边的事：那句话越长，两颗按钮被推得越靠右。
 func TestSettingsFooterButtonsStayInTheWindow(t *testing.T) {
-	old := setUIFontSizeStep(uiFontSizeMax)
+	old := uiFontGear
+	setUIFontSizeStep(uiFontSizeMax)
 	t.Cleanup(func() { setUIFontSizeStep(old) })
 
 	a := richApp(t)
