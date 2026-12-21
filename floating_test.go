@@ -25,6 +25,11 @@ func TestWindowButtonsSitAtTheTopRight(t *testing.T) {
 	still(tt)
 	tt.Frame()
 
+	settingsBox, ok := tt.Find(T("设置", "Settings"))
+	if !ok {
+		t.Fatalf("顶栏找不到设置按钮：%q", tt.Texts())
+	}
+	wantMid := nativeToolbarH / 2
 	for _, label := range []string{T("关闭窗口", "Close Window"), T("最小化窗口", "Minimize Window")} {
 		rect, ok := tt.Find(label)
 		if !ok {
@@ -33,8 +38,16 @@ func TestWindowButtonsSitAtTheTopRight(t *testing.T) {
 		if rect.X <= width/2 {
 			t.Errorf("%q 在 x=%v，没在窗口右上角", label, rect.X)
 		}
-		if center := rect.Y + rect.H/2; center < shellBarMid-2 || center > shellBarMid+2 {
-			t.Errorf("%q 的中线在 y=%v，不在顶栏的 %v 上", label, center, float32(shellBarMid))
+		if center := rect.Y + rect.H/2; center < wantMid-1 || center > wantMid+1 {
+			t.Errorf("%q 的中线在 y=%v，不在 44px 顶栏中线 %v 上", label, center, wantMid)
+		}
+		if diff := (rect.Y + rect.H/2) - (settingsBox.Y + settingsBox.H/2); diff < -1 || diff > 1 {
+			t.Errorf("%q 与设置按钮未垂直对齐：window=%.1f settings=%.1f",
+				label, rect.Y+rect.H/2, settingsBox.Y+settingsBox.H/2)
+		}
+		if rect.X < settingsBox.X+settingsBox.W+8 {
+			t.Errorf("%q（x=%.1f）与设置按钮（右沿 %.1f）间距过小",
+				label, rect.X, settingsBox.X+settingsBox.W)
 		}
 	}
 }

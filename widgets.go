@@ -288,12 +288,14 @@ type segmentedIconItem struct {
 func toolbarSegmentedIcons(c *ui.Context, pal palette, selected *int, off bool, items ...segmentedIconItem) ui.Element {
 	parts := ui.SegmentedBase(c, selected, len(items))
 	g := parts.Track
-	g.Height(28).AlignItems(ui.Center).Padding(2).Gap(2).Radius(radiusPill).Disabled(off)
+	// 外框 28px 高（1px 边框 + 1px 内距 → 内部净高 24px），与内段 26×24 严格
+	// 同心（外半径 14 − 2 = 内半径 12），避免 2px padding + 内边框把滑块压扁。
+	g.Height(28).AlignItems(ui.Center).Padding(1).Gap(2).Radius(radiusPill).Disabled(off)
 	glassPillSurface(g, pal, false)
 
 	g.Children(func() {
 		for i, it := range items {
-			s := parts.Segment(i).Size(30, 24).Radius(radiusPill).
+			s := parts.Segment(i).Size(26, 24).Radius(radiusPill).
 				Cursor(ui.CursorPointer).Label(it.label).Tooltip(it.tip)
 			if it.off {
 				s.Disabled(true)
@@ -305,9 +307,14 @@ func toolbarSegmentedIcons(c *ui.Context, pal palette, selected *int, off bool, 
 			case off || it.off:
 				fg = pal.inkTertiary
 			case sel:
-				bg = pal.rowSelected
 				fg = pal.ink
-				s.Border(1, pal.hairlineStrong)
+				if pal.dark {
+					bg = ui.RGBA(255, 255, 255, 0.18)
+					s.InsetShadow(0, 1, 0, 0, ui.RGBA(255, 255, 255, 0.24))
+				} else {
+					bg = ui.RGBA(255, 255, 255, 0.92)
+					s.Shadow(0, 1, 2, 0, ui.RGBA(0, 0, 0, 0.10))
+				}
 			case s.Hovered():
 				bg = pal.rowHover
 				fg = pal.ink

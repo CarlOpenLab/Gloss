@@ -83,20 +83,23 @@ const (
 	trafficLightY = 15
 )
 
-// 窗口右侧三颗按钮（Windows / Linux）：28x26、间隔 2，右沿 18px（卡片右边
-// 留白 8 + 内缩 10），和标题栏、侧栏共用同一条 30px 中线。
+// 窗口右侧三颗按钮（Windows / Linux）：30x28、间隔 2，右沿 10px，与 44px 统一
+// 顶栏里的所有 28px 胶囊按钮等高并严格对齐同一条垂直中线。
 const (
-	windowButtonW     = float32(28)
-	windowButtonH     = float32(26)
+	windowButtonW     = float32(30)
+	windowButtonH     = float32(28)
 	windowButtonGap   = float32(2)
-	windowButtonRight = shellCardGap + 10
+	windowButtonRight = float32(10)
+	windowButtonSepW  = float32(10) // 左侧 1px 分隔线 + 间距，把设置键与窗口按钮隔开
 )
 
 func windowButtonsWidth() float32 { return 3*windowButtonW + 2*windowButtonGap }
 
-// windowButtonsReserved 是卡片工具栏右端要让给窗口按钮的宽度（从卡片右沿
-// 算起）：按钮本身，加上与内容之间的 8px，再加上按钮离卡片边的 10px。
-func windowButtonsReserved() float32 { return windowButtonsWidth() + 18 }
+// windowButtonsReserved 是顶栏右端要让给自绘窗口按钮的宽度（从窗口右沿算起）：
+// 右边距 + 三颗按钮 + 左侧分隔线 + 与最右顶栏按钮之间的安全间距。
+func windowButtonsReserved() float32 {
+	return windowButtonRight + windowButtonsWidth() + windowButtonSepW + 8
+}
 
 // windowControlsAtRight 报告窗口按钮画在右上角（Windows / Linux）还是左上角
 // （macOS 的红绿灯）。做成变量是为了让测试能画另一边平台的样子。
@@ -136,10 +139,14 @@ func (a *app) windowButtons(c *ui.Context, pal palette) {
 	if a.win != nil && a.win.IsFullScreen() {
 		return
 	}
+	barH := max(c.TitleBar().Height, nativeToolbarH)
 	row := ui.Row(c.Key("window-controls")).Absolute().
-		Right(windowButtonRight).Top((shellTopBar - windowButtonH) / 2).
+		Right(windowButtonRight).Top((barH - windowButtonH) / 2).
 		Height(windowButtonH).Gap(windowButtonGap).AlignItems(ui.Center)
 	row.Children(func() {
+		// 左侧细分隔线：将应用工具栏（设置）与系统窗口控制按钮自然区分开。
+		ui.Box(c).Width(1).Height(14).Shrink(0).Margin(0, 6, 0, 0).Background(pal.hairline)
+
 		a.windowButton(c, pal, "window-minimize", iconMinimize,
 			T("最小化窗口", "Minimize Window"), false, func() {
 				if a.win != nil {
@@ -172,26 +179,27 @@ func (a *app) windowButtons(c *ui.Context, pal palette) {
 	})
 }
 
-// windowButton 是其中一颗：平时只是一枚安静的图标，悬停铺一层底色；关闭
+// windowButton 是其中一颗：平时只是一枚安静的图标，悬停铺一层洗色底；关闭
 // 那颗悬停变红底白字，和 Windows 11 一致。
 func (a *app) windowButton(c *ui.Context, pal palette, key string, svg *ui.SVG,
 	label string, dangerous bool, run func()) {
 	b := ui.ButtonBase(c.Key(key)).Size(windowButtonW, windowButtonH).Radius(radiusSM).
 		Center().Cursor(ui.CursorPointer).Label(label).Tooltip(label)
-	col := pal.textMuted
+	col := pal.inkMuted
 	switch {
 	case dangerous && (b.Hovered() || b.Pressed()):
 		b.Background(pal.danger)
 		col = ui.RGB(255, 255, 255)
 	case b.Pressed():
-		b.Background(pal.rowHover.Alpha(0.16))
-		col = pal.text
+		b.Background(pal.rowSelected)
+		col = pal.ink
 	case b.Hovered():
 		b.Background(pal.rowHover)
-		col = pal.text
+		col = pal.ink
 	}
+	fadeColors(b)
 	b.Children(func() {
-		drawIcon(c, svg, 14, col)
+		drawIcon(c, svg, 13, col)
 	})
 	if b.Clicked() {
 		run()

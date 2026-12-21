@@ -74,9 +74,9 @@ var (
 	iconPalette = sf(`<path d="M8 2a6 6 0 1 0 0 12 1.5 1.5 0 0 0 1.4-2.05.95.95 0 0 1 .9-1.28h1.2A2.5 2.5 0 0 0 14 8.17 6.17 6.17 0 0 0 8 2Z"/><circle cx="5.25" cy="7.5" r=".7" fill="currentColor"/><circle cx="7.25" cy="5.1" r=".7" fill="currentColor"/><circle cx="10.25" cy="5.6" r=".7" fill="currentColor"/>`)
 
 	// 视图分栏与编辑器工具
-	iconSplit           = sf(`<rect x="1.75" y="2.5" width="12.5" height="11" rx="2.5"/><path d="M8 2.5v11"/>`)
-	iconSplitHorizontal = sf(`<rect x="1.75" y="2.5" width="12.5" height="11" rx="2.5"/><path d="M1.75 8h12.5"/>`)
-	iconUnified         = sf(`<rect x="1.75" y="2.5" width="12.5" height="11" rx="2.5"/><path d="M4.75 6h6.5"/><path d="M4.75 8.5h6.5"/><path d="M4.75 11h4.25"/>`)
+	iconSplit           = sf(`<rect x="2" y="2" width="12" height="12" rx="2.5"/><path d="M8 2v12"/>`)
+	iconSplitHorizontal = sf(`<rect x="2" y="2" width="12" height="12" rx="2.5"/><path d="M2 8h12"/>`)
+	iconUnified         = sf(`<rect x="2" y="2" width="12" height="12" rx="2.5"/><path d="M5 5.5h6"/><path d="M5 8h6"/><path d="M5 10.5h4"/>`)
 	iconEqualize        = sf(`<rect x="2" y="2" width="5" height="5" rx="1.4"/><rect x="9" y="2" width="5" height="5" rx="1.4"/><rect x="9" y="9" width="5" height="5" rx="1.4"/><rect x="2" y="9" width="5" height="5" rx="1.4"/>`)
 	iconSave            = sf(`<path d="M3.25 2.25h7.2l2.3 2.3v9.2a1.25 1.25 0 0 1-1.25 1.25h-8.25a1.25 1.25 0 0 1-1.25-1.25v-10.25a1.25 1.25 0 0 1 1.25-1.25Z"/><path d="M5.25 2.25v3.25h5V2.25"/><path d="M5 10.75h6"/>`)
 	iconOutline         = sf(`<path d="M2.5 4h11"/><path d="M5.5 8h8"/><path d="M5.5 12h6"/><circle cx="3" cy="8" r=".75" fill="currentColor"/><circle cx="3" cy="12" r=".75" fill="currentColor"/>`)
