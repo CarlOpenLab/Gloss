@@ -200,26 +200,26 @@ func TestTerminalSessions(t *testing.T) {
 		t.Errorf("第二枚芯片该是「终端 2」，实际 %q", tt.Texts())
 	}
 
-	// 芯片带右边那枚 + 是同一个动作。
-	if err := tt.Click("新建终端标签页"); err != nil {
-		t.Fatalf("芯片带上找不到新建按钮：%v（%q）", err, tt.Texts())
+	// 侧栏终端会话标题右边的 + 是同一个动作。
+	if err := tt.Click("新建终端"); err != nil {
+		t.Fatalf("侧栏找不到新建终端按钮：%v（%q）", err, tt.Texts())
 	}
 	if len(tab.terms) != 3 || tab.termActive != 2 {
 		t.Fatalf("+ 该再开一个会话并切过去：%d 个，激活 %d", len(tab.terms), tab.termActive)
 	}
 
-	// 点第一枚芯片切回第一个会话。
+	// 点第一行切回第一个会话。
 	if err := tt.Click("终端 1"); err != nil {
-		t.Fatalf("找不到第一枚芯片：%v（%q）", err, tt.Texts())
+		t.Fatalf("找不到第一行会话：%v（%q）", err, tt.Texts())
 	}
 	if tab.termActive != 0 || a.activeSession() != tab.terms[0].active.pane {
-		t.Fatalf("点芯片该切过去：激活 %d", tab.termActive)
+		t.Fatalf("点会话该切过去：激活 %d", tab.termActive)
 	}
 
-	// × 关掉第一枚：剩下的两枚各自留在原地，激活的跟到原来的第二个上。
+	// × 关掉第一个会话：剩下的两个各自留在原地，激活的跟到原来的第二个上。
 	before := *spawns
-	if err := tt.Click("关闭终端标签页"); err != nil {
-		t.Fatalf("芯片上找不到关闭按钮：%v（%q）", err, tt.Texts())
+	if err := tt.Click("关闭终端"); err != nil {
+		t.Fatalf("会话行上找不到关闭按钮：%v（%q）", err, tt.Texts())
 	}
 	if len(tab.terms) != 2 {
 		t.Fatalf("关掉一个后该剩两个会话，实际 %d", len(tab.terms))
@@ -232,7 +232,7 @@ func TestTerminalSessions(t *testing.T) {
 	}
 
 	// 再关一下：剩最后一个，不补。
-	if err := tt.Click("关闭终端标签页"); err != nil {
+	if err := tt.Click("关闭终端"); err != nil {
 		t.Fatalf("找不到关闭按钮：%v（%q）", err, tt.Texts())
 	}
 	if len(tab.terms) != 1 || tab.terms[0].ord != 3 {
@@ -243,7 +243,7 @@ func TestTerminalSessions(t *testing.T) {
 	}
 
 	// 关掉最后一个：落空状态页，不补新的 shell。
-	if err := tt.Click("关闭终端标签页"); err != nil {
+	if err := tt.Click("关闭终端"); err != nil {
 		t.Fatalf("找不到关闭按钮：%v（%q）", err, tt.Texts())
 	}
 	if len(tab.terms) != 0 {
@@ -778,16 +778,16 @@ func TestProjectRowsDragToReorder(t *testing.T) {
 	still(tt)
 	tt.Frame()
 
-	first, ok := tt.Find("repo1")
+	first, ok := findBelowToolbar(tt, "repo1")
 	if !ok {
-		t.Fatalf("顶栏上找不到 repo1 那一页：%q", tt.Texts())
+		t.Fatalf("项目标签条上找不到 repo1 那一页：%q", tt.Texts())
 	}
-	last, ok := tt.Find("repo3")
+	last, ok := findBelowToolbar(tt, "repo3")
 	if !ok {
-		t.Fatalf("顶栏上找不到 repo3 那一页：%q", tt.Texts())
+		t.Fatalf("项目标签条上找不到 repo3 那一页：%q", tt.Texts())
 	}
-	// 落到最后一行的下半段 = 插到它后面。
-	dragBetween(tt, first.X+first.W/2, first.Y+first.H/2, last.X+last.W/2, last.Y+last.H-3)
+	// 横向拖到最后一个标签上 = 移到末尾。
+	dragBetween(tt, first.X+first.W/2, first.Y+first.H/2, last.X+last.W/2, last.Y+last.H/2)
 	tt.Frame()
 
 	got := []string{a.tabs[0].path, a.tabs[1].path, a.tabs[2].path}
@@ -826,13 +826,13 @@ func TestTerminalChipsDragToReorder(t *testing.T) {
 
 	first, ok := tt.Find("终端 1")
 	if !ok {
-		t.Fatalf("芯片带上找不到「终端 1」：%q", tt.Texts())
+		t.Fatalf("侧栏找不到「终端 1」：%q", tt.Texts())
 	}
 	last, ok := tt.Find("终端 3")
 	if !ok {
-		t.Fatalf("芯片带上找不到「终端 3」：%q", tt.Texts())
+		t.Fatalf("侧栏找不到「终端 3」：%q", tt.Texts())
 	}
-	dragBetween(tt, first.X+first.W/2, first.Y+first.H/2, last.X+last.W-3, last.Y+last.H/2)
+	dragBetween(tt, first.X+first.W/2, first.Y+first.H/2, last.X+last.W/2, last.Y+last.H/2)
 	tt.Frame()
 
 	if len(tab.terms) != 3 {
@@ -939,20 +939,16 @@ func TestProjectRowsDropAtGapAndEnd(t *testing.T) {
 	still(tt)
 	tt.Frame()
 
-	// 1) 把第一页拖到最后一页下面：落在行外的空白里也算「最末」。
-	first, ok := tt.Find("repo1")
+	// 1) 把第一页拖到最后一页上：移到最末。
+	first, ok := findBelowToolbar(tt, "repo1")
 	if !ok {
 		t.Fatalf("找不到 repo1 那一页：%q", tt.Texts())
 	}
-	last, ok := tt.Find("repo3")
+	last, ok := findBelowToolbar(tt, "repo3")
 	if !ok {
 		t.Fatalf("找不到 repo3 那一页：%q", tt.Texts())
 	}
-	tt.Press(first.X+first.W/2, first.Y+first.H/2)
-	tt.Frame()
-	tt.Move(last.X+last.W/2, last.Y+last.H-4)
-	tt.Frame()
-	tt.Release(last.X+last.W/2, last.Y+last.H-4)
+	dragBetween(tt, first.X+first.W/2, first.Y+first.H/2, last.X+last.W/2, last.Y+last.H/2)
 	tt.Frame()
 	tt.Frame()
 
@@ -963,25 +959,21 @@ func TestProjectRowsDropAtGapAndEnd(t *testing.T) {
 		t.Errorf("拖完活动页是 %s，想要 repo1 —— 拖动不该改选择", a.currentTab().path)
 	}
 
-	// 2) 再把它拖到第二、三行之间的缝里：插到第三行前面。
-	// 先重新量一遍行，顺序已经变了。
-	first, _ = tt.Find("repo2")
-	moved, ok := tt.Find("repo1")
+	// 2) 再把它从末尾拖到第二位（repo3）上：插到 repo3 前面。
+	target, ok := findBelowToolbar(tt, "repo3")
+	if !ok {
+		t.Fatalf("找不到 repo3 那一页：%q", tt.Texts())
+	}
+	moved, ok := findBelowToolbar(tt, "repo1")
 	if !ok {
 		t.Fatalf("找不到 repo1 那一页：%q", tt.Texts())
 	}
-	// repo2 下沿与 repo3 上沿之间那 2px 的缝。
-	gapY := first.Y + first.H + 1
-	tt.Press(moved.X+moved.W/2, moved.Y+moved.H/2)
-	tt.Frame()
-	tt.Move(moved.X+moved.W/2, gapY)
-	tt.Frame()
-	tt.Release(moved.X+moved.W/2, gapY)
+	dragBetween(tt, moved.X+moved.W/2, moved.Y+moved.H/2, target.X+target.W/2, target.Y+target.H/2)
 	tt.Frame()
 	tt.Frame()
 
 	if got := []string{a.tabs[0].path, a.tabs[1].path, a.tabs[2].path}; got[0] != repo2 || got[1] != repo1 || got[2] != repo3 {
-		t.Fatalf("落在两行之间的缝里顺序是 %q，想要 [%s %s %s]", got, repo2, repo1, repo3)
+		t.Fatalf("拖回第二位顺序是 %q，想要 [%s %s %s]", got, repo2, repo1, repo3)
 	}
 
 	// 松手才落盘：重开 store 看到的就是拖完的顺序。
@@ -1151,31 +1143,26 @@ func TestDraggingATerminalChipPreviewsItsPlace(t *testing.T) {
 
 	first, ok := tt.Find("终端 1")
 	if !ok {
-		t.Fatalf("找不到第一枚芯片：%q", tt.Texts())
+		t.Fatalf("找不到第一个终端会话：%q", tt.Texts())
 	}
 	last, ok := tt.Find("终端 3")
 	if !ok {
-		t.Fatalf("找不到第三枚芯片：%q", tt.Texts())
+		t.Fatalf("找不到第三个终端会话：%q", tt.Texts())
 	}
 	tt.Press(first.X+first.W/2, first.Y+first.H/2)
 	for k := 1; k <= 5; k++ {
 		f := float32(k) / 5
-		tt.Move(first.X+first.W/2+(last.X+last.W-first.X-first.W/2)*f, first.Y+first.H/2)
+		tt.Move(first.X+first.W/2, first.Y+first.H/2+(last.Y+last.H/2-first.Y-first.H/2)*f)
 		tt.Frame()
 	}
 
-	// 预览：芯片一已经画到最右，但会话列表还是原来的顺序。
-	moved, _ := tt.Find("终端 1")
-	third, _ := tt.Find("终端 3")
-	if moved.X < third.X {
-		t.Fatalf("拖动中芯片一在 x=%.1f，想要它已经到最右（芯片三在 %.1f）", moved.X, third.X)
-	}
+	// 拖动过程中会话列表还是原来的顺序，松手后才提交。
 	ords := []int{tab.terms[0].ord, tab.terms[1].ord, tab.terms[2].ord}
 	if ords[0] != 1 || ords[1] != 2 || ords[2] != 3 {
 		t.Fatalf("拖动还没松手，会话顺序已经变成 %v", ords)
 	}
 
-	tt.Release(last.X+last.W-4, last.Y+last.H/2)
+	tt.Release(last.X+last.W/2, last.Y+last.H/2)
 	tt.Frame()
 	if tab.terms[0].ord != 2 || tab.terms[1].ord != 3 || tab.terms[2].ord != 1 {
 		t.Fatalf("松手后的顺序是 %d,%d,%d，想要 2,3,1",
@@ -1461,8 +1448,7 @@ func TestTerminalDividerDragAndDoubleClick(t *testing.T) {
 	}
 }
 
-// 新建会话的 + 紧跟在最后一枚芯片右边：芯片少的时候，剩余空白归右侧的
-// 清屏/重启使用，不该把 + 推到带子中间。
+// 新建终端会话的 + 位于左侧栏「终端会话」标题右端，清屏按钮位于顶栏右侧。
 func TestTerminalNewTabButtonHugsLastChip(t *testing.T) {
 	stubTerminal(t)
 	a := newApp()
@@ -1478,22 +1464,26 @@ func TestTerminalNewTabButtonHugsLastChip(t *testing.T) {
 	a.newTerminalSession(tab)
 	tt.Frame()
 
+	hdr, okHdr := tt.Find("终端会话")
 	last, okLast := tt.Find("终端 3")
-	plus, okPlus := tt.Find("新建终端标签页")
-	if !okLast || !okPlus {
-		t.Fatalf("找不到最后一枚芯片或 +：%q", tt.Texts())
+	plus, okPlus := tt.Find("新建终端")
+	if !okHdr || !okLast || !okPlus {
+		t.Fatalf("找不到终端会话标题、会话项或 +：%q", tt.Texts())
 	}
-	if gap := plus.X - (last.X + last.W); gap > 30 {
-		t.Errorf("+ 该紧跟最后一枚芯片，实际隔了 %.0f", gap)
+	if plus.X <= hdr.X || plus.X+plus.W > a.sidebarWidth(nil) {
+		t.Errorf("+ 该位于侧栏「终端会话」标题右端：hdr.X=%.0f plus=%.0f..%.0f", hdr.X, plus.X, plus.X+plus.W)
+	}
+	if last.Y <= plus.Y {
+		t.Errorf("会话列表应在「终端会话」标题栏下方：+ y=%.0f 终端3 y=%.0f", plus.Y, last.Y)
 	}
 	clear, okClear := tt.Find("清屏")
 	if !okClear || clear.X <= plus.X {
-		t.Errorf("清屏该仍在 + 右边：+ x=%.0f 清屏 x=%.0f", plus.X, clear.X)
+		t.Errorf("清屏该在顶栏（+ 右边）：+ x=%.0f 清屏 x=%.0f", plus.X, clear.X)
 	}
 }
 
-// 清屏 / 重启从顶部工具栏搬到了会话芯片带的最右端：它们作用于当前会话，
-// 就该和会话芯片待在一起；没有会话时不占位置。
+// 终端模式下清屏 / 重启随上下文出现在统一顶栏，新建入口在侧栏「终端会话」标题栏；
+// 没有会话时清屏 / 重启自动隐藏。
 func TestTerminalActionsLiveInSessionTabBar(t *testing.T) {
 	stubTerminal(t)
 	a := newApp()
@@ -1508,17 +1498,15 @@ func TestTerminalActionsLiveInSessionTabBar(t *testing.T) {
 
 	clear, okClear := tt.Find("清屏")
 	restart, okRestart := tt.Find("重启")
-	plus, okPlus := tt.Find("新建终端标签页")
+	_, okPlus := tt.Find("新建终端")
 	if !okClear || !okRestart || !okPlus {
-		t.Fatalf("会话芯片带上该有清屏/重启/新建：%q", tt.Texts())
+		t.Fatalf("终端视图该有清屏/重启/新建终端：%q", tt.Texts())
 	}
-	if abs(float64(clear.Y-plus.Y)) > 4 || abs(float64(restart.Y-plus.Y)) > 4 {
-		t.Errorf("清屏/重启该和会话芯片同处一条带子：清屏 y=%.0f 重启 y=%.0f + y=%.0f",
-			clear.Y, restart.Y, plus.Y)
+	if abs(float64(clear.Y-restart.Y)) > 4 || clear.Y >= nativeToolbarH {
+		t.Errorf("清屏/重启该同处顶栏一行：清屏 y=%.0f 重启 y=%.0f", clear.Y, restart.Y)
 	}
-	if clear.X <= plus.X || restart.X <= clear.X {
-		t.Errorf("清屏/重启该在 + 右边、清屏在重启左边：+ x=%.0f 清屏 x=%.0f 重启 x=%.0f",
-			plus.X, clear.X, restart.X)
+	if restart.X <= clear.X {
+		t.Errorf("清屏该在重启左边：清屏 x=%.0f 重启 x=%.0f", clear.X, restart.X)
 	}
 
 	a.closeAllTerminals()

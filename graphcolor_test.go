@@ -90,7 +90,7 @@ func nodeDotAt(t *testing.T, tt *ui.Tester, a *app, name string) (int, int) {
 	}
 	// 行里的文字是垂直居中的，所以文字框中线就是节点中心那条水平线；
 	// 往上挪 1px，落在实心圆点里、又避开中心那条抗锯齿最重的位置。
-	x := int(a.sidebarWidth(nil)+shellCardGap) + int(laneX(a.graph[i].Lane, a.maxLanes))
+	x := int(a.sidebarWidth(nil)) + int(laneX(a.graph[i].Lane, a.maxLanes))
 	y := int(box.Y+box.H/2) - 1
 	return x, y
 }

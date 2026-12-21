@@ -35,8 +35,8 @@ func TestSidebarClearsTitleBar(t *testing.T) {
 	}
 }
 
-// 红绿灯浮在窗口左上角。侧栏开关（现在在工具栏左端，见 toolbar）要让开它们，
-// 项目行则从标题栏下沿开始，不能和窗口按钮抢同一块地方。
+// 红绿灯浮在窗口左上角。侧栏开关（在统一顶栏左端）要让开它们，
+// 侧栏内容从顶栏下沿开始，不能和窗口按钮抢同一块地方。
 func TestSidebarChromeClearsTrafficLights(t *testing.T) {
 	t.Parallel()
 	a := richApp(t)
@@ -45,43 +45,42 @@ func TestSidebarChromeClearsTrafficLights(t *testing.T) {
 	tt.Frame()
 	tt.Frame()
 
-	hide, ok := tt.Find("隐藏侧栏")
+	hide, ok := tt.Find(T("侧栏", "Sidebar"))
 	if !ok {
-		t.Fatalf("工具栏上找不到隐藏侧栏按钮：%q", tt.Texts())
+		t.Fatalf("工具栏上找不到侧栏开关按钮：%q", tt.Texts())
 	}
 	if minX := realTitleBar.Left + 8; hide.X < minX {
 		t.Errorf("侧栏开关左边 x=%.0f，离窗口按钮（右沿 x=%.0f）太近了，至少该到 %.0f",
 			hide.X, realTitleBar.Left, minX)
 	}
 
-	tab, ok := tt.Find(a.repoName)
+	ws, ok := tt.Find(T("工作区", "WORKSPACE"))
 	if !ok {
-		t.Fatalf("侧栏里找不到项目行：%q", tt.Texts())
+		t.Fatalf("侧栏里找不到工作区分组标题：%q", tt.Texts())
 	}
-	if tab.Y < realTitleBar.Height {
-		t.Errorf("项目行顶边 y=%.0f 压在标题栏里（高 %.0f）", tab.Y, realTitleBar.Height)
+	if ws.Y < realTitleBar.Height {
+		t.Errorf("侧栏工作区顶边 y=%.0f 压在标题栏里（高 %.0f）", ws.Y, realTitleBar.Height)
 	}
 }
 
-// 项目路径不占侧栏的常驻位置。
-//
-// 常驻显示完整路径会让侧栏项目行变得很长，也会把项目名挤到看不清。现在
-// 路径只在项目行的悬停提示里：不占地方，想看时悬停就有。
+// 项目路径不占多项目标签条的常驻位置，只在悬停提示里显示完整路径。
 func TestProjectPathOnlyOnRowTooltip(t *testing.T) {
 	t.Parallel()
 	a := richApp(t)
+	a.openInNewTab(a.repoPath)
+	dir2 := newRepoDir(t)
+	a.openInNewTab(dir2)
+	a.switchTab(0)
+	settle(t, a)
 
 	tt := ui.NewTester(a.view, 1280, 860)
 	tt.SetTitleBar(realTitleBar)
 	tt.Frame()
 	tt.Frame()
 
-	tab, ok := tt.Find(a.repoName)
+	tab, ok := findBelowToolbar(tt, a.repoName)
 	if !ok {
-		t.Fatalf("侧栏里找不到项目行：%q", tt.Texts())
-	}
-	if tab.X >= a.sidebarWidth(nil) {
-		t.Fatalf("找到的 %q 不在项目侧栏里（x=%.0f）：%q", a.repoName, tab.X, tt.Texts())
+		t.Fatalf("项目标签条里找不到 %q：%q", a.repoName, tt.Texts())
 	}
 	// 完整路径不该常驻；只有悬停提示才该给出它。
 	if tt.HasText(a.repoPath) {
@@ -89,11 +88,6 @@ func TestProjectPathOnlyOnRowTooltip(t *testing.T) {
 	}
 
 	tt.Move(tab.X+tab.W/2, tab.Y+tab.H/2)
-	// 框架的 tooltip 要悬停满 600ms 才画（ui/tooltip.go 的 tooltipDelay）。
-	//
-	// 等它靠 Advance 而不是 time.Sleep：Tester 的时钟是冻住的（v0.9.0 起
-	// rt.clock 指向 Tester.Now，只有 Advance 推得动它），睡再久钟面也不走，
-	// 悬停时长永远是 0。
 	tt.Advance(700 * time.Millisecond)
 	if !tt.HasText(a.repoPath) {
 		t.Errorf("悬停在项目标签上该给出完整路径 %q：%q", a.repoPath, tt.Texts())
@@ -175,63 +169,49 @@ func TestProjectSwitchKeepsRowWidthStill(t *testing.T) {
 	}
 }
 
-// 工具栏在主工作卡片里：侧栏收起时要给红绿灯留出位置，侧栏开着时则贴着
-// 侧栏右边缘，不再额外缩进。
+// 统一顶栏贯穿窗口顶部：无论侧栏收起还是展开，左侧按钮始终给系统红绿灯
+// 让出位置；主区内容在侧栏收起时贴左沿，展开时紧贴侧栏右边缘。
 func TestToolbarHugsSidebarEdge(t *testing.T) {
 	t.Parallel()
 	a := richApp(t)
 	a.sidebarOn = false
 
 	tt := ui.NewTester(a.view, 1280, 860)
-	// 侧栏宽度是一条 260ms 的动画：这里量的是「摆定之后」的位置，不是
-	// 动画的半途。无头渲染每帧的耗时随内容变，靠「画两帧」等它落定不成立，
-	// 直接关掉动效。
 	tt.SetPreferences(ui.Preferences{ReduceMotion: true})
 	tt.SetTitleBar(realTitleBar)
 	tt.Frame()
 	tt.Frame()
 
-	// 侧栏收起时工具栏左端是 [命令面板][设置][显示侧栏] 三颗，第一颗因此
-	// 是命令面板。
-	first, ok := tt.Find(T("命令面板", "Command Palette"))
+	toggle, ok := tt.Find(T("侧栏", "Sidebar"))
 	if !ok {
-		t.Fatalf("侧栏收起时找不到命令面板：%q", tt.Texts())
+		t.Fatalf("侧栏收起时找不到侧栏开关按钮：%q", tt.Texts())
 	}
-	if minX := realTitleBar.Left + shellCardGap; first.X < minX {
-		t.Errorf("侧栏收起时第一个工具栏控件左边 x=%.0f，该给系统红绿灯留到 %.0f", first.X, minX)
+	if minX := realTitleBar.Left + 8; toggle.X < minX {
+		t.Errorf("侧栏收起时侧栏开关左边 x=%.0f，该给系统红绿灯留到 %.0f", toggle.X, minX)
+	}
+	fileFilterFolded, ok := tt.Find("筛选文件")
+	if !ok {
+		t.Fatalf("侧栏收起时找不到主区文件筛选框：%q", tt.Texts())
+	}
+	if fileFilterFolded.X > 32 {
+		t.Errorf("侧栏收起时主区该贴窗口左沿，实际筛选框 x=%.0f", fileFilterFolded.X)
 	}
 
-	show, ok := tt.Find(T("显示侧栏", "Show Sidebar"))
-	if !ok {
-		t.Fatalf("侧栏收起时找不到显示按钮：%q", tt.Texts())
-	}
-	seg, ok := tt.Find("改动")
-	if !ok {
-		t.Fatalf("找不到工具栏的视图切换：%q", tt.Texts())
-	}
-	if seg.X <= show.X {
-		t.Errorf("视图切换 x=%.0f 没有排在显示侧栏按钮 x=%.0f 右边", seg.X, show.X)
-	}
-
-	// 侧栏开着的时候，那三颗回到侧栏顶栏，工具栏左端直接是视图切换 ——
-	// 它该贴着侧栏右边缘起排，不再额外缩进。
 	a.sidebarOn = true
 	tt.Frame()
 	tt.Frame()
-	seg2, ok := tt.Find("改动")
+	fileFilterOpen, ok := tt.Find("筛选文件")
 	if !ok {
-		t.Fatalf("侧栏开着时找不到工具栏的视图切换：%q", tt.Texts())
+		t.Fatalf("侧栏开着时找不到主区文件筛选框：%q", tt.Texts())
 	}
-	if want := float32(sidebarWidth) + shellCardGap + 12; seg2.X < want || seg2.X > want+8 {
-		t.Errorf("侧栏开着时工具栏第一个控件左边 x=%.0f，该贴着侧栏右边缘的 %.0f",
-			seg2.X, want)
+	if want := float32(sidebarWidth); fileFilterOpen.X < want || fileFilterOpen.X > want+20 {
+		t.Errorf("侧栏开着时主区文件筛选框左边 x=%.0f，该紧贴侧栏右边缘 %.0f",
+			fileFilterOpen.X, want)
 	}
 }
 
-// 命令面板、设置、侧栏开关三颗，顺序固定，两颗始终紧挨着开关。
-//
-// 展开时它们在侧栏顶栏（红绿灯右边）；侧栏一收起整块滑走，三颗一并搬到
-// 工具栏左端 —— 不放那儿就一个都点不到，也没有把侧栏放回来的入口了。
+// 统一顶栏里的侧栏开关、命令面板与设置三颗核心入口，在侧栏展开与收起两种
+// 状态下均保持同一水平线且均可点击操作。
 func TestUtilityClusterFollowsSidebar(t *testing.T) {
 	a := richApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
@@ -241,89 +221,59 @@ func TestUtilityClusterFollowsSidebar(t *testing.T) {
 	settle(t, a)
 	tt.Frame()
 
-	// 展开态：三颗在侧栏顶栏，顺序 [命令面板][设置][隐藏侧栏]，都在侧栏
-	// 那一栏里（x 不超过侧栏宽度），并给红绿灯让出位置。
+	toggle, ok := tt.Find(T("侧栏", "Sidebar"))
+	if !ok {
+		t.Fatalf("顶栏找不到侧栏开关：%q", tt.Texts())
+	}
 	search, ok := tt.Find(T("命令面板", "Command Palette"))
 	if !ok {
-		t.Fatalf("侧栏顶栏找不到命令面板：%q", tt.Texts())
+		t.Fatalf("顶栏找不到命令面板：%q", tt.Texts())
 	}
-	settings, ok := tt.Find(T("模型设置…", "Model Settings…"))
+	settings, ok := tt.Find(T("设置", "Settings"))
 	if !ok {
-		t.Fatalf("侧栏顶栏找不到模型设置：%q", tt.Texts())
+		t.Fatalf("顶栏找不到设置按钮：%q", tt.Texts())
 	}
-	hide, ok := tt.Find(T("隐藏侧栏", "Hide Sidebar"))
-	if !ok {
-		t.Fatalf("侧栏顶栏找不到侧栏开关：%q", tt.Texts())
+	if !(toggle.X < search.X && search.X < settings.X) {
+		t.Errorf("三颗应按 [侧栏] ... [命令面板][设置] 排，实际 x=%.0f / %.0f / %.0f",
+			toggle.X, search.X, settings.X)
 	}
-	if !(search.X < settings.X && settings.X < hide.X) {
-		t.Errorf("三颗该按 [命令面板][设置][开关] 排，实际 x=%.0f / %.0f / %.0f",
-			search.X, settings.X, hide.X)
-	}
-	if want := float32(sidebarWidth) - 3*(shellIconButtonW+shellIconButtonGap) + shellIconButtonGap - 9; search.X != want {
-		t.Errorf("展开态图标组左边 x=%.0f，该贴齐侧栏右侧并留 9px 内距（want %.0f）", search.X, want)
-	}
-	if wantY := (max(float32(shellTopBar), realTitleBar.Height) - shellIconButtonH) / 2; search.Y != wantY || settings.Y != wantY || hide.Y != wantY {
-		t.Errorf("展开态三颗图标应固定在标题栏垂直中线 y=%.0f，实际 %.0f / %.0f / %.0f",
-			wantY, search.Y, settings.Y, hide.Y)
-	}
-	if hide.X+hide.W > sidebarWidth {
-		t.Errorf("开关右边 x=%.0f 探出侧栏（宽 %d）了", hide.X+hide.W, sidebarWidth)
-	}
-	if minX := realTitleBar.Left + 8; search.X < minX {
-		t.Errorf("第一颗左边 x=%.0f，该给系统红绿灯留到 %.0f", search.X, minX)
-	}
-	// 第三颗（侧栏开关）和「项目」行那颗 + 对齐：下面那个 + 是这一栏右端
-	// 唯一的参照，开关挂在它正上方，两行右边才收在一处。
-	plus, ok := tt.Find(T("添加项目", "Add Project"))
-	if !ok {
-		t.Fatalf("项目行找不到 + 按钮：%q", tt.Texts())
-	}
-	if d := (hide.X + hide.W/2) - (plus.X + plus.W/2); d > 1 || d < -1 {
-		t.Errorf("侧栏开关中心 x=%.1f 和 + 中心 x=%.1f 没对齐（差 %.1f）",
-			hide.X+hide.W/2, plus.X+plus.W/2, d)
+	if minX := realTitleBar.Left + 8; toggle.X < minX {
+		t.Errorf("侧栏开关左边 x=%.0f，该给系统红绿灯留到 %.0f", toggle.X, minX)
 	}
 
-	// 收起态：三颗搬到工具栏左端，顺序不变。
+	// 收起侧栏：顶栏三颗位置保持稳定，侧栏工作区随之收起。
 	a.setSidebar(false)
 	tt.Frame()
 	tt.Frame()
-	if tt.HasText(T("隐藏侧栏", "Hide Sidebar")) {
-		t.Error("收起后侧栏顶栏该整块滑走")
+	if tt.HasText(T("工作区", "WORKSPACE")) {
+		t.Error("收起后侧栏内容该整块滑走")
+	}
+	toggle2, ok := tt.Find(T("侧栏", "Sidebar"))
+	if !ok {
+		t.Fatalf("收起后顶栏找不到侧栏开关：%q", tt.Texts())
 	}
 	search2, ok := tt.Find(T("命令面板", "Command Palette"))
 	if !ok {
-		t.Fatalf("收起后工具栏找不到命令面板：%q", tt.Texts())
+		t.Fatalf("收起后顶栏找不到命令面板：%q", tt.Texts())
 	}
-	settings2, ok := tt.Find(T("模型设置…", "Model Settings…"))
+	settings2, ok := tt.Find(T("设置", "Settings"))
 	if !ok {
-		t.Fatalf("收起后工具栏找不到模型设置：%q", tt.Texts())
+		t.Fatalf("收起后顶栏找不到设置：%q", tt.Texts())
 	}
-	show, ok := tt.Find(T("显示侧栏", "Show Sidebar"))
-	if !ok {
-		t.Fatalf("收起后工具栏找不到显示侧栏开关：%q", tt.Texts())
-	}
-	if !(search2.X < settings2.X && settings2.X < show.X) {
-		t.Errorf("收起后三颗该还是这个顺序，实际 x=%.0f / %.0f / %.0f",
-			search2.X, settings2.X, show.X)
-	}
-	if want := sidebarControlsLeft(realTitleBar); search2.X != want {
-		t.Errorf("收起态图标组左边 x=%.0f，该固定在标题栏位置 %.0f", search2.X, want)
-	}
-	if search2.Y != search.Y || settings2.Y != settings.Y || show.Y != hide.Y {
-		t.Errorf("收起侧栏时三颗图标的垂直位置不该跳：展开 %.0f / %.0f / %.0f，收起 %.0f / %.0f / %.0f",
-			search.Y, settings.Y, hide.Y, search2.Y, settings2.Y, show.Y)
+	if toggle2.Y != toggle.Y || search2.Y != search.Y || settings2.Y != settings.Y {
+		t.Errorf("收起侧栏时顶栏图标垂直位置不该跳：展开 %.0f/%.0f/%.0f，收起 %.0f/%.0f/%.0f",
+			toggle.Y, search.Y, settings.Y, toggle2.Y, search2.Y, settings2.Y)
 	}
 
-	// 收起态两颗都点得开，开关点得回来。
+	// 收起态三颗都点得开 / 切得回来。
 	installSettingsWindowStub(t)
-	if err := tt.Click(T("模型设置…", "Model Settings…")); err != nil {
+	if err := tt.Click(T("设置", "Settings")); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
 	if !a.settingsOn {
 		t.Error("收起态点设置该打开设置窗口")
 	}
-	// 设置在它自己的窗口里，Esc 也归那个窗口收（见 settings.go 的 settingsDialog）
 	a.closeSettings()
 	tt.Frame()
 	if err := tt.Click(T("命令面板", "Command Palette")); err != nil {
@@ -335,13 +285,13 @@ func TestUtilityClusterFollowsSidebar(t *testing.T) {
 	}
 	tt.Key(0, ui.KeyEscape)
 	tt.Frame()
-	if err := tt.Click(T("显示侧栏", "Show Sidebar")); err != nil {
+	if err := tt.Click(T("侧栏", "Sidebar")); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
 	tt.Frame()
 	if !a.sidebarOn {
-		t.Error("点显示侧栏该把侧栏放回来")
+		t.Error("点侧栏开关该把侧栏放回来")
 	}
 }
 
@@ -382,13 +332,13 @@ func TestForkLayoutPanesStack(t *testing.T) {
 		t.Errorf("文件列表探到提交列表左边去了（%.0f < %.0f）—— 那是左右分",
 			fileBox.X, cmBox.X)
 	}
-	if want := float32(sidebarWidth) + shellCardGap + 12; cmBox.X != want {
-		t.Errorf("主区左边缘 x=%.0f, want %.0f（侧栏 %d + 卡片间距 %d + 内边距 12）",
-			cmBox.X, want, sidebarWidth, shellCardGap)
+	if want := float32(sidebarWidth) + 12; cmBox.X != want {
+		t.Errorf("主区左边缘 x=%.0f, want %.0f（侧栏 %d + 内边距 12）",
+			cmBox.X, want, sidebarWidth)
 	}
 	// 文件列表右移的那一栏正是提交详情，中间隔着那条 1px 分隔条
-	if want := float32(sidebarWidth) + shellCardGap + 12 + detailPaneW + paneSplitterW; fileBox.X != want {
-		t.Errorf("文件列表左边缘 x=%.0f, want %.0f（侧栏 + 卡片间距 + 详情栏 %v + 分隔条 %v + 内边距 12）",
+	if want := float32(sidebarWidth) + 12 + detailPaneW + paneSplitterW; fileBox.X != want {
+		t.Errorf("文件列表左边缘 x=%.0f, want %.0f（侧栏 + 详情栏 %v + 分隔条 %v + 内边距 12）",
 			fileBox.X, want, detailPaneW, paneSplitterW)
 	}
 
@@ -546,10 +496,11 @@ func TestTreeSelectionIsPill(t *testing.T) {
 			mid, label.Y+label.H/2)
 	}
 
-	// 左右边界：两边都该收进来 treePadX，且左右对称
+	// 左右边界：避开侧栏最右侧的 1px 分隔边框，两侧留白对称
+	innerW := sidebarWidth - 1
 	y := (top + bot) / 2
 	left, right := -1, -1
-	for x := range sidebarWidth {
+	for x := range innerW {
 		if lum(x, y) > bandLum {
 			if left < 0 {
 				left = x
@@ -560,7 +511,7 @@ func TestTreeSelectionIsPill(t *testing.T) {
 	if left != treePadX {
 		t.Errorf("底色左边 x=%d，want %d", left, treePadX)
 	}
-	if want := sidebarWidth - treePadX - 1; right != want {
+	if want := innerW - treePadX - 1; right != want {
 		t.Errorf("底色右边 x=%d，want %d（两侧留白要对称）", right, want)
 	}
 }
@@ -676,9 +627,12 @@ func TestToolbarGroupsRepositoryActionsLeftOfSplitToggle(t *testing.T) {
 				order[i-1].name, order[i-1].x, order[i].name, order[i].x)
 		}
 	}
-	// 整组都在左半边：旧布局里刷新与远程组贴着窗口右沿。
-	if split.X > 760 {
-		t.Errorf("刷新/远程/对照三组该收到左侧，左右对照 x=%.0f", split.X)
+	// 刷新与远程同步组收在左侧，Unified/Split 对照组位于居中胶囊右侧。
+	if push.X > 640 {
+		t.Errorf("刷新/远程同步组该收在顶栏左半边，推送 x=%.0f", push.X)
+	}
+	if repo, ok := tt.Find(a.repoName); ok && split.X <= repo.X {
+		t.Errorf("左右对照（x=%.0f）该排在居中项目胶囊（x=%.0f）右侧", split.X, repo.X)
 	}
 }
 
@@ -691,7 +645,7 @@ func TestRefreshLoadingLayoutDoesNotShift(t *testing.T) {
 	tt.Frame()
 
 	refreshReady, ok1 := tt.Find("刷新")
-	settingsReady, ok2 := tt.Find("模型设置…")
+	settingsReady, ok2 := tt.Find("设置")
 	if !ok1 || !ok2 {
 		t.Fatalf("找不到工具栏按钮: %v %v", ok1, ok2)
 	}
@@ -701,7 +655,7 @@ func TestRefreshLoadingLayoutDoesNotShift(t *testing.T) {
 	tt.Frame()
 
 	refreshLoading, _ := tt.Find("刷新")
-	settingsLoading, _ := tt.Find("模型设置…")
+	settingsLoading, _ := tt.Find("设置")
 
 	if refreshLoading.X != refreshReady.X {
 		t.Errorf("刷新按钮 X 坐标偏移：ready=%.1f, loading=%.1f", refreshReady.X, refreshLoading.X)
@@ -878,7 +832,7 @@ func TestFileHeaderNoWrapWhenHalfStaged(t *testing.T) {
 	tt.SetTitleBar(realTitleBar)
 	tt.Frame()
 
-	box, ok := tt.Find(strconv.Itoa(len(a.files)) + " 个文件")
+	box, ok := tt.Find(Tf("已暂存 %d / %d", "%d / %d staged", a.stagedCount(), len(a.allFiles)))
 	if !ok {
 		t.Fatalf("找不到文件栏头：%q", tt.Texts())
 	}
@@ -991,11 +945,8 @@ func TestSettingsFitsWhenNarrow(t *testing.T) {
 	}
 }
 
-// 工作区导航（改动 / 历史 / 终端 / 编辑器）在工具栏那一段四选一。
-//
-// 侧栏现在只有项目与分支，不再摆改动 / 历史的入口；判据是这四格必须落在
-// 侧栏右边缘之后，排成一行，并从左到右依次排列。哪一格缩回侧栏或顺序变了
-// 都会失败。
+// 0.4.0 工作区导航（改动 / 历史 / 终端 / 编辑器）位于左侧统一原生侧栏上半区，
+// 从上到下依次排列。
 func TestWorkspaceNavLivesInToolbar(t *testing.T) {
 	t.Parallel()
 	a := richApp(t)
@@ -1011,28 +962,27 @@ func TestWorkspaceNavLivesInToolbar(t *testing.T) {
 	for _, label := range order {
 		r, ok := tt.Find(label)
 		if !ok {
-			t.Fatalf("工具栏上找不到「%s」这一格：%q", label, tt.Texts())
+			t.Fatalf("侧栏找不到「%s」这一项：%q", label, tt.Texts())
 		}
 		rects = append(rects, r)
-		if r.X < sw {
-			t.Errorf("「%s」的左沿 x=%.0f 落在侧栏里（侧栏宽 %.0f）—— 它该在工具栏上",
-				label, r.X, sw)
+		if r.X >= sw {
+			t.Errorf("「%s」的左沿 x=%.0f 跑出侧栏（侧栏宽 %.0f）", label, r.X, sw)
 		}
 	}
 	for i := 1; i < len(rects); i++ {
-		if rects[i].X <= rects[i-1].X {
-			t.Errorf("四格的顺序不对：%s 没排在 %s 右边（x=%.0f，前一格 x=%.0f）",
-				order[i], order[i-1], rects[i].X, rects[i-1].X)
+		if rects[i].Y <= rects[i-1].Y {
+			t.Errorf("四项顺序不对：%s 没排在 %s 下边（y=%.0f，前一项 y=%.0f）",
+				order[i], order[i-1], rects[i].Y, rects[i-1].Y)
 		}
-		if rects[i].Y != rects[i-1].Y {
-			t.Errorf("四格没排在一行：「%s」y=%.0f，「%s」y=%.0f",
-				order[i-1], rects[i-1].Y, order[i], rects[i].Y)
+		if rects[i].X != rects[i-1].X {
+			t.Errorf("四项左沿没对齐：「%s」x=%.0f，「%s」x=%.0f",
+				order[i-1], rects[i-1].X, order[i], rects[i].X)
 		}
 	}
 }
 
-// 顶栏删掉了分支 chip 和「打开仓库…」：现在「main」只在侧栏分支树里出现
-// 一次，打开仓库的入口只有侧栏项目标题的 +、菜单和命令面板。
+// 顶栏不再摆「打开仓库…」按钮；当前分支「main」出现两次：一次在顶栏居中
+// 「项目 / 分支」胶囊，一次在侧栏分支树里。
 func TestToolbarNoLongerShowsBranchChipOrOpenRepo(t *testing.T) {
 	t.Parallel()
 	a := richApp(t)
@@ -1044,8 +994,8 @@ func TestToolbarNoLongerShowsBranchChipOrOpenRepo(t *testing.T) {
 	if _, ok := tt.Find("打开仓库…"); ok {
 		t.Errorf("工具栏不该再有「打开仓库…」按钮：%q", tt.Texts())
 	}
-	if n := countText(tt.Texts(), "main"); n != 1 {
-		t.Errorf("「main」该只在侧栏出现一次，实际 %d 次：%q", n, tt.Texts())
+	if n := countText(tt.Texts(), "main"); n != 2 {
+		t.Errorf("「main」该在顶栏胶囊与侧栏各出现一次（共 2 次），实际 %d 次：%q", n, tt.Texts())
 	}
 }
 

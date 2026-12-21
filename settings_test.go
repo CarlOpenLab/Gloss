@@ -36,8 +36,8 @@ func TestSettingsModalInteractions(t *testing.T) {
 	// 建一个新的 Tester —— 用上一次的那个会去驱动一棵已经拆掉的树。
 	open := func() *ui.Tester {
 		t.Helper()
-		if err := tt.Click("模型设置…"); err != nil {
-			t.Fatalf("点模型设置: %v", err)
+		if err := tt.Click("设置"); err != nil {
+			t.Fatalf("点设置: %v", err)
 		}
 		tt.Frame()
 		if !a.settingsOn {
@@ -226,8 +226,8 @@ func TestPresetDeduplication(t *testing.T) {
 	installSettingsWindowStub(t)
 
 	// 打开模型设置
-	if err := tt.Click("模型设置…"); err != nil {
-		t.Fatalf("点模型设置: %v", err)
+	if err := tt.Click("设置"); err != nil {
+		t.Fatalf("点设置: %v", err)
 	}
 	tt.Frame()
 	st := settingsViewTester(t, a)
@@ -449,8 +449,8 @@ func TestThemeAndLocaleSettings(t *testing.T) {
 	}
 
 	// 3. 打开设置面板并切换到通用偏好选项卡
-	if err := tt.Click("模型设置…"); err != nil {
-		t.Fatalf("点模型设置: %v", err)
+	if err := tt.Click("设置"); err != nil {
+		t.Fatalf("点设置: %v", err)
 	}
 	tt.Frame()
 	st := settingsViewTester(t, a)
@@ -612,8 +612,8 @@ func TestSettingsDialogSavesProviders(t *testing.T) {
 	tt.Frame()
 	installSettingsWindowStub(t)
 
-	if err := tt.Click("模型设置…"); err != nil {
-		t.Fatalf("点模型设置：%v", err)
+	if err := tt.Click("设置"); err != nil {
+		t.Fatalf("点设置：%v", err)
 	}
 	tt.Frame()
 	st := settingsViewTester(t, a)
@@ -695,7 +695,7 @@ func TestUpdatesSettingsPane(t *testing.T) {
 	tt.Frame()
 	installSettingsWindowStub(t)
 
-	if err := tt.Click("模型设置…"); err != nil {
+	if err := tt.Click("设置"); err != nil {
 		t.Fatalf("打开设置面板失败: %v", err)
 	}
 	tt.Frame()
@@ -789,8 +789,9 @@ func TestAutoFetchSettingPersists(t *testing.T) {
 	if !st.HasText(T("远程同步", "Remote Sync")) {
 		t.Fatalf("通用偏好里没有远程同步分区：%q", st.Texts())
 	}
-	// 那一分区在页面底下，先滚到能看见
-	scrollTo(t, st, T("后台自动抓取", "Fetch in the Background"), winH)
+	// 那一分区在页面底下，直接把开关本身滚进视野（不同平台字高不同，
+	// 只滚标题可能把右侧开关留在可视区外）。
+	scrollTo(t, st, T("后台自动抓取开关", "Fetch in the Background switch"), winH)
 	// 开关有它自己的名字（行左边那行字是纯文本，点了不 toggle）
 	if err := st.Click(T("后台自动抓取开关", "Fetch in the Background switch")); err != nil {
 		t.Fatalf("点「后台自动抓取」开关: %v", err)

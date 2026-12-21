@@ -208,7 +208,7 @@ func TestAIBranchKeepsEditMadeWhileWaiting(t *testing.T) {
 	}
 }
 
-// 侧栏「分支」标题右边的 + 直接打开新建分支对话框，不再先弹一次菜单。
+// 侧栏「分支与引用」标题右边的 + 直接打开新建分支对话框，不再先弹一次菜单。
 func TestSidebarBranchHeaderHasNewBranchButton(t *testing.T) {
 	t.Parallel()
 	a := branchApp(t)
@@ -216,19 +216,17 @@ func TestSidebarBranchHeaderHasNewBranchButton(t *testing.T) {
 	settle(t, a)
 	tt.Frame()
 
-	if _, ok := tt.Find("新建分支…"); !ok {
+	branchPlus, ok := tt.Find("新建分支…")
+	if !ok {
 		t.Fatalf("侧栏分支标题旁该有「新建分支…」按钮：%q", tt.Texts())
 	}
-	// + 贴在标题行右端，和「项目」行那颗收在同一处：挨着标题放既像标题
-	// 的一部分，侧栏右端也对不齐。
-	branchPlus, _ := tt.Find("新建分支…")
-	projectsPlus, ok := tt.Find(T("添加项目", "Add Project"))
+	hdr, ok := tt.Find("分支与引用")
 	if !ok {
-		t.Fatalf("项目行找不到 + 按钮：%q", tt.Texts())
+		t.Fatalf("侧栏找不到「分支与引用」标题：%q", tt.Texts())
 	}
-	if d := (branchPlus.X + branchPlus.W/2) - (projectsPlus.X + projectsPlus.W/2); d > 1 || d < -1 {
-		t.Errorf("「分支」+ 中心 x=%.1f 和「项目」+ 中心 x=%.1f 没对齐（差 %.1f）",
-			branchPlus.X+branchPlus.W/2, projectsPlus.X+projectsPlus.W/2, d)
+	if branchPlus.X <= hdr.X || branchPlus.X+branchPlus.W > a.sidebarWidth(nil) {
+		t.Errorf("「新建分支…」按钮 x=%.0f..%.0f 应位于侧栏标题（x=%.0f）右端",
+			branchPlus.X, branchPlus.X+branchPlus.W, hdr.X)
 	}
 	if err := tt.Click("新建分支…"); err != nil {
 		t.Fatal(err)

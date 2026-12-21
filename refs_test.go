@@ -125,15 +125,19 @@ func TestGoneUpstreamIsRed(t *testing.T) {
 	}
 }
 
-// textIsRed 在这一行字的框里横向扫一遍，看有没有一个红压倒性高的像素。
+// textIsRed 在这一行字的框里扫一遍，看有没有一个明显偏红的像素。
 //
-// 不能只取一个点：抗锯齿让多数字素停在灰阶上，而字与字之间全是背景色。
+// 不能只取一个点或单条扫描线：不同平台的字体度量与抗锯齿会让红笔画落在不同行，
+// 整框扫描并用 R 通道显著高于 G/B 来判别（普通计数为中性灰，R≈G≈B）。
 func textIsRed(tt *ui.Tester, box ui.Rect) bool {
-	y := int(box.Y + box.H/2)
-	for x := int(box.X); x < int(box.X+box.W); x++ {
-		p := pixelAt(tt, x, y)
-		if p[0] > 150 && p[1] < 120 && p[2] < 120 {
-			return true
+	y0, y1 := int(box.Y), int(box.Y+box.H)
+	x0, x1 := int(box.X), int(box.X+box.W)
+	for y := y0; y <= y1; y++ {
+		for x := x0; x <= x1; x++ {
+			p := pixelAt(tt, x, y)
+			if int(p[0])-int(p[1]) > 35 && int(p[0])-int(p[2]) > 35 {
+				return true
+			}
 		}
 	}
 	return false

@@ -317,9 +317,9 @@ func (a *app) quickOpenDialog(c *ui.Context, pal palette) {
 					Placeholder(T("输入文件名快开，或 :行号 跳转，或 @符号 查找…", "Type filename, :line, or @symbol…")).
 					Focus()
 				ui.Row(c).Gap(10).AlignItems(ui.Center).Children(func() {
-					ui.Text(c, T("文件 ⌘P", "Files ⌘P")).FontSize(10).TextColor(pal.inkTertiary)
-					ui.Text(c, T("跳行 :120 (⌃G)", "Line :120 (⌃G)")).FontSize(10).TextColor(pal.inkTertiary)
-					ui.Text(c, T("符号 @fn (⌘⇧O)", "Symbol @fn (⌘⇧O)")).FontSize(10).TextColor(pal.inkTertiary)
+					ui.Text(c, T("文件 ⌘P", "Files ⌘P")).FontSize(uiFontSize(rowChipText)).TextColor(pal.inkTertiary)
+					ui.Text(c, T("跳行 :120 (⌃G)", "Line :120 (⌃G)")).FontSize(uiFontSize(rowChipText)).TextColor(pal.inkTertiary)
+					ui.Text(c, T("符号 @fn (⌘⇧O)", "Symbol @fn (⌘⇧O)")).FontSize(uiFontSize(rowChipText)).TextColor(pal.inkTertiary)
 				})
 			})
 
@@ -352,7 +352,7 @@ func (a *app) quickOpenDialog(c *ui.Context, pal palette) {
 						row := ui.Row(c).Height(paletteRowH).Shrink(0).Padding(0, 10).Radius(radiusSM).Gap(8).
 							AlignItems(ui.Center).Background(bg).Cursor(ui.CursorPointer)
 						if row.Hovered() && !sel {
-							row.Background(pal.surface2)
+							row.Background(pal.rowHover)
 						}
 						fadeColors(row)
 						row.Children(func() {
@@ -368,7 +368,7 @@ func (a *app) quickOpenDialog(c *ui.Context, pal palette) {
 								ui.Spacer(c)
 							}
 							if it.badge != "" {
-								ui.Text(c, it.badge).Font("monospace").FontSize(10).
+								ui.Text(c, it.badge).Font("monospace").FontSize(uiFontSize(rowChipText)).
 									TextColor(pal.inkSubtle).Shrink(0)
 							}
 						})
@@ -582,7 +582,7 @@ func (a *app) editorFindBar(c *ui.Context, pal palette, s *editorTabState) {
 
 			var in ui.Element
 			ui.Row(c).Height(26).Width(240).Shrink(0).AlignItems(ui.Center).
-				Gap(6).Padding(0, 8).Radius(radiusSM).Background(pal.surface2).
+				Gap(6).Padding(0, 8).Radius(radiusSM).Background(pal.chip).
 				Border(1, pal.hairlineStrong).Children(func() {
 				drawIcon(c, iconSearch, 12, pal.inkSubtle)
 				in = ui.TextInputBase(c, &f.query).Grow(1).MinWidth(0).
@@ -663,7 +663,7 @@ func (a *app) editorFindBar(c *ui.Context, pal palette, s *editorTabState) {
 			ui.Row(c).FillWidth().Gap(6).Padding(0, 0, 0, 28).AlignItems(ui.Center).Children(func() {
 				var repIn ui.Element
 				ui.Row(c).Height(26).Width(240).Shrink(0).AlignItems(ui.Center).
-					Gap(6).Padding(0, 8).Radius(radiusSM).Background(pal.surface2).
+					Gap(6).Padding(0, 8).Radius(radiusSM).Background(pal.chip).
 					Border(1, pal.hairlineStrong).Children(func() {
 					repIn = ui.TextInputBase(c, &f.replace).Grow(1).MinWidth(0).
 						Placeholder(T("替换为…", "Replace with…")).
@@ -679,7 +679,7 @@ func (a *app) editorFindBar(c *ui.Context, pal palette, s *editorTabState) {
 
 				repOne := ui.ButtonBase(c).Height(24).Radius(radiusSM).Padding(0, 8).Center().Shrink(0).
 					Cursor(ui.CursorPointer).Disabled(len(f.matches) == 0).
-					Background(pal.surface2).Border(1, pal.hairline).
+					Background(pal.chip).Border(1, pal.hairline).
 					Label(T("替换", "Replace"))
 				if repOne.Hovered() && len(f.matches) > 0 {
 					repOne.Background(pal.rowHover)
@@ -694,7 +694,7 @@ func (a *app) editorFindBar(c *ui.Context, pal palette, s *editorTabState) {
 
 				repAll := ui.ButtonBase(c).Height(24).Radius(radiusSM).Padding(0, 8).Center().Shrink(0).
 					Cursor(ui.CursorPointer).Disabled(len(f.matches) == 0).
-					Background(pal.surface2).Border(1, pal.hairline).
+					Background(pal.chip).Border(1, pal.hairline).
 					Label(T("全部替换", "Replace All"))
 				if repAll.Hovered() && len(f.matches) > 0 {
 					repAll.Background(pal.rowHover)
@@ -723,7 +723,7 @@ func (a *app) findOptionChip(c *ui.Context, pal palette, text, tip string, flag 
 	btn.Background(bg).Border(1, bd)
 	fadeColors(btn)
 	btn.Children(func() {
-		ui.Text(c, text).Font("monospace").FontSize(10.5).FontWeight(weightSemibold).TextColor(fg)
+		ui.Text(c, text).Font("monospace").FontSize(uiFontSize(textCaption)).FontWeight(weightSemibold).TextColor(fg)
 	})
 	if btn.Clicked() {
 		*flag = !*flag

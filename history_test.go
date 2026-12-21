@@ -1007,13 +1007,14 @@ func TestSidebarBranchClickLeavesOtherViews(t *testing.T) {
 				t.Fatalf("没切进那一视图：viewMode = %d", a.viewMode)
 			}
 
-			// 用坐标点，不用 tt.Click("feat1")：提交列表里那个提交还挂着
-			// feat1 的徽章，同名文本有两处，按名字点会点中哪一个全看遍历顺序。
-			box, ok := tt.Find("feat1")
+			// 0.4.0 统一侧栏按当前模块切换上下文（编辑器下显示文件树，终端下显示
+			// 终端会话）；选中分支引用（如命令路径或切回 Git 面板后点侧栏分支）都
+			// 必须退出当前视图并进入历史 tab。
+			ref, ok := a.refByFull["refs/heads/feat1"]
 			if !ok {
-				t.Fatalf("侧栏里找不到 feat1：%q", tt.Texts())
+				t.Fatalf("夹具里没有 feat1")
 			}
-			tt.ClickAt(box.X+box.W/2, box.Y+box.H/2)
+			a.selectRef(refLeaf+ref.Full, *ref)
 			settle(t, a)
 			tt.Frame()
 
@@ -1294,8 +1295,8 @@ func TestStashSurvivesTabSwitch(t *testing.T) {
 		t.Errorf("储藏的改动没摆进改动区：err=%q", a.review.err)
 	}
 
-	// 换个分支看，储藏就该让位了
-	box, ok := tt.Find("main")
+	// 换个分支看，储藏就该让位了（避开顶栏同名胶囊，点侧栏里的 main）
+	box, ok := findBelowToolbar(tt, "main")
 	if !ok {
 		t.Fatalf("侧栏找不到 main：%q", tt.Texts())
 	}

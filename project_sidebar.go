@@ -267,10 +267,10 @@ func (a *app) sidebarResizer(c *ui.Context) {
 		return
 	}
 
-	// 侧栏外壳的宽度是 round 过的（见 sidebarShell），卡片左沿按同一个
-	// 数算，抓手才不会落在边线外半个像素上。
+	// 侧栏外壳的宽度是 round 过的（见 unifiedSidebarShell），主区紧贴在
+	// 右沿上，抓手居中压在这条边线上。
 	shellW := float32(math.Round(float64(a.sidebarWidth(c) * clamp(a.sidebarShown, 0, 1))))
-	edge := shellW + shellCardGap
+	edge := shellW
 
 	handle := ui.Box(c).Key("sidebar-resizer").Absolute().
 		Top(0).Bottom(0).Left(edge - sidebarHandleW/2).Width(sidebarHandleW).

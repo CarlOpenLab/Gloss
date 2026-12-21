@@ -11,7 +11,7 @@ import (
 )
 
 const (
-	sidebarWidth    = 268
+	sidebarWidth    = 232
 	sidebarDefaultW = float32(sidebarWidth)
 	sidebarMinW     = float32(200)
 	sidebarMaxW     = float32(440)

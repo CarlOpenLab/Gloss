@@ -201,7 +201,7 @@ func (a *app) nativeToolbar(c *ui.Context, pal palette) {
 						glassPillSurface(allBtn, pal, allBtn.Hovered() && !allDisabled)
 						fadeColors(allBtn)
 						allBtn.Children(func() {
-							ui.Textf(c, T("全存(%d)", "All(%d)"), dirtyAll).FontSize(10.5).FontWeight(weightMedium).TextColor(pal.accent)
+							ui.Textf(c, T("全存(%d)", "All(%d)"), dirtyAll).FontSize(uiFontSize(textCaption)).FontWeight(weightMedium).TextColor(pal.accent)
 						})
 						if allBtn.Clicked() && !allDisabled {
 							a.saveAllEditorTabs()
@@ -242,7 +242,7 @@ func (a *app) nativeToolbar(c *ui.Context, pal palette) {
 		}
 		cmdBtn.Children(func() {
 			drawIcon(c, iconSearch, 12, cmdFg)
-			ui.Text(c, K("⌘K")).Font("monospace").FontSize(10.5).TextColor(cmdFg)
+			ui.Text(c, K("⌘K")).Font("monospace").FontSize(uiFontSize(textCaption)).TextColor(cmdFg)
 		})
 		if cmdBtn.Clicked() {
 			a.openPalette()
@@ -305,7 +305,7 @@ func (a *app) centerRepoBranchPill(c *ui.Context, pal palette) {
 					track += fmt.Sprintf("↓%d", a.behind)
 				}
 				ui.Text(c, track).Font("monospace").FontFeatures("tnum").
-					FontSize(10).TextColor(pal.inkSubtle).SingleLine()
+					FontSize(uiFontSize(rowChipText)).TextColor(pal.inkSubtle).SingleLine()
 			}
 			drawIcon(c, iconChevronDown, 11, pal.inkSubtle)
 		}
@@ -389,7 +389,9 @@ func (a *app) repoTabStrip(c *ui.Context, pal palette) {
 				glassPillSurface(el, pal, true)
 			case el.Hovered():
 				fg = pal.ink
-				el.Background(pal.rowHover)
+				el.Background(pal.rowHover).Border(1, ui.Transparent)
+			default:
+				el.Border(1, ui.Transparent)
 			}
 			fadeColors(el)
 
@@ -432,14 +434,14 @@ func (a *app) repoTabStrip(c *ui.Context, pal palette) {
 					ui.Text(c, name).FontSize(uiFontSize(textCaption)).FontWeight(weightMedium).
 						SingleLine().TextColor(fg)
 					if branch != "" {
-						ui.Textf(c, "(%s)", branch).Font("monospace").FontSize(10).
+						ui.Textf(c, "(%s)", branch).Font("monospace").FontSize(uiFontSize(rowChipText)).
 							SingleLine().MaxWidth(110).TextColor(pal.inkSubtle)
 					}
 					if dirty > 0 {
 						ui.Box(c).Height(15).Padding(0, 4).Radius(radiusPill).Center().Shrink(0).
 							Background(pal.accent.Alpha(0.16)).Children(func() {
 							ui.Textf(c, "%d", dirty).Font("monospace").FontFeatures("tnum").
-								FontSize(10).FontWeight(weightMedium).TextColor(pal.accent)
+								FontSize(uiFontSize(rowChipText)).FontWeight(weightMedium).TextColor(pal.accent)
 						})
 					}
 				})
@@ -497,7 +499,7 @@ func (a *app) repoTabStrip(c *ui.Context, pal palette) {
 // 配合透明度缓动，彻底避免收起中途文字折行或布局抖动。
 func (a *app) unifiedSidebarShell(c *ui.Context, pal palette, progress float32) {
 	shown := clamp(progress, 0, 1)
-	sideW := unifiedSidebarW
+	sideW := a.sidebarWidth(c)
 	w := float32(math.Round(float64(sideW * shown)))
 
 	ui.Row(c).Key("unified-sidebar-shell").Width(w).Shrink(0).FillHeight().MinHeight(0).
@@ -508,14 +510,14 @@ func (a *app) unifiedSidebarShell(c *ui.Context, pal palette, progress float32) 
 		ui.Column(c).Width(sideW).Shrink(0).FillHeight().MinHeight(0).
 			Margin(0, w-sideW, 0, 0).
 			Opacity(0.35 + 0.65*shown).
-			Children(func() { a.unifiedSidebar(c, pal) })
+			Children(func() { a.unifiedSidebar(c, pal, sideW) })
 	})
 }
 
 // unifiedSidebar 是 Fork / Tower 风格的左侧统一原生侧栏：
 // 上半固定 4 个工作区模块入口（改动 / 历史 / 终端 / 编辑器），
 // 下半按当前模块自动呈现对应上下文（分支与引用 / 终端会话 / 工作区文件树）。
-func (a *app) unifiedSidebar(c *ui.Context, pal palette) {
+func (a *app) unifiedSidebar(c *ui.Context, pal palette, sideW float32) {
 	t := c.Theme()
 	noRepo := !a.repoReady()
 	sec := a.section()
@@ -527,7 +529,7 @@ func (a *app) unifiedSidebar(c *ui.Context, pal palette) {
 	}
 	editorDirty := editorTabsDirty(&a.editorPane)
 
-	sb := ui.Column(c).Key("unified-sidebar").Width(unifiedSidebarW).Shrink(0).FillHeight().MinHeight(0).
+	sb := ui.Column(c).Key("unified-sidebar").Width(sideW).Shrink(0).FillHeight().MinHeight(0).
 		BorderWidth(0, 1, 0, 0).BorderColor(pal.hairline)
 	glassSidebarSurface(sb, pal).Children(func() {
 		// 上半：工作区 4 模块导航
@@ -579,9 +581,11 @@ func (a *app) unifiedSidebar(c *ui.Context, pal palette) {
 						}
 					}
 				})
-				ui.Box(c).Shrink(0).Padding(0, 10, 6, 10).Children(func() {
-					a.refFilterInput(c, pal)
-				})
+				if !noRepo {
+					ui.Box(c).Shrink(0).Padding(0, 10, 6, 10).Children(func() {
+						a.refFilterInput(c, pal)
+					})
+				}
 				ui.Box(c).Grow(1).FillWidth().MinHeight(0).Children(func() {
 					a.refsView(c, pal)
 				})
@@ -655,7 +659,7 @@ func (a *app) unifiedNavRow(c *ui.Context, pal palette, sp unifiedNavSpec) {
 			ui.Box(c).Height(15).Padding(0, 5).Radius(radiusPill).Center().Shrink(0).
 				Background(pal.accent.Alpha(0.16)).Children(func() {
 				ui.Text(c, badgeTxt).Font("monospace").FontFeatures("tnum").
-					FontSize(10).FontWeight(weightMedium).TextColor(pal.accent)
+					FontSize(uiFontSize(rowChipText)).FontWeight(weightMedium).TextColor(pal.accent)
 			})
 		} else if sp.showDot && !sp.off {
 			ui.Box(c).Size(6, 6).Shrink(0).Radius(radiusPill).Background(sp.dotCol)
@@ -666,7 +670,7 @@ func (a *app) unifiedNavRow(c *ui.Context, pal palette, sp unifiedNavSpec) {
 		} else if sp.off {
 			kbdCol = pal.inkTertiary
 		}
-		ui.Text(c, sp.kbd).Font("monospace").FontSize(10).TextColor(kbdCol).Shrink(0)
+		ui.Text(c, sp.kbd).Font("monospace").FontSize(uiFontSize(rowChipText)).TextColor(kbdCol).Shrink(0)
 	})
 
 	if btn.Clicked() && !sp.off && sp.onClick != nil {
@@ -704,6 +708,7 @@ func (a *app) sidebarTermSessions(c *ui.Context, pal palette) {
 			})
 		} else {
 			closeIdx := -1
+			dropFrom, dropTo := -1, -1
 			ui.Scroll(c).Grow(1).FillWidth().Padding(2, 8).Gap(2).Children(func() {
 				for i, s := range tab.terms {
 					active := i == tab.termActive
@@ -737,6 +742,19 @@ func (a *app) sidebarTermSessions(c *ui.Context, pal palette) {
 					}
 					fadeColors(row)
 
+					row.Drag(chipDrag{from: i})
+					if row.Dragging() {
+						row.Cursor(ui.CursorGrabbing).Opacity(0.5)
+					}
+					if d, ok := ui.Drop[chipDrag](row); ok && d.from != i {
+						dropFrom = d.from
+						if i > d.from {
+							dropTo = i + 1
+						} else {
+							dropTo = i
+						}
+					}
+
 					var xClicked bool
 					row.Children(func() {
 						dotCol := pal.inkTertiary
@@ -747,7 +765,7 @@ func (a *app) sidebarTermSessions(c *ui.Context, pal palette) {
 						ui.Text(c, title).FontSize(uiFontSize(textCaption)).SingleLine().
 							Grow(1).MinWidth(0).TextColor(fg)
 						if nPanes > 1 {
-							ui.Textf(c, "%d格", nPanes).Font("monospace").FontSize(10).TextColor(pal.inkTertiary).Shrink(0)
+							ui.Textf(c, "%d格", nPanes).Font("monospace").FontSize(uiFontSize(rowChipText)).TextColor(pal.inkTertiary).Shrink(0)
 						}
 						xBtn := ui.ButtonBase(c).Size(16, 16).Radius(radiusXS).Center().Shrink(0).
 							Cursor(ui.CursorPointer).Label(T("关闭终端", "Close Terminal"))
@@ -771,6 +789,8 @@ func (a *app) sidebarTermSessions(c *ui.Context, pal palette) {
 			})
 			if closeIdx >= 0 {
 				dropTerminalSession(tab, closeIdx)
+			} else if dropFrom >= 0 && dropTo >= 0 {
+				moveTerminalSession(tab, dropFrom, dropTo)
 			}
 		}
 
@@ -778,12 +798,12 @@ func (a *app) sidebarTermSessions(c *ui.Context, pal palette) {
 		ui.Column(c).Shrink(0).FillWidth().Padding(8, 14, 10, 14).Gap(3).
 			BorderWidth(1, 0, 0, 0).BorderColor(pal.hairline).Children(func() {
 			ui.Row(c).FillWidth().AlignItems(ui.Center).Children(func() {
-				ui.Text(c, T("向右 / 向下分屏", "Split Right / Down")).FontSize(10.5).TextColor(pal.inkTertiary).Grow(1)
-				ui.Text(c, K("⌘D · ⌘⇧D")).Font("monospace").FontSize(10).TextColor(pal.inkSubtle)
+				ui.Text(c, T("向右 / 向下分屏", "Split Right / Down")).FontSize(uiFontSize(textCaption)).TextColor(pal.inkTertiary).Grow(1)
+				ui.Text(c, K("⌘D · ⌘⇧D")).Font("monospace").FontSize(uiFontSize(rowChipText)).TextColor(pal.inkSubtle)
 			})
 			ui.Row(c).FillWidth().AlignItems(ui.Center).Children(func() {
-				ui.Text(c, T("放大当前窗格", "Zoom Active Pane")).FontSize(10.5).TextColor(pal.inkTertiary).Grow(1)
-				ui.Text(c, K("⌘⇧⏎")).Font("monospace").FontSize(10).TextColor(pal.inkSubtle)
+				ui.Text(c, T("放大当前窗格", "Zoom Active Pane")).FontSize(uiFontSize(textCaption)).TextColor(pal.inkTertiary).Grow(1)
+				ui.Text(c, K("⌘⇧⏎")).Font("monospace").FontSize(uiFontSize(rowChipText)).TextColor(pal.inkSubtle)
 			})
 		})
 	})
@@ -801,7 +821,7 @@ func (a *app) branchDropdownPanel(c *ui.Context, panel ui.Element, pal palette) 
 		ui.Text(c, T("本地分支", "Local Branches")).FontSize(uiFontSize(textCaption)).
 			FontWeight(weightSemibold).TextColor(pal.inkSubtle)
 		ui.Spacer(c)
-		ui.Textf(c, "%d", len(local)).Font("monospace").FontSize(10).TextColor(pal.inkTertiary)
+		ui.Textf(c, "%d", len(local)).Font("monospace").FontSize(uiFontSize(rowChipText)).TextColor(pal.inkTertiary)
 	})
 
 	if len(local) == 0 {
@@ -839,7 +859,7 @@ func (a *app) branchDropdownPanel(c *ui.Context, panel ui.Element, pal palette) 
 					}
 					if track := trackLabel(ref); track != "" {
 						ui.Text(c, track).Font("monospace").FontFeatures("tnum").
-							FontSize(10).TextColor(pal.inkSubtle).Shrink(0)
+							FontSize(uiFontSize(rowChipText)).TextColor(pal.inkSubtle).Shrink(0)
 					}
 				})
 				if item.Clicked() {

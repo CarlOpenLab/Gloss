@@ -304,10 +304,8 @@ var opaqueSkinnedWidgets = map[string]string{
 // 的面都没有了，测试会要求把它删掉，免得名单只增不减。
 var opaqueSurfaceOwners = map[string]string{
 	// 层的定义
-	"shell_style.go:shellGround":    "窗口底本身：有材质时是 sideBg 的薄纱，没有材质时铺实色 sideBg",
-	"shell_style.go:popoverSurface": "下拉 / 右键浮层的面",
-	"theme.go:cardFill":             "工作卡这一层：pal.card 乘用户设的背景不透明度",
-	"widgets.go:specModalOpts":      "模态弹窗的面板（Surface 4）",
+	"shell_style.go:shellGround": "窗口底本身：有材质时是 sideBg 的薄纱，没有材质时铺实色 sideBg",
+	"theme.go:cardFill":          "工作卡这一层：pal.card 乘用户设的背景不透明度",
 
 	// 整个文件都画在浮层 / 弹窗 / 设置窗口里
 	"code_editor.go":     "「编辑代码」弹窗：面板 + 里面的编辑器画布",

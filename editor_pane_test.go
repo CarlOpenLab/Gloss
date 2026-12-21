@@ -133,8 +133,7 @@ func TestSwitchRepoClosesEditorPane(t *testing.T) {
 	}
 }
 
-// 「编辑器」视图的顶栏不再摆保存/还原：保存只剩 ⌘S，未保存的缓冲区跟着
-// tab 走（关 tab 时才问要不要丢）。
+// 「编辑器」视图的统一顶栏提供「保存」胶囊按钮（未修改时置灰禁用），不摆「还原」按钮。
 func TestEditorViewToolbarHasNoSaveOrRevert(t *testing.T) {
 	t.Parallel()
 	a := richApp(t)
@@ -143,10 +142,15 @@ func TestEditorViewToolbarHasNoSaveOrRevert(t *testing.T) {
 
 	tt := ui.NewTester(a.view, 1280, 860)
 	tt.Frame()
-	for _, unwanted := range []string{"保存", "还原"} {
-		if tt.HasText(unwanted) {
-			t.Errorf("编辑器顶栏不该再有 %q，实际文本：%q", unwanted, tt.Texts())
-		}
+	if tt.HasText("还原") {
+		t.Errorf("编辑器顶栏不该再有 %q，实际文本：%q", "还原", tt.Texts())
+	}
+	saveInfo, ok := tt.Access("保存")
+	if !ok {
+		t.Fatalf("编辑器顶栏该有「保存」按钮：%q", tt.Texts())
+	}
+	if !saveInfo.Disabled {
+		t.Errorf("文件未修改时「保存」按钮应为禁用态")
 	}
 }
 

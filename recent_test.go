@@ -42,14 +42,12 @@ func TestRecentReposPersistenceAndPalette(t *testing.T) {
 	}
 }
 
-// 收起侧栏后，仓库下拉回到主卡工具栏；分支不再有顶栏徽章 —— 它的入口
-// 只在侧栏的分支树里。
+// 0.4.0 统一顶栏：收起侧栏后，居中胶囊依然同时展示项目名与当前分支名，
+// 应用菜单仍保留「最近打开的项目」入口。
 func TestHeaderRepoMenuWithoutBranchChip(t *testing.T) {
 	t.Parallel()
 	a := richApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
-	// 收起侧栏后的落位要等 260ms 的宽度动画走完才量得准；无头渲染每帧
-	// 的耗时不稳定，画两帧不保证到终点。这个用例验的是布局，关掉动效。
 	tt.SetPreferences(ui.Preferences{ReduceMotion: true})
 	tt.Frame()
 	settle(t, a)
@@ -69,8 +67,9 @@ func TestHeaderRepoMenuWithoutBranchChip(t *testing.T) {
 	if _, ok := tt.Find(a.repoName); !ok {
 		t.Fatalf("工具栏上找不到项目名 %q", a.repoName)
 	}
-	if _, ok := tt.Find(a.branch); ok {
-		t.Errorf("侧栏收起后顶栏也不该再有分支徽章 %q", a.branch)
+	branchBox, ok := tt.Find(a.branch)
+	if !ok || branchBox.Y >= nativeToolbarH {
+		t.Errorf("侧栏收起后顶栏居中胶囊该仍显示当前分支 %q（ok=%v box=%+v）", a.branch, ok, branchBox)
 	}
 }
 
@@ -86,18 +85,17 @@ func toolbarRepoPoint(tt *ui.Tester, repo string) (x, y float32, ok bool) {
 func TestHeaderRepoDropdownPopover(t *testing.T) {
 	t.Parallel()
 	a := richApp(t)
-	// 仓库下拉按钮在工具栏上：侧栏收起时工具栏摆着仓库名。
+	a.openInNewTab(a.repoPath)
 	a.sidebarOn = false
 	tt := ui.NewTester(a.view, 1280, 860)
 	tt.Frame()
 	settle(t, a)
 	tt.Frame()
 
-	// 初始状态下弹窗未开启
-	if a.repoDropdownOpen {
-		t.Fatal("初始状态 repoDropdownOpen 应该为 false")
+	// 1) 点击居中「项目 / 分支」胶囊弹出本地分支下拉
+	if a.branchDropdownOpen {
+		t.Fatal("初始状态 branchDropdownOpen 应该为 false")
 	}
-
 	repoX, repoY, ok := toolbarRepoPoint(tt, a.repoName)
 	if !ok {
 		t.Fatalf("工具栏上找不到仓库名 %q：%q", a.repoName, tt.Texts())
@@ -105,37 +103,46 @@ func TestHeaderRepoDropdownPopover(t *testing.T) {
 	tt.ClickAt(repoX, repoY)
 	tt.Frame()
 
-	// 验证弹窗已开启
-	if !a.repoDropdownOpen {
-		t.Fatalf("点击仓库按钮（x=%.0f, y=%.0f）后 repoDropdownOpen 应该为 true", repoX, repoY)
+	if !a.branchDropdownOpen {
+		t.Fatalf("点击项目/分支胶囊（x=%.0f, y=%.0f）后 branchDropdownOpen 应该为 true", repoX, repoY)
+	}
+	if !tt.HasText("本地分支") || !tt.HasText("新建分支…") {
+		t.Errorf("分支下拉内应显示「本地分支」与「新建分支…」：%q", tt.Texts())
+	}
+	titleBox, okTitle := tt.Find("本地分支")
+	if !okTitle || titleBox.Y <= repoY {
+		t.Errorf("分支下拉应出现在胶囊下方：ok=%v titleBox.Y=%.1f repoY=%.1f", okTitle, titleBox.Y, repoY)
+	}
+	tt.Key(0, ui.KeyEscape)
+	tt.Frame()
+	if a.branchDropdownOpen {
+		t.Error("按 Escape 后 branchDropdownOpen 应该为 false")
 	}
 
-	// 验证 HeroUI 弹窗内渲染的标题和操作项
+	// 2) 点击右侧 [+]「添加项目」按钮弹出最近打开的项目下拉
+	plusBox, ok := tt.Find(T("添加项目", "Add Project"))
+	if !ok {
+		t.Fatalf("工具栏上找不到「添加项目」按钮：%q", tt.Texts())
+	}
+	tt.ClickAt(plusBox.X+plusBox.W/2, plusBox.Y+plusBox.H/2)
+	tt.Frame()
+	if !a.newTabMenuOpen {
+		t.Fatal("点击「添加项目」后 newTabMenuOpen 应该为 true")
+	}
 	if !tt.HasText("最近打开的项目") {
 		t.Error("弹窗内应显示标题「最近打开的项目」")
 	}
-	if !tt.HasText("打开其他本地仓库…") {
-		t.Error("弹窗内应显示「打开其他本地仓库…」")
+	if !tt.HasText("已打开") {
+		t.Error("弹窗内当前仓库应显示「已打开」徽章")
 	}
-	if !tt.HasText("当前") {
-		t.Error("弹窗内当前仓库应显示「当前」徽章")
+	recentBox, okRecent := tt.Find("最近打开的项目")
+	if !okRecent || recentBox.Y <= plusBox.Y {
+		t.Errorf("最近项目弹窗应出现在按钮下方：ok=%v recentBox.Y=%.1f plusY=%.1f", okRecent, recentBox.Y, plusBox.Y)
 	}
-
-	// 验证弹窗位置在仓库按钮下方，没有向上覆盖或重叠偏移
-	titleBox, okTitle := tt.Find("最近打开的项目")
-	if !okTitle {
-		t.Fatal("未找到弹窗标题「最近打开的项目」")
-	}
-	if titleBox.Y <= repoY {
-		t.Errorf("弹窗应该出现在仓库按钮下方，但 titleBox.Y=%.1f <= 按钮 y=%.1f", titleBox.Y, repoY)
-	}
-
-	// 按 Escape 键关闭弹窗
 	tt.Key(0, ui.KeyEscape)
 	tt.Frame()
-
-	if a.repoDropdownOpen {
-		t.Error("按 Escape 后 repoDropdownOpen 应该为 false")
+	if a.newTabMenuOpen {
+		t.Error("按 Escape 后 newTabMenuOpen 应该为 false")
 	}
 }
 

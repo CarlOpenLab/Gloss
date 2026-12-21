@@ -53,6 +53,17 @@ func branchApp(t *testing.T) *app {
 	return loadApp(t, dir)
 }
 
+// findBelowToolbar 在顶部统一工具栏下方（多项目标签条或左侧栏/主区）查找元素，
+// 避开顶栏居中「项目 / 分支」胶囊里的同名文字（例如当前分支 "main" 或当前项目名）。
+func findBelowToolbar(tt *ui.Tester, name string) (ui.Rect, bool) {
+	for _, info := range tt.AccessAll() {
+		if info.Name == name && info.Bounds.W > 0 && info.Bounds.H > 0 && info.Bounds.Y >= nativeToolbarH {
+			return info.Bounds, true
+		}
+	}
+	return ui.Rect{}, false
+}
+
 // doubleClick 在某个名字上双击。
 //
 // 中间不插 Frame：双击判的是「同一个元素、同一处、两次按下之间不到 500ms」
@@ -60,7 +71,10 @@ func branchApp(t *testing.T) *app {
 // id，双击就散了。
 func doubleClick(t *testing.T, tt *ui.Tester, name string) {
 	t.Helper()
-	r, ok := tt.Find(name)
+	r, ok := findBelowToolbar(tt, name)
+	if !ok {
+		r, ok = tt.Find(name)
+	}
 	if !ok {
 		t.Fatalf("界面上找不到 %q：%q", name, tt.Texts())
 	}
@@ -75,7 +89,10 @@ func doubleClick(t *testing.T, tt *ui.Tester, name string) {
 // rightClick 在某个名字上按右键，返回菜单里的条目。
 func rightClick(t *testing.T, tt *ui.Tester, name string) []string {
 	t.Helper()
-	r, ok := tt.Find(name)
+	r, ok := findBelowToolbar(tt, name)
+	if !ok {
+		r, ok = tt.Find(name)
+	}
 	if !ok {
 		t.Fatalf("界面上找不到 %q：%q", name, tt.Texts())
 	}

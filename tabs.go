@@ -1884,7 +1884,7 @@ func (a *app) renderTerminalChip(c *ui.Context, pal palette, tab *repoTab, idx i
 			if nPanes := len(paneLeaves(s.root)); nPanes > 1 {
 				ui.Row(c).Height(15).Shrink(0).Padding(0, 4).Radius(radiusXS).AlignItems(ui.Center).
 					Background(pal.chip).Border(1, pal.hairline).Children(func() {
-					ui.Textf(c, "%d", nPanes).FontSize(9.5).FontWeight(weightMedium).
+					ui.Textf(c, "%d", nPanes).FontSize(uiFontSize(rowChipText)).FontWeight(weightMedium).
 						FontFeatures("tnum").TextColor(pal.inkMuted)
 				})
 			}
@@ -2176,7 +2176,7 @@ func (a *app) terminalStatusBar(c *ui.Context, pal palette, tab *repoTab, cur *t
 		}
 		ui.Textf(c, T("%d 窗格", "%d panes"), nPanes).FontSize(uiFontSize(textCaption)).
 			FontFeatures("tnum").TextColor(pal.inkSubtle)
-		ui.Text(c, K("⌘D · ⌘⇧D · ⌘⇧⏎")).Font("monospace").FontSize(10).TextColor(pal.inkTertiary)
+		ui.Text(c, K("⌘D · ⌘⇧D · ⌘⇧⏎")).Font("monospace").FontSize(uiFontSize(rowChipText)).TextColor(pal.inkTertiary)
 	})
 }
 

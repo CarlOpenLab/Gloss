@@ -387,6 +387,8 @@ func TestRefsUpstreamCounts(t *testing.T) {
 	bare := strings.TrimSpace(gitOut(t, dir, "remote", "get-url", "origin"))
 	other := filepath.Join(t.TempDir(), "other")
 	git(t, dir, "clone", "-q", bare, other)
+	git(t, other, "config", "user.name", "Test")
+	git(t, other, "config", "user.email", "test@example.com")
 	write(t, filepath.Join(other, "remote.txt"), "remote\n")
 	git(t, other, "add", ".")
 	git(t, other, "commit", "-m", "远程上的提交")

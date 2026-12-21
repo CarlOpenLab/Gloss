@@ -597,7 +597,7 @@ func (a *app) editorBreadcrumb(c *ui.Context, pal palette, s *editorTabState) {
 			fadeColors(diffBtn)
 			diffBtn.Children(func() {
 				drawIcon(c, iconFileDiff, 11, pal.inkMuted)
-				ui.Text(c, T("查看 Diff", "Diff")).FontSize(10.5).FontWeight(weightMedium).TextColor(pal.inkMuted)
+				ui.Text(c, T("查看 Diff", "Diff")).FontSize(uiFontSize(textCaption)).FontWeight(weightMedium).TextColor(pal.inkMuted)
 			})
 			if diffBtn.Clicked() {
 				fk := fileKey(*gitFile)
@@ -818,7 +818,7 @@ func (a *app) editorOutlinePanel(c *ui.Context, pal palette, s *editorTabState) 
 			ui.Text(c, T("大纲", "Outline")).FontSize(uiFontSize(textCaption)).
 				FontWeight(weightSemibold).TextColor(pal.inkSubtle)
 			ui.Spacer(c)
-			ui.Textf(c, "%d", len(syms)).FontSize(10).FontFeatures("tnum").TextColor(pal.inkTertiary)
+			ui.Textf(c, "%d", len(syms)).FontSize(uiFontSize(rowChipText)).FontFeatures("tnum").TextColor(pal.inkTertiary)
 		})
 		if len(allSyms) > 6 {
 			ui.Box(c).Shrink(0).Padding(6, 8, 2, 8).Children(func() {
@@ -856,14 +856,14 @@ func (a *app) editorOutlinePanel(c *ui.Context, pal palette, s *editorTabState) 
 					badgeColor = pal.accentTeal
 				}
 				row.Children(func() {
-					ui.Text(c, sym.kind).Font("monospace").FontSize(10).FontWeight(weightSemibold).
+					ui.Text(c, sym.kind).Font("monospace").FontSize(uiFontSize(rowChipText)).FontWeight(weightSemibold).
 						MinWidth(14).TextColor(badgeColor)
 					nTxt := ui.Text(c, sym.name).FontSize(uiFontSize(textCaption)).SingleLine().
 						Grow(1).MinWidth(0).TextColor(fg)
 					if isCur {
 						nTxt.FontWeight(weightMedium)
 					}
-					ui.Textf(c, "%d", sym.line).Font("monospace").FontSize(10).
+					ui.Textf(c, "%d", sym.line).Font("monospace").FontSize(uiFontSize(rowChipText)).
 						FontFeatures("tnum").TextColor(pal.inkTertiary)
 				})
 				if row.Clicked() && s.code != nil {
@@ -951,7 +951,7 @@ func (a *app) editorStatusBar(c *ui.Context, pal palette, s *editorTabState) {
 		}
 		fadeColors(posBtn)
 		posBtn.Children(func() {
-			ui.Text(c, posLabel).Font("monospace").FontFeatures("tnum").FontSize(10.5).TextColor(pal.inkMuted)
+			ui.Text(c, posLabel).Font("monospace").FontFeatures("tnum").FontSize(uiFontSize(textCaption)).TextColor(pal.inkMuted)
 		})
 		if posBtn.Clicked() {
 			a.openQuickOpen(":")
@@ -998,8 +998,8 @@ func (a *app) editorStatusBar(c *ui.Context, pal palette, s *editorTabState) {
 			a.setFormatOnSave(!a.formatOnSave)
 		}
 
-		ui.Textf(c, "%.0fpx", a.codeSizeValue()).Font("monospace").FontSize(10).TextColor(pal.inkTertiary)
-		ui.Text(c, "UTF-8 · LF").Font("monospace").FontSize(10).TextColor(pal.inkTertiary)
+		ui.Textf(c, "%.0fpx", a.codeSizeValue()).Font("monospace").FontSize(uiFontSize(rowChipText)).TextColor(pal.inkTertiary)
+		ui.Text(c, "UTF-8 · LF").Font("monospace").FontSize(uiFontSize(rowChipText)).TextColor(pal.inkTertiary)
 
 		wrapLabel := T("不换行", "No Wrap")
 		if a.wrapCode {

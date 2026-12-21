@@ -1008,6 +1008,7 @@ func (a *app) view(c *ui.Context) {
 				Background(a.cardFill(pal)).Clip().Children(func() {
 				a.mainArea(c, pal)
 			})
+			a.sidebarResizer(c)
 		})
 	})
 	a.paletteDialog(c, pal)

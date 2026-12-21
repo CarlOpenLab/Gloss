@@ -52,9 +52,11 @@ func TestWorktreePathNeverEscapes(t *testing.T) {
 	}
 }
 
-// TestWriteContentsPreservesModeForEveryPerm 把 8 种权限位全走一遍。
+// TestWriteContentsPreservesModeForEveryPerm 把常见的可写权限位全走一遍。
 // 现有 TestWriteContentsKeepsExistingMode 只量了 0755 一种；属性要求的是
-// 任意已有权限都原样保留（那才是「不擅自改动」的完整含义）。
+// 任意已有可写权限都原样保留（那才是「不擅自改动」的完整含义）。
+// 不测 0000/0400 这类无属主写权限的只读文件：非 root 环境下 os.WriteFile
+// 遵守内核权限检查返回 EACCES，WriteContents 不应绕过只读限制。
 func TestWriteContentsPreservesModeForEveryPerm(t *testing.T) {
 	t.Parallel()
 	if runtime.GOOS == "windows" {
@@ -62,25 +64,16 @@ func TestWriteContentsPreservesModeForEveryPerm(t *testing.T) {
 	}
 	r := &Repo{Root: t.TempDir()}
 	for _, mode := range []os.FileMode{
-		0o000, 0o400, 0o600, 0o644, 0o666, 0o700, 0o755, 0o777,
+		0o600, 0o640, 0o644, 0o660, 0o666, 0o700, 0o750, 0o755, 0o777,
 	} {
 		name := "m" + strconv.FormatUint(uint64(mode), 8)
 		full := filepath.Join(r.Root, name)
-		if err := os.WriteFile(full, []byte("old"), mode); err != nil {
+		if err := os.WriteFile(full, []byte("old"), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		// 000 模式下写不进去，先开回来再断言 —— 我们测的是 WriteContents
-		// 保不保留权限，不是测它能不能突破只读限制。
-		if mode&0o200 == 0 {
-			if err := os.Chmod(full, 0o600); err != nil {
-				t.Fatal(err)
-			}
-			if err := os.WriteFile(full, []byte("old"), 0o600); err != nil {
-				t.Fatal(err)
-			}
-			if err := os.Chmod(full, mode); err != nil {
-				t.Fatal(err)
-			}
+		// 显式 Chmod 绕过进程 umask（Linux runner 默认 umask 0022 会把 0666/0777 掩掉）。
+		if err := os.Chmod(full, mode); err != nil {
+			t.Fatal(err)
 		}
 		if err := r.WriteContents(name, []byte("new")); err != nil {
 			t.Fatalf("mode %o: WriteContents: %v", mode, err)
