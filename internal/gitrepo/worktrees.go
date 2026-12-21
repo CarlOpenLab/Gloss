@@ -56,7 +56,10 @@ func parseWorktrees(out string) []WorktreeEntry {
 		key, val, _ := strings.Cut(tok, " ")
 		switch key {
 		case "worktree":
-			cur.Path = val
+			// git 输出的路径永远是斜杠形态（C:/x/y）。出了这层就是仓库
+			// 内部的路径，得跟 dir.go / write.go 一样换成本机形态，
+			// 否则 Windows 上会拿 C:/x/y 跟 C:\x\y 相比而认不出是同一处。
+			cur.Path = filepath.FromSlash(val)
 		case "HEAD":
 			cur.Head = val
 		case "branch":

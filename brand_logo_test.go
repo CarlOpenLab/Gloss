@@ -84,6 +84,7 @@ func brandTileOnHeader(t *testing.T, path string, header ui.Color) ui.Color {
 
 // TestEachBrandLogoSlotReadsAgainstItsHeader 断言每个槽位的图都读得出来。
 func TestEachBrandLogoSlotReadsAgainstItsHeader(t *testing.T) {
+	t.Parallel()
 	root := repoRoot(t)
 	slots := []struct {
 		path  string
@@ -116,6 +117,7 @@ func TestEachBrandLogoSlotReadsAgainstItsHeader(t *testing.T) {
 // 离两头都远 —— 一次把深色槽位换成「没那么浅」的磁贴（比如米白）会掉到 2
 // 以下，那就正是这一管要拦的。
 func TestTheTwoBrandLogoTilesAreNotTheSameImage(t *testing.T) {
+	t.Parallel()
 	root := repoRoot(t)
 	for _, dir := range []string{"pages/assets", "resources"} {
 		dark := brandTileOnHeader(t, filepath.Join(root, dir, "logo-dark.png"), ui.RGB(0, 0, 0))

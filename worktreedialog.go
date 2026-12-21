@@ -265,11 +265,22 @@ func (a *app) removeWorktreeNow(path string, force bool) {
 	anchor := a.repoPath
 	a.startOp(gitrepo.OpWorktree, T("正在移除 Worktree", "Removing worktree"),
 		func(ctx context.Context, repo *gitrepo.Repo) (string, error) {
+			main := repo.Root
 			if wts, err := repo.Worktrees(ctx); err == nil {
 				for _, w := range wts {
 					if w.Main {
-						anchor = w.Path
+						main = w.Path
 					}
+				}
+			}
+			anchor = main
+			// 不能站在待删目录里跑 `git worktree remove`：子进程的工作目录
+			// 就是那个目录时，Windows 不让它被删，换来的是一句
+			// "Permission denied"。当前项目正好是要删的 worktree 时（最
+			// 常见的那种），把命令挑到主工作区去发。
+			if !sameRepo(main, repo.Root) {
+				if alt, err := gitrepo.Open(ctx, main); err == nil {
+					repo = alt
 				}
 			}
 			return T("已移除 Worktree ", "Removed worktree ") + path, repo.RemoveWorktree(ctx, path, force)

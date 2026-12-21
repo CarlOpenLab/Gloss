@@ -15,6 +15,7 @@ import (
 //
 // 设置不在这张表里：它是自己的窗口（issue #7 问题四），见下面那条。
 func TestFormDialogsSurviveBackdropClick(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name string
 		open func(a *app)
@@ -83,6 +84,7 @@ func TestSettingsWindowSurvivesBackdropClick(t *testing.T) {
 
 // 「编辑代码」对话框：没保存的改动不该被背景上误触的一下丢掉。
 func TestCodeEditorDialogSurvivesBackdropClick(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	tt.Frame()
@@ -123,6 +125,7 @@ func TestCodeEditorDialogSurvivesBackdropClick(t *testing.T) {
 // 「表单类粘住」不是「全都粘住」—— 确认框点背景本来就是「取消」，文件历史和
 // 风险预检只是看，没有会丢的东西。哪一天有人把它们也改成粘的，这条会红。
 func TestConfirmAndViewerDialogsStillCloseOnBackdropClick(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name string
 		open func(a *app)

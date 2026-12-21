@@ -13,6 +13,7 @@ import (
 
 // 储藏工作区改动对话框：保存储藏、包含未跟踪文件、说明文字。
 func TestStashSaveModal(t *testing.T) {
+	t.Parallel()
 	dir := dirtyRepoDir(t)
 	writeFile(t, filepath.Join(dir, "untracked.txt"), "未跟踪的新文件\n")
 	a := loadApp(t, dir)
@@ -72,6 +73,7 @@ func TestStashSaveModal(t *testing.T) {
 
 // 在干净工作区尝试储藏：Git 报错并提示，对话框保留并展示错误横幅。
 func TestStashSaveModalCleanRepoShowsFailure(t *testing.T) {
+	t.Parallel()
 	a := branchApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	tt.Frame()
@@ -97,6 +99,7 @@ func TestStashSaveModalCleanRepoShowsFailure(t *testing.T) {
 
 // 侧栏储藏右键菜单：包含应用、取出、丢弃、复制储藏名。
 func TestStashContextMenuItems(t *testing.T) {
+	t.Parallel()
 	a := stashApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	tt.Frame()
@@ -129,6 +132,7 @@ func TestStashContextMenuItems(t *testing.T) {
 
 // 应用储藏（Apply）：工作区恢复改动，储藏本身依然保留在列表中。
 func TestStashApply(t *testing.T) {
+	t.Parallel()
 	a := stashApp(t)
 	dir := a.repoPath
 	tt := ui.NewTester(a.view, 1280, 860)
@@ -161,6 +165,7 @@ func TestStashApply(t *testing.T) {
 
 // 取出储藏（Pop）：工作区恢复改动，储藏从列表中删除。
 func TestStashPop(t *testing.T) {
+	t.Parallel()
 	a := stashApp(t)
 	dir := a.repoPath
 	tt := ui.NewTester(a.view, 1280, 860)
@@ -193,6 +198,7 @@ func TestStashPop(t *testing.T) {
 
 // 丢弃储藏（Drop）：弹出确认对话框，确认后彻底删除。
 func TestStashDropPromptAndConfirm(t *testing.T) {
+	t.Parallel()
 	a := stashApp(t)
 	dir := a.repoPath
 	tt := ui.NewTester(a.view, 1280, 860)
@@ -230,6 +236,7 @@ func TestStashDropPromptAndConfirm(t *testing.T) {
 
 // 修改上次提交（Amend）：勾选修改上次提交，预填上次提交信息，提交后提交总数不变。
 func TestCommitAmend(t *testing.T) {
+	t.Parallel()
 	dir := dirtyRepoDir(t)
 	// dirtyRepoDir 已经有一个初始提交 "init"，且 a.go 有未暂存改动
 	a := loadApp(t, dir)
@@ -292,6 +299,7 @@ func TestCommitAmend(t *testing.T) {
 
 // 仅修改提交信息（无暂存文件时 Amend）：允许直接提交更新信息。
 func TestCommitAmendWithoutStagedFiles(t *testing.T) {
+	t.Parallel()
 	a := branchApp(t)
 	dir := a.repoPath
 	tt := ui.NewTester(a.view, 1280, 860)

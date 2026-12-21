@@ -76,6 +76,7 @@ func repoRoot(t *testing.T) string {
 // 这份清单就是 build/windows-amd64 在一次真实发布后的样子（v0.3.32）：
 // 除 Gloss.exe 和 ghostty-vt.dll 之外的九项都不该出现。
 func TestPortableZipKeepsOnlyWhatRuns(t *testing.T) {
+	t.Parallel()
 	got := runPortableZip(t,
 		"Gloss.exe",
 		"ghostty-vt.dll",
@@ -106,6 +107,7 @@ func TestPortableZipKeepsOnlyWhatRuns(t *testing.T) {
 // 依次找资源目录、exe 旁边、用户缓存，exe 旁边那份是唯一一定在的。少了
 // 它，便携包一开终端就起不来。
 func TestPortableZipKeepsTheDLL(t *testing.T) {
+	t.Parallel()
 	got := runPortableZip(t, "Gloss.exe", "ghostty-vt.dll")
 	want := []string{"Gloss.exe", "ghostty-vt.dll"}
 	if len(got) != len(want) {
@@ -126,6 +128,7 @@ func TestPortableZipKeepsTheDLL(t *testing.T) {
 // mygo build 刚跑完，exe 一定在；这里防的是将来改了脚本、把 exe 从清单
 // 里漏掉。
 func TestPortableZipFailsWithoutAnExe(t *testing.T) {
+	t.Parallel()
 	stage := t.TempDir()
 	if err := os.WriteFile(filepath.Join(stage, "ghostty-vt.dll"), []byte("x"), 0o644); err != nil {
 		t.Fatal(err)

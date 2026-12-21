@@ -26,6 +26,7 @@ func worktreeApp(t *testing.T) (*app, string) {
 
 // 被别的 worktree 检出的分支行带 WT 芯片；当前分支只有 HEAD，不叠加。
 func TestRefRowShowsWTForOtherWorktree(t *testing.T) {
+	t.Parallel()
 	a, wt := worktreeApp(t)
 	tt := ui.NewTester(a.view, 1280, 900)
 	tt.Frame()
@@ -52,6 +53,7 @@ func TestRefRowShowsWTForOtherWorktree(t *testing.T) {
 // 分支右键菜单：被占用的分支给「打开所在 Worktree」「移除 Worktree…」，
 // 空闲分支给「在新 Worktree 中检出…」；「打开」真的切到那个项目。
 func TestLocalBranchMenuOffersWorktreeActions(t *testing.T) {
+	t.Parallel()
 	a, wt := worktreeApp(t)
 	runGit(t, a.repoPath, "branch", "free")
 	a.loadRefs()
@@ -94,6 +96,7 @@ func TestLocalBranchMenuOffersWorktreeActions(t *testing.T) {
 // 被别的 worktree 占用的分支：planCheckout 给出 noop 和说明，checkoutRef
 // 不发命令，HEAD 不动。
 func TestPlanCheckoutBlockedForWorktreeOccupiedBranch(t *testing.T) {
+	t.Parallel()
 	a, wt := worktreeApp(t)
 	ref := *a.refByFull["refs/heads/topic"]
 
@@ -119,6 +122,7 @@ func TestPlanCheckoutBlockedForWorktreeOccupiedBranch(t *testing.T) {
 
 // refsDirty 的项目切回来时重读引用并清掉标记。
 func TestRefsDirtyReloadsOnSwitchBack(t *testing.T) {
+	t.Parallel()
 	a, _ := worktreeApp(t)
 	a.openInNewTab(a.repoPath)
 	other := newRepoDir(t)
@@ -159,6 +163,7 @@ func TestRefsDirtyReloadsOnSwitchBack(t *testing.T) {
 // worktree 操作之后，同一仓库的所有项目（主工作区 + 各个 linked worktree）
 // 都该标 refsDirty；别的仓库不受影响。
 func TestMarkRefsDirtyForSameRepoProjects(t *testing.T) {
+	t.Parallel()
 	a, wt := worktreeApp(t)
 	a.openInNewTab(a.repoPath)
 	a.openInNewTab(wt)

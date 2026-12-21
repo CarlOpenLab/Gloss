@@ -257,20 +257,6 @@ func selectedSurface(e ui.Element, pal palette) ui.Element {
 	return e
 }
 
-// floatingSurface lifts menus and dialogs above the cards.
-func floatingSurface(e ui.Element, pal palette) ui.Element {
-	if pal.dark {
-		return darkSurfaceShadow(litSurfaceEdge(e, pal)).
-			Shadow(0, 16, 40, 0, pal.floatShadow)
-	}
-	// 浅色浮层和浅色卡片同一条规矩（见 raisedSurface）：只靠一层软阴影，
-	// 边在这片浅灰上就是一团化开的灰 —— 压在亚克力底上尤其糊。补一条
-	// 0 模糊 / 1 扩散的硬边，只画在外沿，不动布局。
-	return e.Shadow(0, 0, 0, 1, pal.cardBorder).
-		Shadow(0, 1, 3, 0, pal.cardShadow).
-		Shadow(0, 16, 40, 0, pal.floatShadow)
-}
-
 // popoverSurface gives menus a crisp macOS 26 Liquid Glass sheen with a lean,
 // GPU-friendly shadow.
 func popoverSurface(e ui.Element, pal palette) ui.Element {
@@ -410,10 +396,6 @@ func shellIconElement(c *ui.Context, pal palette, label, tip string, icon *ui.SV
 		drawIcon(c, icon, 15, col)
 	})
 	return btn
-}
-
-func shellDivider(c *ui.Context, pal palette) {
-	ui.Box(c).Height(1).FillWidth().Shrink(0).Background(pal.hairline)
 }
 
 func shellSectionLabel(c *ui.Context, pal palette, label string) {

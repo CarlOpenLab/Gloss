@@ -35,6 +35,7 @@ func gitExpectFail(t *testing.T, dir string, args ...string) {
 
 // 干净的仓库不该凭空「卡住」。
 func TestPendingNoneWhenClean(t *testing.T) {
+	t.Parallel()
 	r := tempRepo(t)
 	m, err := r.Load(context.Background())
 	if err != nil {
@@ -46,6 +47,7 @@ func TestPendingNoneWhenClean(t *testing.T) {
 }
 
 func TestPendingMergeConflict(t *testing.T) {
+	t.Parallel()
 	r := conflictRepo(t)
 	ctx := context.Background()
 	topicSha := strings.TrimSpace(gitOut(t, r.Root, "rev-parse", "topic"))
@@ -70,6 +72,7 @@ func TestPendingMergeConflict(t *testing.T) {
 // 版本会同时留下 CHERRY_PICK_HEAD —— 判错一个，用户点的「继续」发出的
 // 就是 git cherry-pick --continue。
 func TestPendingRebaseConflict(t *testing.T) {
+	t.Parallel()
 	r := conflictRepo(t)
 	ctx := context.Background()
 	onto := strings.TrimSpace(gitOut(t, r.Root, "rev-parse", "main"))
@@ -103,6 +106,7 @@ func TestPendingRebaseConflict(t *testing.T) {
 // 老版本 git 的变基会同时留下 rebase-merge/ 和 CHERRY_PICK_HEAD；这里
 // 手工补一个 CHERRY_PICK_HEAD，探测必须仍然先认 rebase。
 func TestPendingRebaseBeatsCherryPickHead(t *testing.T) {
+	t.Parallel()
 	r := conflictRepo(t)
 	git(t, r.Root, "checkout", "-q", "topic")
 	gitExpectFail(t, r.Root, "rebase", "main")
@@ -114,6 +118,7 @@ func TestPendingRebaseBeatsCherryPickHead(t *testing.T) {
 }
 
 func TestPendingCherryPickConflict(t *testing.T) {
+	t.Parallel()
 	r := conflictRepo(t)
 	ctx := context.Background()
 	topicSha := strings.TrimSpace(gitOut(t, r.Root, "rev-parse", "topic"))
@@ -132,6 +137,7 @@ func TestPendingCherryPickConflict(t *testing.T) {
 }
 
 func TestPendingRevertConflict(t *testing.T) {
+	t.Parallel()
 	r := tempRepo(t)
 	ctx := context.Background()
 	write(t, filepath.Join(r.Root, "a.txt"), "one\nA\ntwo\nthree\n")
@@ -154,6 +160,7 @@ func TestPendingRevertConflict(t *testing.T) {
 // git am 也住在 rebase-apply/ 里，靠目录里有没有 applying 文件区别于
 // 变基的 apply 后端（实测）。用户在终端里 am 到一半，界面也得认出来。
 func TestPendingAm(t *testing.T) {
+	t.Parallel()
 	r := tempRepo(t)
 	ctx := context.Background()
 
@@ -190,6 +197,7 @@ func TestPendingAm(t *testing.T) {
 // Continue 撞冲突解完的文件：合并没有挂编辑器（GIT_EDITOR=true 兜底），
 // 直接用 MERGE_MSG 完成 —— 这条测试要是挂住，就说明那个兜底没生效。
 func TestContinueMergeAfterResolve(t *testing.T) {
+	t.Parallel()
 	r := conflictRepo(t)
 	ctx := context.Background()
 	gitExpectFail(t, r.Root, "merge", "topic")
@@ -218,6 +226,7 @@ func TestContinueMergeAfterResolve(t *testing.T) {
 }
 
 func TestContinueRebaseAfterResolve(t *testing.T) {
+	t.Parallel()
 	r := conflictRepo(t)
 	ctx := context.Background()
 	git(t, r.Root, "checkout", "-q", "topic")
@@ -245,6 +254,7 @@ func TestContinueRebaseAfterResolve(t *testing.T) {
 }
 
 func TestContinueCherryPickAfterResolve(t *testing.T) {
+	t.Parallel()
 	r := conflictRepo(t)
 	ctx := context.Background()
 	gitExpectFail(t, r.Root, "cherry-pick", "topic")
@@ -263,6 +273,7 @@ func TestContinueCherryPickAfterResolve(t *testing.T) {
 }
 
 func TestAbortMergeRestores(t *testing.T) {
+	t.Parallel()
 	r := conflictRepo(t)
 	ctx := context.Background()
 	before := head(t, r.Root)
@@ -281,6 +292,7 @@ func TestAbortMergeRestores(t *testing.T) {
 
 // 变基中止不只是「回退」，还得把 HEAD 从分离态接回原来的分支。
 func TestAbortRebaseReturnsToBranch(t *testing.T) {
+	t.Parallel()
 	r := conflictRepo(t)
 	ctx := context.Background()
 	git(t, r.Root, "checkout", "-q", "topic")
@@ -301,6 +313,7 @@ func TestAbortRebaseReturnsToBranch(t *testing.T) {
 // 跳过 = 丢掉这一步：topic 唯一的提交撞了冲突被跳过，变基完成时
 // topic 落在 main 上，那条提交不进历史。
 func TestSkipDropsReplayedCommit(t *testing.T) {
+	t.Parallel()
 	r := conflictRepo(t)
 	ctx := context.Background()
 	mainSha := strings.TrimSpace(gitOut(t, r.Root, "rev-parse", "main"))
@@ -322,6 +335,7 @@ func TestSkipDropsReplayedCommit(t *testing.T) {
 }
 
 func TestSkipMergeRefused(t *testing.T) {
+	t.Parallel()
 	r := tempRepo(t)
 	if err := r.Skip(context.Background(), PendingMerge); err == nil {
 		t.Fatal("git merge 没有 --skip，这扇门该被关上")
@@ -332,6 +346,7 @@ func TestSkipMergeRefused(t *testing.T) {
 // 卡住的探测（纯 stat 标记文件）才不会在每个 worktree 里失灵；而且探测
 // 按 gitdir 各算各的：worktree 里合并中，主工作区不该跟着「卡住」。
 func TestGitDirAndPendingInLinkedWorktree(t *testing.T) {
+	t.Parallel()
 	r := conflictRepo(t)
 	ctx := context.Background()
 

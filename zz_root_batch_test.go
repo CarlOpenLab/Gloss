@@ -76,6 +76,7 @@ func rootDirRows(a *app) []*filetree.Node {
 
 // 树根上得有目录行：根下的文件是它的子节点，右键它能批量。
 func TestRootDirRowWrapsRootFiles(t *testing.T) {
+	t.Parallel()
 	a, _ := rootApp(t)
 
 	roots := rootDirRows(a)
@@ -95,6 +96,7 @@ func TestRootDirRowWrapsRootFiles(t *testing.T) {
 // 右键仓库根目录行：该有「全部暂存 / 全部取消暂存 / 全部放弃变更」，计数把根下
 // 三种未暂存取齐，已暂存的不算进「全部暂存」。
 func TestRootDirMenuHasBatchItems(t *testing.T) {
+	t.Parallel()
 	a, tt := rootApp(t)
 	items := rightClickRootDir(t, a, tt)
 
@@ -116,6 +118,7 @@ func TestRootDirMenuHasBatchItems(t *testing.T) {
 
 // 对着仓库根「全部暂存」：根下未暂存的三个一起进 index，一个不漏。
 func TestRootDirMenuStagesRootFiles(t *testing.T) {
+	t.Parallel()
 	a, tt := rootApp(t)
 	rightClickRootDir(t, a, tt)
 	if err := tt.ChooseMenuItem("全部暂存（3 个文件）"); err != nil {
@@ -136,6 +139,7 @@ func TestRootDirMenuStagesRootFiles(t *testing.T) {
 // 对着仓库根「全部取消暂存」：已暂存的退回未暂存，没暂存的原样不动，
 // 一直干净的那个不该被卷进来。
 func TestRootDirMenuUnstagesRootFiles(t *testing.T) {
+	t.Parallel()
 	a, tt := rootApp(t)
 	rightClickRootRow(t, a, tt, true)
 	if err := tt.ChooseMenuItem("全部取消暂存（1 个文件）"); err != nil {
@@ -158,6 +162,7 @@ func TestRootDirMenuUnstagesRootFiles(t *testing.T) {
 // 对着仓库根「全部放弃变更」要先问一句，确认后未暂存的三个都没了，
 // 已暂存的那个一个字都不丢。
 func TestRootDirMenuDiscardsRootFiles(t *testing.T) {
+	t.Parallel()
 	a, tt := rootApp(t)
 	rightClickRootDir(t, a, tt)
 	if err := tt.ChooseMenuItem("全部放弃变更…（3 个文件）"); err != nil {
@@ -198,6 +203,7 @@ func TestRootDirMenuDiscardsRootFiles(t *testing.T) {
 
 // 一个文件都没变的仓库不该凭空多出一行来。
 func TestRootDirRowAbsentWhenClean(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	if resolved, err := filepath.EvalSymlinks(dir); err == nil {
 		dir = resolved
@@ -220,6 +226,7 @@ func TestRootDirRowAbsentWhenClean(t *testing.T) {
 
 // 根下的文件和子目录里的文件同时在时，两边各自批量，互不干扰。
 func TestRootAndNestedDirsEachBatchTheirOwn(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	if resolved, err := filepath.EvalSymlinks(dir); err == nil {
 		dir = resolved
@@ -270,6 +277,7 @@ func TestRootAndNestedDirsEachBatchTheirOwn(t *testing.T) {
 // 分组态（已暂存 + 未暂存各一段）下根目录行照样在：它是未暂存那一组的子节点，
 // 计数只数未暂存那几个。
 func TestRootDirRowUnderGrouping(t *testing.T) {
+	t.Parallel()
 	a, tt := rootApp(t)
 	items := rightClickRootDir(t, a, tt)
 	if !menuHas(items, "全部暂存（3 个文件）") {
@@ -282,6 +290,7 @@ func TestRootDirRowUnderGrouping(t *testing.T) {
 
 // 多选：Cmd 点两个根下的文件，两个都是选中态。
 func TestCmdClickSelectsMultipleRootFiles(t *testing.T) {
+	t.Parallel()
 	a, tt := rootApp(t)
 	before := a.fileSel
 
@@ -309,6 +318,7 @@ func TestCmdClickSelectsMultipleRootFiles(t *testing.T) {
 
 // 多选之后批量暂存：选中的两个进 index，没选中的一个都不动。
 func TestCmdClickThenStageSelected(t *testing.T) {
+	t.Parallel()
 	a, tt := rootApp(t)
 
 	clickRow(t, tt, "mod.go", ui.Cmd)
@@ -330,6 +340,7 @@ func TestCmdClickThenStageSelected(t *testing.T) {
 
 // 多选之后批量放弃：只丢选中的那两个，先问一句。
 func TestCmdClickThenDiscardSelected(t *testing.T) {
+	t.Parallel()
 	a, tt := rootApp(t)
 
 	clickRow(t, tt, "mod.go", ui.Cmd)
@@ -362,6 +373,7 @@ func TestCmdClickThenDiscardSelected(t *testing.T) {
 // 没有多选时，批量动作退回单文件那一套（不能对着空选中集动手，也不能一把
 // 把整个仓库都暂存了）。
 func TestBatchActionsFallBackToSingleSelection(t *testing.T) {
+	t.Parallel()
 	a, tt := rootApp(t)
 
 	clickRow(t, tt, "mod.go", 0)
@@ -381,6 +393,7 @@ func TestBatchActionsFallBackToSingleSelection(t *testing.T) {
 
 // 选中跟着文件走，不跟着行走：筛选之后树重建、行全变了，选中的还是那批文件。
 func TestSelectionFollowsFilesNotRows(t *testing.T) {
+	t.Parallel()
 	a, tt := rootApp(t)
 
 	clickRow(t, tt, "mod.go", ui.Cmd)
@@ -405,6 +418,7 @@ func TestSelectionFollowsFilesNotRows(t *testing.T) {
 
 // 选中的文件被丢掉之后，选中集该把它放掉 —— 不能留着指向一个已经不存在的文件。
 func TestSelectionDropsDiscardedFiles(t *testing.T) {
+	t.Parallel()
 	a, tt := rootApp(t)
 
 	clickRow(t, tt, "mod.go", ui.Cmd)
@@ -537,11 +551,4 @@ func rowKeys(rows []filetree.Row) []string {
 		out[i] = r.Node.Key
 	}
 	return out
-}
-
-// rowRect 找某一行的矩形。同名的行（同一个名字出现在已暂存和未暂存两段）取
-// 第一个。
-func rowRect(t *testing.T, tt *ui.Tester, name string) (ui.Rect, bool) {
-	t.Helper()
-	return tt.Find(name)
 }

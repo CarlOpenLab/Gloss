@@ -125,15 +125,6 @@ func wsFileByPath(files []gitrepo.File, path string) *gitrepo.File {
 	return nil
 }
 
-// workspaceFile 是编辑器该显示的那个文件。没选中时返回 false，编辑器显示
-// 空态。
-func (a *app) workspaceFile() (gitrepo.File, bool) {
-	if a.wsSel < 0 || a.wsSel >= len(a.wsFiles) {
-		return gitrepo.File{}, false
-	}
-	return a.wsFiles[a.wsSel], true
-}
-
 // changedWorkspaceCount 是工作区里改过的文件数（那一栏脚上的「已改动」）。
 func (a *app) changedWorkspaceCount() int {
 	n := 0

@@ -39,6 +39,7 @@ func workspaceApp(t *testing.T) *app {
 // 两个列表各记各的：编辑器栏那份来自 git ls-files（整个工作区），改动栏那份
 // 来自状态。切换视图不该把一份列表的筛选词或选中带到另一份上去。
 func TestWorkspaceListAndChangedListAreSeparate(t *testing.T) {
+	t.Parallel()
 	a := workspaceApp(t)
 	settle(t, a)
 
@@ -59,6 +60,7 @@ func TestWorkspaceListAndChangedListAreSeparate(t *testing.T) {
 // 编辑器视图的左栏是整份工作区：没改过的文件也在，并且点得开 —— 它读的是
 // 工作区里那份内容。改动栏仍然是「只有改动」。
 func TestEditorViewListsWholeWorkspace(t *testing.T) {
+	t.Parallel()
 	a := workspaceApp(t)
 	a.setViewMode(viewModeEditor)
 	settle(t, a)
@@ -104,6 +106,7 @@ func TestEditorViewListsWholeWorkspace(t *testing.T) {
 // 工作区树把每个文件的状态带进来（treeRowIn 据此上色）：改过的 a.go 是 M，
 // new.go 是新增的未跟踪文件，没动过的不带状态 —— 于是「有色」本身成为信息。
 func TestWorkspaceTreeCarriesStatusForColor(t *testing.T) {
+	t.Parallel()
 	a := workspaceApp(t)
 	a.setViewMode(viewModeEditor)
 	settle(t, a)
@@ -130,6 +133,7 @@ func TestWorkspaceTreeCarriesStatusForColor(t *testing.T) {
 // 每个改动过的都挂一枚字母加两个数字，扫下来全是噪声。改动栏反过来，字母和
 // 增删行数正是那里要读的东西（见 rowSpec.plain）。
 func TestWorkspaceTreeRowsArePlain(t *testing.T) {
+	t.Parallel()
 	a := workspaceApp(t)
 	a.setViewMode(viewModeEditor)
 	settle(t, a)
@@ -211,6 +215,7 @@ func TestWorkspaceTreeRowsArePlain(t *testing.T) {
 // 目录行取子树里最重的那一档上色：冲突 > 删除 > 修改 > 新增，且只含没动过
 // 的文件的目录不上色 —— 不然目录链会一路绿到底，把「这儿动过」指错地方。
 func TestDirChangeStatusPicksUrgentChild(t *testing.T) {
+	t.Parallel()
 	mk := func(p string, st gitrepo.Status) gitrepo.File {
 		return gitrepo.File{FileDiff: diff.FileDiff{NewPath: p}, Status: st}
 	}
@@ -249,6 +254,7 @@ func TestDirChangeStatusPicksUrgentChild(t *testing.T) {
 // 选一个没改过的文件，编辑器照样把它读进来 —— 这是「编辑器看整个工作区」
 // 的意义所在。
 func TestEditorViewOpensUnchangedFile(t *testing.T) {
+	t.Parallel()
 	a := workspaceApp(t)
 	a.setViewMode(viewModeEditor)
 	settle(t, a)
@@ -276,6 +282,7 @@ func TestEditorViewOpensUnchangedFile(t *testing.T) {
 
 // 编辑器栏的筛选只筛那一栏：改动栏的列表和它自己的筛选词都不受影响。
 func TestWorkspaceFilterStaysInItsOwnPane(t *testing.T) {
+	t.Parallel()
 	a := workspaceApp(t)
 	a.setViewMode(viewModeEditor)
 	settle(t, a)
@@ -308,6 +315,7 @@ func TestWorkspaceFilterStaysInItsOwnPane(t *testing.T) {
 
 // 列表重建之后选中的文件按路径找回来，不能因为下标变了就指到别的文件上。
 func TestWorkspaceSelectionSurvivesReload(t *testing.T) {
+	t.Parallel()
 	a := workspaceApp(t)
 	a.setViewMode(viewModeEditor)
 	settle(t, a)
@@ -337,6 +345,7 @@ func TestWorkspaceSelectionSurvivesReload(t *testing.T) {
 // 改过的沿用状态那份，同一路径两段只留一行（留未暂存那份），索引里删掉的
 // 文件也要留住。
 func TestWorkspaceFilesMergeRules(t *testing.T) {
+	t.Parallel()
 	m := &gitrepo.Model{
 		Files: []gitrepo.File{
 			{

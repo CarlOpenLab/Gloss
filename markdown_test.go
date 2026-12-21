@@ -47,6 +47,7 @@ func spanFor(blocks []mdBlock, sub string) (ui.Span, bool) {
 
 // 渲染不能吃掉内容：所有非语法字符都要原样出现在片段里。
 func TestMarkdownKeepsAllText(t *testing.T) {
+	t.Parallel()
 	src := "第一行普通文字\n\n- 要点一\n- 要点二\n\n**加粗** 和 `代码`\n"
 	got := renderMD(mdBlocks(src, testMD))
 
@@ -61,6 +62,7 @@ func TestMarkdownKeepsAllText(t *testing.T) {
 }
 
 func TestMarkdownBold(t *testing.T) {
+	t.Parallel()
 	s, ok := spanFor(mdBlocks("这是**重点**内容", testMD), "重点")
 	if !ok {
 		t.Fatalf("找不到加粗片段：%+v", mdBlocks("这是**重点**内容", testMD))
@@ -74,6 +76,7 @@ func TestMarkdownBold(t *testing.T) {
 }
 
 func TestMarkdownInlineCode(t *testing.T) {
+	t.Parallel()
 	s, ok := spanFor(mdBlocks("调用 `expandTabs()` 展开", testMD), "expandTabs")
 	if !ok {
 		t.Fatalf("找不到行内代码片段：%+v", mdBlocks("调用 `expandTabs()` 展开", testMD))
@@ -89,6 +92,7 @@ func TestMarkdownInlineCode(t *testing.T) {
 // 代码块整段用等宽字体，而且不再解析里面的语法记号 ——
 // 代码里的 * 和 ` 是代码本身，不是格式。
 func TestMarkdownCodeFence(t *testing.T) {
+	t.Parallel()
 	src := "看这段：\n```go\nx := a * b\nfmt.Println(\"`\")\n```\n结束"
 	blocks := mdBlocks(src, testMD)
 
@@ -118,6 +122,7 @@ func TestMarkdownCodeFence(t *testing.T) {
 
 // 代码块里的空行和缩进是代码的一部分，不能当分块的空行处理。
 func TestMarkdownCodeKeepsBlankLines(t *testing.T) {
+	t.Parallel()
 	src := "```\nfunc a() {\n\n\treturn\n}\n```"
 	blocks := mdBlocks(src, testMD)
 	if len(blocks) != 1 || blocks[0].kind != mdCode {
@@ -130,6 +135,7 @@ func TestMarkdownCodeKeepsBlankLines(t *testing.T) {
 
 // 围栏没闭合时（模型忘了收尾），攒下的代码也要放出来。
 func TestMarkdownUnclosedFence(t *testing.T) {
+	t.Parallel()
 	blocks := mdBlocks("看：\n```\nx := 1", testMD)
 	got := renderMD(blocks)
 	if !strings.Contains(got, "x := 1") {
@@ -138,6 +144,7 @@ func TestMarkdownUnclosedFence(t *testing.T) {
 }
 
 func TestMarkdownList(t *testing.T) {
+	t.Parallel()
 	for _, src := range []string{"- 第一点", "* 第一点", "+ 第一点", "1. 第一点", "2) 第一点"} {
 		blocks := mdBlocks(src, testMD)
 		if len(blocks) != 1 || blocks[0].kind != mdBullet {
@@ -159,6 +166,7 @@ func TestMarkdownList(t *testing.T) {
 
 // 连续的列表项各自成块，中间的空行不算数。
 func TestMarkdownListItemsAreSeparateBlocks(t *testing.T) {
+	t.Parallel()
 	blocks := mdBlocks("- 甲\n- 乙\n- 丙", testMD)
 	if len(blocks) != 3 {
 		t.Fatalf("三个列表项应该切出三块，得到 %d：%+v", len(blocks), blocks)
@@ -171,6 +179,7 @@ func TestMarkdownListItemsAreSeparateBlocks(t *testing.T) {
 }
 
 func TestMarkdownHeading(t *testing.T) {
+	t.Parallel()
 	blocks := mdBlocks("## 变更目的", testMD)
 	if len(blocks) != 1 || blocks[0].kind != mdHead {
 		t.Fatalf("没认成标题：%+v", blocks)
@@ -189,6 +198,7 @@ func TestMarkdownHeading(t *testing.T) {
 
 // 引用的内容整体压暗一档，和正文分得开。
 func TestMarkdownQuote(t *testing.T) {
+	t.Parallel()
 	blocks := mdBlocks("> 别人的注释", testMD)
 	if len(blocks) != 1 || blocks[0].kind != mdQuote {
 		t.Fatalf("没认成引用：%+v", blocks)
@@ -204,6 +214,7 @@ func TestMarkdownQuote(t *testing.T) {
 
 // 语法用错（星号不成对）时按字面显示，不能把后面的内容吃掉。
 func TestMarkdownUnpairedMarkers(t *testing.T) {
+	t.Parallel()
 	for _, src := range []string{"这是 * 号", "**没闭合", "`没闭合", "a ** b * c"} {
 		got := renderMD(mdBlocks(src, testMD))
 		for _, part := range strings.Fields(strings.NewReplacer("*", " ", "`", " ").Replace(src)) {
@@ -216,6 +227,7 @@ func TestMarkdownUnpairedMarkers(t *testing.T) {
 
 // 首尾的空行不留块，卡片不会顶着一个空白开头；段落之间要分成两块。
 func TestMarkdownTrimsBlankEdges(t *testing.T) {
+	t.Parallel()
 	blocks := mdBlocks("\n\n正文\n\n\n", testMD)
 	if len(blocks) == 0 {
 		t.Fatal("内容全被当成空行了")
@@ -230,6 +242,7 @@ func TestMarkdownTrimsBlankEdges(t *testing.T) {
 
 // 空输入不能崩，也不能吐出垃圾块。
 func TestMarkdownEmpty(t *testing.T) {
+	t.Parallel()
 	if blocks := mdBlocks("", testMD); len(blocks) != 0 {
 		t.Errorf("空输入应该没有块：%+v", blocks)
 	}

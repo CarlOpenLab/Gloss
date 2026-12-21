@@ -13,6 +13,7 @@ import (
 // 每两秒一次的 git status / show-ref 会让黑框一闪一闪。这条用例盯住两个
 // 子进程入口都带上了隐藏窗口的标志。
 func TestChildCommandsHideConsoleWindow(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	cases := []struct {
 		name string

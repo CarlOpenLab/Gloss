@@ -29,6 +29,7 @@ func twoCommitRepo(t *testing.T) *Repo {
 
 // 拣选把那条提交的内容重放到当前分支上（HEAD 动、原提交还在）。
 func TestCherryPickReplaysCommit(t *testing.T) {
+	t.Parallel()
 	r := twoCommitRepo(t)
 	ctx := context.Background()
 
@@ -57,6 +58,7 @@ func TestCherryPickReplaysCommit(t *testing.T) {
 
 // 回退生成一条反向提交：内容回到那条提交之前，原提交仍然在历史里。
 func TestRevertIsInverse(t *testing.T) {
+	t.Parallel()
 	r := twoCommitRepo(t)
 	ctx := context.Background()
 	second := revOut(t, r.Root, "rev-parse", "HEAD")
@@ -78,6 +80,7 @@ func TestRevertIsInverse(t *testing.T) {
 
 // 重置三档的区别：分支都挪回去，丢到哪一层不一样。
 func TestResetModes(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 
 	t.Run("soft 把改动留在暂存区", func(t *testing.T) {
@@ -135,6 +138,7 @@ func TestResetModes(t *testing.T) {
 // 的合并连同冲突一起抹掉（MERGE_HEAD 消失、工作区回到 HEAD）。所以提交
 // 右键菜单在 Pending 里把重置整条灰掉 —— 哪天想放开，得先看这条。
 func TestResetHardSilentlyClearsMerge(t *testing.T) {
+	t.Parallel()
 	r := conflictRepo(t)
 	ctx := context.Background()
 	gitExpectFail(t, r.Root, "merge", "topic")
@@ -155,6 +159,7 @@ func TestResetHardSilentlyClearsMerge(t *testing.T) {
 
 // 检出某个提交：HEAD 分离，内容就是那个提交的样子。
 func TestCheckoutDetach(t *testing.T) {
+	t.Parallel()
 	r := twoCommitRepo(t)
 	ctx := context.Background()
 	first := revOut(t, r.Root, "rev-parse", "HEAD~1")
@@ -172,6 +177,7 @@ func TestCheckoutDetach(t *testing.T) {
 
 // 建分支：不切的话 HEAD 不动；切的话用 checkout -b 一步到位。
 func TestCreateBranch(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 
 	t.Run("不切换", func(t *testing.T) {

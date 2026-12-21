@@ -140,23 +140,6 @@ func (a *app) pendingText(conflicts int) (title, hint string) {
 	return title, hint
 }
 
-// rebaseLabel 是变基期间那句「正在变基 topic → main（第 1/2 步）」，
-// 分支芯片和状态条共用一句 —— 两处各写各的，迟早一处改了另一处没改。
-func (a *app) rebaseLabel() string {
-	p := a.pending
-	s := "正在变基"
-	if p.Branch != "" {
-		s += " " + p.Branch
-	}
-	if onto := a.refNameFor(p.Onto); onto != "" {
-		s += " → " + onto
-	}
-	if p.Total > 0 {
-		s += fmt.Sprintf("（第 %d/%d 步）", p.Step, p.Total)
-	}
-	return s
-}
-
 // refNameFor 给一个提交哈希找回它的人名：有本地分支指着它就用分支名，
 // 再退到远程分支/标签，都没有就显示短哈希。
 //

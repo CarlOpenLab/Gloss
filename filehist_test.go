@@ -38,6 +38,7 @@ func fileHistApp(t *testing.T) *app {
 // 打开文件历史：列出这个文件的提交（新的在前），点一条切到历史 tab 看它的
 // diff。
 func TestFileHistoryDialogJumpsToCommit(t *testing.T) {
+	t.Parallel()
 	a := fileHistApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	tt.Frame()
@@ -92,6 +93,7 @@ func TestFileHistoryDialogJumpsToCommit(t *testing.T) {
 
 // 从改动 tab 直接跳过去：工作区的文件列表要留着，切回来还在。
 func TestFileHistoryKeepsWorkFiles(t *testing.T) {
+	t.Parallel()
 	a := fileHistApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	tt.Frame()
@@ -124,6 +126,7 @@ func TestFileHistoryKeepsWorkFiles(t *testing.T) {
 // 历史里的提交不在当前那份列表里（历史长过一屏，或者看的是别的分支）：
 // 把历史切到「从这次提交开始看」，而不是什么都不做。
 func TestFileHistoryJumpOutsideCurrentLog(t *testing.T) {
+	t.Parallel()
 	a := fileHistApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	tt.Frame()
@@ -164,6 +167,7 @@ func TestFileHistoryJumpOutsideCurrentLog(t *testing.T) {
 
 // 从没提交过的文件：历史是空的，弹窗要说「还没有」，而不是转圈或者报错。
 func TestFileHistoryEmptyForUncommittedFile(t *testing.T) {
+	t.Parallel()
 	a := fileHistApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	tt.Frame()
@@ -188,6 +192,7 @@ func TestFileHistoryEmptyForUncommittedFile(t *testing.T) {
 
 // Esc 关掉弹窗，状态跟着清干净。
 func TestFileHistoryClosesOnEscape(t *testing.T) {
+	t.Parallel()
 	a := fileHistApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	tt.Frame()
@@ -215,6 +220,7 @@ func TestFileHistoryClosesOnEscape(t *testing.T) {
 // 文件名不同、内容一样：--follow 要跟得住（这里直接用 git 侧的读法钉住，
 // 界面只是把 FileLog 的结果摆出来）。
 func TestFileLogFollowsRename(t *testing.T) {
+	t.Parallel()
 	a := fileHistApp(t)
 	runGit(t, a.repoPath, "mv", "mod.go", "renamed.go")
 	runGit(t, a.repoPath, "commit", "-m", "rename mod")

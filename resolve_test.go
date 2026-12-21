@@ -66,6 +66,7 @@ func fileText(t *testing.T, dir, name string) string {
 // 正在重放那条提交的内容 —— 文案和事实一起钉住。照合并的习惯写「用我这
 // 边的」，用户点下去拿到的是别人的代码，而且毫无提示。
 func TestConflictCardResolvesTheirsInRebase(t *testing.T) {
+	t.Parallel()
 	a, dir := rebaseConflictApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	// 挑边那几颗按钮在改动区顶上那条（review.go）：先等它把冲突读出来。
@@ -102,6 +103,7 @@ func TestConflictCardResolvesTheirsInRebase(t *testing.T) {
 
 // 合并里的两边：「用当前分支的 / 用被并入的」，被并入的名字从引用表里找回来。
 func TestConflictCardLabelsFollowKind(t *testing.T) {
+	t.Parallel()
 	a, _ := mergeConflictApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	// 挑边那几颗按钮在改动区顶上那条（review.go）：先等它把冲突读出来。
@@ -130,6 +132,7 @@ func TestConflictCardLabelsFollowKind(t *testing.T) {
 // 点「用当前分支的」解决合并冲突：内容落地、卡片消失、状态条改口
 // 「合并还没收尾」—— 出路只剩「继续」。
 func TestConflictCardResolvesMergeOurs(t *testing.T) {
+	t.Parallel()
 	a, dir := mergeConflictApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	// 挑边那几颗按钮在改动区顶上那条（review.go）：先等它把冲突读出来。
@@ -160,6 +163,7 @@ func TestConflictCardResolvesMergeOurs(t *testing.T) {
 // 删除-修改：卡片要把「按下去是删除」提前说清，点「用被并入的」之后
 // 文件真的从工作区消失，未合并条目清零。
 func TestDeleteConflictSaysWhatTheButtonDoes(t *testing.T) {
+	t.Parallel()
 	a, dir := deleteConflictApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	// 挑边那几颗按钮在改动区顶上那条（review.go）：先等它把冲突读出来。
@@ -189,6 +193,7 @@ func TestDeleteConflictSaysWhatTheButtonDoes(t *testing.T) {
 // 文件行的右键菜单：卡片上那几颗按钮在这里再摆一份（外加「标记为已解决」），
 // 从文件列表就能动手，不用先滚到 diff 那边。
 func TestConflictMenuOnFileRow(t *testing.T) {
+	t.Parallel()
 	a, dir := mergeConflictApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	// 挑边那几颗按钮在改动区顶上那条（review.go）：先等它把冲突读出来。
@@ -215,6 +220,7 @@ func TestConflictMenuOnFileRow(t *testing.T) {
 
 // 「在编辑器打开」交给注入的打开器，拿到的是仓库里的绝对路径。
 func TestOpenInEditorReceivesAbsPath(t *testing.T) {
+	t.Parallel()
 	a, _ := mergeConflictApp(t)
 	var got string
 	a.openPath = func(p string) { got = p }
@@ -236,6 +242,7 @@ func TestOpenInEditorReceivesAbsPath(t *testing.T) {
 // 储藏撞的冲突没有可继续的步骤，但卡片照样能挑一边 —— ours 是当前分支，
 // theirs 是储藏里的那份。
 func TestStashConflictCardPicksStashedSide(t *testing.T) {
+	t.Parallel()
 	a, dir := stashConflictApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	// 挑边那几颗按钮在改动区顶上那条（review.go）：先等它把冲突读出来。
@@ -260,6 +267,7 @@ func TestStashConflictCardPicksStashedSide(t *testing.T) {
 
 // 栏脚数出还有几个冲突待解决；解决完就没有了。
 func TestFooterShowsConflictCount(t *testing.T) {
+	t.Parallel()
 	a, _ := mergeConflictApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	// 挑边那几颗按钮在改动区顶上那条（review.go）：先等它把冲突读出来。
@@ -282,6 +290,7 @@ func TestFooterShowsConflictCount(t *testing.T) {
 // 竞态：卡片是上一帧的，文件已经被解决过了 —— 点下去得到的是一句说得清
 // 的失败（「这个文件已经没有冲突了」），而不是静默地按旧状态覆盖。
 func TestResolveWhenAlreadyResolvedExplains(t *testing.T) {
+	t.Parallel()
 	a, dir := mergeConflictApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	// 挑边那几颗按钮在改动区顶上那条（review.go）：先等它把冲突读出来。

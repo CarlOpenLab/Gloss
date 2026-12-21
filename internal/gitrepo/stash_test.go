@@ -11,6 +11,7 @@ import (
 // 储藏与修改上次提交在 gitrepo 层的测试。
 
 func TestStashPushApplyPopDrop(t *testing.T) {
+	t.Parallel()
 	r := tempRepo(t)
 	ctx := context.Background()
 
@@ -98,6 +99,7 @@ func TestStashPushApplyPopDrop(t *testing.T) {
 }
 
 func TestCommitAmendAndLastCommitMessage(t *testing.T) {
+	t.Parallel()
 	r := twoCommitRepo(t)
 	ctx := context.Background()
 

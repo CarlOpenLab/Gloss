@@ -77,6 +77,7 @@ func screenText(tt *ui.Tester) string {
 // 未跟踪的图片：文件模型里是二进制（git 不认识它），改动区要摆出「新文件」
 // 那张图，而不是「二进制内容画不了」。
 func TestReviewPreviewsUntrackedImage(t *testing.T) {
+	t.Parallel()
 	a := testApp(t)
 	writeImage(t, a.repoPath, "assets/logo.png", 24, 16)
 	reloadTestApp(t, a)
@@ -119,6 +120,7 @@ func TestReviewPreviewsUntrackedImage(t *testing.T) {
 
 // 已跟踪的图片被改：两侧都要摆出来，尺寸各按各的版本。
 func TestReviewPreviewsBothSidesOfImage(t *testing.T) {
+	t.Parallel()
 	a := testApp(t)
 	writeImage(t, a.repoPath, "assets/logo.png", 20, 10)
 	runGit(t, a.repoPath, "add", "assets/logo.png")
@@ -157,6 +159,7 @@ func TestReviewPreviewsBothSidesOfImage(t *testing.T) {
 // 非图片的二进制文件仍然是「画不了」，但不要再说成「二进制内容」那么含糊 ——
 // 这条只确认它没有走图片预览。
 func TestReviewKeepsBinaryFileMessage(t *testing.T) {
+	t.Parallel()
 	a := testApp(t)
 	blob := append([]byte{0x00, 0x01, 0x02, 0x03}, bytes.Repeat([]byte{0x7f}, 64)...)
 	if err := os.WriteFile(filepath.Join(a.repoPath, "blob.bin"), blob, 0o644); err != nil {
@@ -180,6 +183,7 @@ func TestReviewKeepsBinaryFileMessage(t *testing.T) {
 
 // 编辑器视图：左边选到图片时右边摆画面，不建文本缓冲区。
 func TestEditorPanePreviewsImage(t *testing.T) {
+	t.Parallel()
 	a := testApp(t)
 	writeImage(t, a.repoPath, "assets/logo.png", 40, 20)
 	reloadTestApp(t, a)
@@ -218,6 +222,7 @@ func TestEditorPanePreviewsImage(t *testing.T) {
 
 // 右键「编辑代码」点开一张图：弹的是预览，不是「不是可编辑的文本文件」。
 func TestCodeEditorDialogPreviewsImage(t *testing.T) {
+	t.Parallel()
 	a := testApp(t)
 	writeImage(t, a.repoPath, "assets/logo.png", 12, 8)
 	reloadTestApp(t, a)
@@ -250,6 +255,7 @@ func TestCodeEditorDialogPreviewsImage(t *testing.T) {
 
 // 路径识别只认栅格图；SVG 是文本，走 diff，不抢它的路。
 func TestIsPreviewImage(t *testing.T) {
+	t.Parallel()
 	yes := []string{"a.png", "A.PNG", "dir/b.jpg", "c.jpeg", "d.gif", "e.webp", "f.bmp"}
 	for _, p := range yes {
 		if !isImagePreview(gitrepo.File{FileDiff: diff.FileDiff{NewPath: p}}) {

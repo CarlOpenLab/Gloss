@@ -8,6 +8,7 @@ import (
 )
 
 func TestCodeThemePresetLookup(t *testing.T) {
+	t.Parallel()
 	if p := codeThemePresetByID("vitesse"); p == nil {
 		t.Fatal("vitesse 方案找不到了")
 	}
@@ -24,6 +25,7 @@ func TestCodeThemePresetLookup(t *testing.T) {
 }
 
 func TestVitessePresetApplies(t *testing.T) {
+	t.Parallel()
 	p := codeThemePresetByID("vitesse")
 	if p == nil {
 		t.Fatal("没有 vitesse 方案")
@@ -63,6 +65,7 @@ func TestVitessePresetApplies(t *testing.T) {
 // TestVitessePresetCoversAllTokens 防着 mygo 增删 token 种类：每加一种，
 // Vitesse 的色表就得有意识地补一支色（或决定留默认），别默默退回 GitHub 色。
 func TestVitessePresetCoversAllTokens(t *testing.T) {
+	t.Parallel()
 	p := codeThemePresetByID("vitesse")
 	if p == nil {
 		t.Fatal("没有 vitesse 方案")

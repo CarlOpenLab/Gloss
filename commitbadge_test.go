@@ -47,6 +47,7 @@ func badgeApp(t *testing.T) (*app, *ui.Tester) {
 
 // 双击「topic」那枚芯片：HEAD 挪到 topic，界面回改动 tab。
 func TestDoubleClickCommitBadgeChecksOut(t *testing.T) {
+	t.Parallel()
 	a, tt := badgeApp(t)
 	if _, ok := tt.Find("topic"); !ok {
 		t.Fatalf("提交行上找不到 topic 芯片：%q", tt.Texts())
@@ -68,6 +69,7 @@ func TestDoubleClickCommitBadgeChecksOut(t *testing.T) {
 
 // 芯片上的双击不能顺手把选中切回那个提交：检出会带走界面，那一读是白读。
 func TestBadgeDoubleClickDoesNotReselectCommit(t *testing.T) {
+	t.Parallel()
 	a, tt := badgeApp(t)
 	before := a.commitSel
 	doubleClick(t, tt, "topic")
@@ -81,6 +83,7 @@ func TestBadgeDoubleClickDoesNotReselectCommit(t *testing.T) {
 
 // HEAD 那一枚没有可检出的目标，点它什么都不会发生（也不会炸）。
 func TestHeadBadgeIsNotClickable(t *testing.T) {
+	t.Parallel()
 	a, tt := badgeApp(t)
 	// HEAD → main 在最新那个提交上；找得到就说明它在，双击它不该改变 HEAD
 	if _, ok := tt.Find("HEAD"); !ok {

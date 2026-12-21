@@ -11,6 +11,7 @@ import (
 // Windows 的写法。测试不按当前平台断言（CI 可能在 macOS 上跑），而是直接
 // 打 translateShortcut —— 那才是真正干活的函数，两个平台都走它。
 func TestTranslateShortcut(t *testing.T) {
+	t.Parallel()
 	cases := []struct{ in, want string }{
 		{"⌘R", "Ctrl+R"},
 		{"⌘O", "Ctrl+O"},
@@ -43,6 +44,7 @@ func TestTranslateShortcut(t *testing.T) {
 //
 // 在 macOS 上它整条短路（原样返回），这一条只在非 macOS 上有断言可做。
 func TestKSJoinsSegments(t *testing.T) {
+	t.Parallel()
 	want := strings.Join([]string{translateShortcut("⌘J"), translateShortcut("Ctrl+`")}, " / ")
 	if isMacPlatform() {
 		if got := KS("⌘J / Ctrl+`"); got != "⌘J / Ctrl+`" {
@@ -58,6 +60,7 @@ func TestKSJoinsSegments(t *testing.T) {
 // macOS 上文案必须一字不动：这是用户唯一真正看见 ⌘ 的平台，多一个字符都算
 // 改坏了原本排好的版式。
 func TestKIdentityOnMac(t *testing.T) {
+	t.Parallel()
 	if !isMacPlatform() {
 		t.Skip("只在 macOS 上跑这一条")
 	}
@@ -74,6 +77,7 @@ func TestKIdentityOnMac(t *testing.T) {
 // 平台判据必须和框架的 ui.Cmd 一致：ui.Cmd 是 Command 的平台上写 ⌘，是
 // Ctrl 的平台上写 Ctrl —— 两边用同一个 GOOS 条件，才不可能对不上。
 func TestPlatformMatchesFrameworkCmd(t *testing.T) {
+	t.Parallel()
 	// ui.Cmd 在 darwin 上等于 Super，别处等于 Ctrl；反推不出 GOOS，但能
 	// 验证 isMacPlatform 的判据确实是「Cmd 是不是 Super」。
 	macByCmd := ui.Cmd == ui.Super
@@ -86,6 +90,7 @@ func TestPlatformMatchesFrameworkCmd(t *testing.T) {
 // 空串不能翻出东西：界面上 hint 为空的命令（没有快捷键）到处都是，翻出个
 // "Ctrl+" 出来就是一处莫名的装饰。
 func TestTranslateShortcutEmpty(t *testing.T) {
+	t.Parallel()
 	if got := translateShortcut(""); got != "" {
 		t.Errorf("空串该还是空串，实际 %q", got)
 	}

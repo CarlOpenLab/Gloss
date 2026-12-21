@@ -27,6 +27,7 @@ func worktreeProjectApp(t *testing.T) (*app, string) {
 // 路径归一化与预检：相对路径按仓库根解析，绝对路径 Clean，空/已存在给出
 // 禁用原因。
 func TestResolveWorktreePath(t *testing.T) {
+	t.Parallel()
 	a := branchApp(t)
 	a.worktree = worktreeState{on: true, branch: "free", path: "../wt-x"}
 
@@ -64,6 +65,7 @@ func TestResolveWorktreePath(t *testing.T) {
 // 从分支右键走完新建流程：对话框打开、创建后目录里是那条分支、新项目成为
 // 活动项目，原项目的 refs 刷新出占用。
 func TestCreateWorktreeFromBranchMenu(t *testing.T) {
+	t.Parallel()
 	a := branchApp(t)
 	mainRoot := a.repoPath
 	runGit(t, mainRoot, "branch", "free")
@@ -119,6 +121,7 @@ func TestCreateWorktreeFromBranchMenu(t *testing.T) {
 // 移除一个作为项目打开的 worktree：目录消失、项目 tab 关闭、原项目 refs
 // 刷新掉占用。
 func TestRemoveWorktreeClosesProjectTabAndRefreshesRefs(t *testing.T) {
+	t.Parallel()
 	a, wt := worktreeProjectApp(t)
 	mainRoot := ""
 	for _, tab := range a.tabs {
@@ -160,6 +163,7 @@ func TestRemoveWorktreeClosesProjectTabAndRefreshesRefs(t *testing.T) {
 
 // 脏 worktree：第一次移除失败后弹「强制移除」二次确认，确认后目录消失。
 func TestRemoveDirtyWorktreeAsksForce(t *testing.T) {
+	t.Parallel()
 	a, wt := worktreeApp(t)
 	writeFile(t, filepath.Join(wt, "dirty.txt"), "还没提交\n")
 
@@ -194,6 +198,7 @@ func TestRemoveDirtyWorktreeAsksForce(t *testing.T) {
 
 // 要移除的项目里还有未保存的编辑器内容：第一次确认的正文必须提一句。
 func TestRemoveWorktreeWarnsAboutUnsavedEditorContent(t *testing.T) {
+	t.Parallel()
 	a, wt := worktreeProjectApp(t)
 	a.setViewMode(viewModeEditor)
 	settle(t, a)
@@ -216,6 +221,7 @@ func TestRemoveWorktreeWarnsAboutUnsavedEditorContent(t *testing.T) {
 // 目录被外部删掉后记录还在：菜单给「清理失效 Worktree 记录」，清理之后
 // 分支恢复空闲（菜单重新给「在新 Worktree 中检出…」）。
 func TestPruneStaleWorktreeRecord(t *testing.T) {
+	t.Parallel()
 	a, wt := worktreeApp(t)
 	if err := os.RemoveAll(wt); err != nil {
 		t.Fatalf("删掉 worktree 目录：%v", err)

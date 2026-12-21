@@ -130,10 +130,10 @@ var (
 	iconChevronDown  = sfMicro(`<path d="M3.75 6 8 10.25 12.25 6"/>`)
 	iconChevronUp    = sfMicro(`<path d="M3.75 10 8 5.75 12.25 10"/>`)
 
-	// 窗口按钮（Windows / Linux）
+	// 窗口按钮（Windows / Linux）：对角箭头让最大化和还原在 14px 下也能一眼分清，与 x-chat 一致。
 	iconMinimize = sfMicro(`<path d="M3.5 8h9"/>`)
-	iconMaximize = sf(`<rect x="2.5" y="2.5" width="11" height="11" rx="2"/>`)
-	iconRestore  = sf(`<rect x="5" y="5" width="8.5" height="8.5" rx="1.75"/><path d="M3 10.5a1.5 1.5 0 0 1-1-1.4V3.75A1.75 1.75 0 0 1 3.75 2h5.35a1.5 1.5 0 0 1 1.4 1"/>`)
+	iconMaximize = sf(`<path d="M9.75 2.5h3.75v3.75"/><path d="M13.5 2.5 9 7"/><path d="M2.5 13.5 7 9"/><path d="M6.25 13.5H2.5V9.75"/>`)
+	iconRestore  = sf(`<path d="M9.25 6.75 13.5 2.5"/><path d="M13 6.75H9.25V3"/><path d="M2.5 13.5 6.75 9.25"/><path d="M3 9.25h3.75V13"/>`)
 
 	// —— AI、安全预检与状态提示 ——
 
@@ -153,24 +153,24 @@ var (
 
 	// —— 常用辅助图标 ——
 
-	iconClock      = sf(`<circle cx="8" cy="8" r="6"/><path d="M8 4.75V8l2.25 1.35"/>`)
-	iconTrash      = sf(`<path d="M2.5 4.25h11"/><path d="M6 4.25V3a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1.25"/><path d="M12 4.25v8.25a1.5 1.5 0 0 1-1.5 1.5h-5A1.5 1.5 0 0 1 4 12.5V4.25"/><path d="M6.5 7v4"/><path d="M9.5 7v4"/>`)
-	iconEye        = sf(`<path d="M1.75 8s2.4-4 6.25-4 6.25 4 6.25 4-2.4 4-6.25 4S1.75 8 1.75 8Z"/><circle cx="8" cy="8" r="1.85"/>`)
-	iconEyeOff     = sf(`<path d="M2.25 2.25 13.75 13.75"/><path d="M6.6 4.15A6.4 6.4 0 0 1 8 4c3.85 0 6.25 4 6.25 4a10.6 10.6 0 0 1-2.1 2.45"/><path d="M4.3 5.65A10.7 10.7 0 0 0 1.75 8s2.4 4 6.25 4c.85 0 1.6-.18 2.28-.48"/>`)
-	iconZap        = sf(`<path d="M9.25 1.75 3.5 8.75h4.25L6.75 14.25 12.5 7.25H8.25Z"/>`)
-	iconSun        = sf(`<circle cx="8" cy="8" r="2.75"/><path d="M8 1.75v1.35M8 12.9v1.35M1.75 8h1.35M12.9 8h1.35M3.58 3.58l.95.95M11.47 11.47l.95.95M12.42 3.58l-.95.95M4.53 11.47l-.95.95"/>`)
-	iconMoon       = sf(`<path d="M13.3 9.4A5.5 5.5 0 1 1 6.6 2.7a4.35 4.35 0 0 0 6.7 6.7Z"/>`)
-	iconMonitor    = sf(`<rect x="1.75" y="2.5" width="12.5" height="8.75" rx="2"/><path d="M5.5 13.75h5"/><path d="M8 11.25v2.5"/>`)
-	iconGrip       = sf(`<circle cx="6" cy="4" r=".9" fill="currentColor"/><circle cx="10" cy="4" r=".9" fill="currentColor"/><circle cx="6" cy="8" r=".9" fill="currentColor"/><circle cx="10" cy="8" r=".9" fill="currentColor"/><circle cx="6" cy="12" r=".9" fill="currentColor"/><circle cx="10" cy="12" r=".9" fill="currentColor"/>`)
-	iconGlobe      = sf(`<circle cx="8" cy="8" r="6"/><path d="M2 8h12"/><path d="M8 2a8.5 8.5 0 0 1 0 12 8.5 8.5 0 0 1 0-12Z"/>`)
-	iconAppWindow  = sf(`<rect x="1.75" y="2.5" width="12.5" height="11" rx="2.5"/><path d="M1.75 5.75h12.5"/><circle cx="4" cy="4.15" r=".55" fill="currentColor"/><circle cx="6" cy="4.15" r=".55" fill="currentColor"/>`)
-	iconUser       = sf(`<circle cx="8" cy="5.25" r="2.5"/><path d="M3 13.5a5 5 0 0 1 10 0"/>`)
-	iconMail       = sf(`<rect x="1.75" y="3" width="12.5" height="10" rx="2"/><path d="M2.5 4.25 8 8.25l5.5-4"/>`)
-	iconLink       = sf(`<path d="M6.75 9.25a3 3 0 0 0 4.25 0l2-2a3 3 0 0 0-4.25-4.25l-1 1"/><path d="M9.25 6.75a3 3 0 0 0-4.25 0l-2 2a3 3 0 0 0 4.25 4.25l1-1"/>`)
-	iconExternalLink = sf(`<path d="M9.5 2.5h4v4"/><path d="M7.25 8.75 13.5 2.5"/><path d="M12.25 8.75v3.5a1.5 1.5 0 0 1-1.5 1.5h-7a1.5 1.5 0 0 1-1.5-1.5v-7a1.5 1.5 0 0 1 1.5-1.5h3.5"/>`)
-	iconHash       = sf(`<path d="M2.75 6h10.5"/><path d="M2.75 10h10.5"/><path d="M6.5 2.5 5.25 13.5"/><path d="M10.75 2.5 9.5 13.5"/>`)
+	iconClock             = sf(`<circle cx="8" cy="8" r="6"/><path d="M8 4.75V8l2.25 1.35"/>`)
+	iconTrash             = sf(`<path d="M2.5 4.25h11"/><path d="M6 4.25V3a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1.25"/><path d="M12 4.25v8.25a1.5 1.5 0 0 1-1.5 1.5h-5A1.5 1.5 0 0 1 4 12.5V4.25"/><path d="M6.5 7v4"/><path d="M9.5 7v4"/>`)
+	iconEye               = sf(`<path d="M1.75 8s2.4-4 6.25-4 6.25 4 6.25 4-2.4 4-6.25 4S1.75 8 1.75 8Z"/><circle cx="8" cy="8" r="1.85"/>`)
+	iconEyeOff            = sf(`<path d="M2.25 2.25 13.75 13.75"/><path d="M6.6 4.15A6.4 6.4 0 0 1 8 4c3.85 0 6.25 4 6.25 4a10.6 10.6 0 0 1-2.1 2.45"/><path d="M4.3 5.65A10.7 10.7 0 0 0 1.75 8s2.4 4 6.25 4c.85 0 1.6-.18 2.28-.48"/>`)
+	iconZap               = sf(`<path d="M9.25 1.75 3.5 8.75h4.25L6.75 14.25 12.5 7.25H8.25Z"/>`)
+	iconSun               = sf(`<circle cx="8" cy="8" r="2.75"/><path d="M8 1.75v1.35M8 12.9v1.35M1.75 8h1.35M12.9 8h1.35M3.58 3.58l.95.95M11.47 11.47l.95.95M12.42 3.58l-.95.95M4.53 11.47l-.95.95"/>`)
+	iconMoon              = sf(`<path d="M13.3 9.4A5.5 5.5 0 1 1 6.6 2.7a4.35 4.35 0 0 0 6.7 6.7Z"/>`)
+	iconMonitor           = sf(`<rect x="1.75" y="2.5" width="12.5" height="8.75" rx="2"/><path d="M5.5 13.75h5"/><path d="M8 11.25v2.5"/>`)
+	iconGrip              = sf(`<circle cx="6" cy="4" r=".9" fill="currentColor"/><circle cx="10" cy="4" r=".9" fill="currentColor"/><circle cx="6" cy="8" r=".9" fill="currentColor"/><circle cx="10" cy="8" r=".9" fill="currentColor"/><circle cx="6" cy="12" r=".9" fill="currentColor"/><circle cx="10" cy="12" r=".9" fill="currentColor"/>`)
+	iconGlobe             = sf(`<circle cx="8" cy="8" r="6"/><path d="M2 8h12"/><path d="M8 2a8.5 8.5 0 0 1 0 12 8.5 8.5 0 0 1 0-12Z"/>`)
+	iconAppWindow         = sf(`<rect x="1.75" y="2.5" width="12.5" height="11" rx="2.5"/><path d="M1.75 5.75h12.5"/><circle cx="4" cy="4.15" r=".55" fill="currentColor"/><circle cx="6" cy="4.15" r=".55" fill="currentColor"/>`)
+	iconUser              = sf(`<circle cx="8" cy="5.25" r="2.5"/><path d="M3 13.5a5 5 0 0 1 10 0"/>`)
+	iconMail              = sf(`<rect x="1.75" y="3" width="12.5" height="10" rx="2"/><path d="M2.5 4.25 8 8.25l5.5-4"/>`)
+	iconLink              = sf(`<path d="M6.75 9.25a3 3 0 0 0 4.25 0l2-2a3 3 0 0 0-4.25-4.25l-1 1"/><path d="M9.25 6.75a3 3 0 0 0-4.25 0l-2 2a3 3 0 0 0 4.25 4.25l1-1"/>`)
+	iconExternalLink      = sf(`<path d="M9.5 2.5h4v4"/><path d="M7.25 8.75 13.5 2.5"/><path d="M12.25 8.75v3.5a1.5 1.5 0 0 1-1.5 1.5h-7a1.5 1.5 0 0 1-1.5-1.5v-7a1.5 1.5 0 0 1 1.5-1.5h3.5"/>`)
+	iconHash              = sf(`<path d="M2.75 6h10.5"/><path d="M2.75 10h10.5"/><path d="M6.5 2.5 5.25 13.5"/><path d="M10.75 2.5 9.5 13.5"/>`)
 	iconMessageSquareText = sf(`<path d="M13.5 10.5a1.75 1.75 0 0 1-1.75 1.75H5.25L2.5 14.25V4.25A1.75 1.75 0 0 1 4.25 2.5h7.5a1.75 1.75 0 0 1 1.75 1.75Z"/><path d="M5.25 6h5.5"/><path d="M5.25 8.75h3.5"/>`)
-	iconCircleArrowUp = sf(`<circle cx="8" cy="8" r="6"/><path d="M5.5 7.75 8 5.25l2.5 2.5"/><path d="M8 10.75v-5.5"/>`)
+	iconCircleArrowUp     = sf(`<circle cx="8" cy="8" r="6"/><path d="M5.5 7.75 8 5.25l2.5 2.5"/><path d="M8 10.75v-5.5"/>`)
 )
 
 // fileIconFor 根据文件名后缀返回工作区文件树的语义图标与克制配色。

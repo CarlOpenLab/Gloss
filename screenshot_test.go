@@ -730,6 +730,7 @@ func waitShellText(t *testing.T, s *termSession) string {
 // 一枚是激活态，明暗各一张。这一条不换替身 —— 截图要的就是真 shell 在真
 // 项目目录里的样子，顺带看一眼芯片的激活态在两种配色下站不站得住。
 func TestDumpTerminalTabs(t *testing.T) {
+	t.Parallel()
 	if os.Getenv("SHOT") == "" {
 		t.Skip("设置 SHOT=1 才跑")
 	}
@@ -772,6 +773,7 @@ func TestDumpTerminalTabs(t *testing.T) {
 }
 
 func TestDumpToolbarOpCollision(t *testing.T) {
+	t.Parallel()
 	if os.Getenv("SHOT") == "" {
 		t.Skip("设置 SHOT=1 才跑")
 	}
@@ -832,6 +834,7 @@ func waitPaneText(t *testing.T, p *termPane) string {
 // TestDumpTerminalSplit 拍终端视图里的四宫格分屏：左右各上下两格，
 // 中间一条竖分隔线、两侧各一条横分隔线。明暗各一张。
 func TestDumpTerminalSplit(t *testing.T) {
+	t.Parallel()
 	if os.Getenv("SHOT") == "" {
 		t.Skip("设置 SHOT=1 才跑")
 	}

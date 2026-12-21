@@ -15,6 +15,7 @@ import (
 )
 
 func TestTabCreationAndSwitching(t *testing.T) {
+	t.Parallel()
 	a := newApp()
 	repo1 := filepath.Join(t.TempDir(), "repo1")
 	repo2 := filepath.Join(t.TempDir(), "repo2")
@@ -52,6 +53,7 @@ func TestTabCreationAndSwitching(t *testing.T) {
 }
 
 func TestTabCycle(t *testing.T) {
+	t.Parallel()
 	a := newApp()
 	a.openInNewTab("/tmp/proj1")
 	a.openInNewTab("/tmp/proj2")
@@ -73,6 +75,7 @@ func TestTabCycle(t *testing.T) {
 }
 
 func TestTabClosing(t *testing.T) {
+	t.Parallel()
 	a := newApp()
 	a.openInNewTab("/tmp/proj1")
 	a.openInNewTab("/tmp/proj2")
@@ -99,6 +102,7 @@ func TestTabClosing(t *testing.T) {
 }
 
 func TestViewModeToggle(t *testing.T) {
+	t.Parallel()
 	a := newApp()
 	a.openInNewTab("/tmp/proj1")
 
@@ -357,6 +361,7 @@ func TestCloseActiveClosesCurrentTerminalOnly(t *testing.T) {
 
 // Git 面板里 ⌘W 关项目标签页，这一条没变。
 func TestCloseActiveClosesProjectTabInGitView(t *testing.T) {
+	t.Parallel()
 	a := newApp()
 	a.openInNewTab("/tmp/proj1")
 	a.openInNewTab("/tmp/proj2")
@@ -396,6 +401,7 @@ func dirtyTabApp(t *testing.T) *app {
 // 顶栏的 ×、侧栏的「关闭项目」、⌘W 三条路都汇到 closeTab，而「关掉」和
 // 「误触」长得一模一样 —— 缓冲区跟着标签页一起没，问一句是唯一的闸。
 func TestCloseTabAsksBeforeDroppingUnsavedEdits(t *testing.T) {
+	t.Parallel()
 	a := dirtyTabApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	tt.Frame()
@@ -456,6 +462,7 @@ func TestCloseTabAsksBeforeDroppingUnsavedEdits(t *testing.T) {
 // 非活动页那份快照里的未保存改动同样算数：切页时改动区缓冲区存进了
 // tab.review，关那一页也会丢。
 func TestCloseInactiveTabAsksAboutItsUnsavedEdits(t *testing.T) {
+	t.Parallel()
 	a := dirtyTabApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	tt.Frame()
@@ -502,6 +509,7 @@ func TestCloseInactiveTabAsksAboutItsUnsavedEdits(t *testing.T) {
 
 // fontFamilyWithFallback 只补一个尾巴，且不重复补。
 func TestFontFamilyWithFallback(t *testing.T) {
+	t.Parallel()
 	cases := []struct{ in, want string }{
 		{"", ""},                                 // 空交给插件自己（它就是系统等宽）
 		{"   ", ""},                              // 只有空格同理
@@ -675,6 +683,7 @@ func dragBetween(tt *ui.Tester, fromX, fromY, toX, toY float32) {
 // 第 to 项前面」，而把要挪的那一项摘掉之后，落点在它后面的下标都要减一。
 // 这一步算错了，表现是「往右拖一格没动、拖两格跑过头」。
 func TestReorderMovesItem(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name     string
 		from, to int
@@ -711,6 +720,7 @@ func TestReorderMovesItem(t *testing.T) {
 // moveTab 挪的是顺序，不是选择：活动的那一页跟着它自己走（按指针认回来），
 // 而且新的顺序会落进 store —— 下一次启动看到的就是拖完的样子。
 func TestMoveTabKeepsActiveAndPersistsOrder(t *testing.T) {
+	t.Parallel()
 	a := newApp()
 	repo1 := filepath.Join(t.TempDir(), "repo1")
 	repo2 := filepath.Join(t.TempDir(), "repo2")
@@ -753,6 +763,7 @@ func TestMoveTabKeepsActiveAndPersistsOrder(t *testing.T) {
 // 这是拿走鼠标那一下真会发生的事 —— reorder 算得对不代表接得上（落点怎么
 // 算、Drop 落在哪一行上，都是另一码事）。
 func TestProjectRowsDragToReorder(t *testing.T) {
+	t.Parallel()
 	a := newApp()
 	repo1 := filepath.Join(t.TempDir(), "repo1")
 	repo2 := filepath.Join(t.TempDir(), "repo2")
@@ -840,6 +851,7 @@ func TestTerminalChipsDragToReorder(t *testing.T) {
 // 四选一那一段：section 是「视图模式 + 改动/历史」折出来的下标，⌘1~⌘4 与
 // 工具栏那四格走的是同一条路。
 func TestSectionsSwitchToolbarAndKeys(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	still(tt)
@@ -913,6 +925,7 @@ func TestSectionsSwitchToolbarAndKeys(t *testing.T) {
 // 不必先碰到某一条提示线。拖动过程中行序不动，松手才落位；落点处浮出
 // 一块浅色空位，告诉人松手会插到哪儿。
 func TestProjectRowsDropAtGapAndEnd(t *testing.T) {
+	t.Parallel()
 	a := newApp()
 	repo1 := filepath.Join(t.TempDir(), "repo1")
 	repo2 := filepath.Join(t.TempDir(), "repo2")
@@ -1088,6 +1101,7 @@ func TestTerminalPasteForwardsImageKey(t *testing.T) {
 // 都不动它；这条测试把这份约定钉死：切走再切回来，会话个数、顺序和指针
 // 都必须原样，不能像重开项目那样重新起 shell。
 func TestSwitchProjectKeepsTerminals(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	a.openInNewTab(a.repoPath)
 	other := committedRepoDir(t)

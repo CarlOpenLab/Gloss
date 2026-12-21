@@ -25,6 +25,7 @@ import (
 // 所以设置卡的圆角不该自己有一个数，它该问 shellCardRadiusFor：跟着平台走，
 // 和主卡永远同一套弧。
 func TestSettingsCardRadiusFollowsTheShell(t *testing.T) {
+	t.Parallel()
 	for _, goos := range []string{"darwin", "windows", "linux"} {
 		t.Run(goos, func(t *testing.T) {
 			if got := settingsCardRadiusFor(goos); got != shellCardRadiusFor(goos) {
@@ -38,6 +39,7 @@ func TestSettingsCardRadiusFollowsTheShell(t *testing.T) {
 // 内圆不能比窗口外圈更圆：多出来的曲率会在角上留一块楔形灰带。
 // 写死 14 的时候，Windows 11 的窗口角只有 8，设置卡比它还圆 6px。
 func TestSettingsCardRadiusNeverExceedsTheWindow(t *testing.T) {
+	t.Parallel()
 	for _, goos := range []string{"darwin", "windows", "linux"} {
 		t.Run(goos, func(t *testing.T) {
 			win := shellWindowRadiusFor(goos)
@@ -52,6 +54,7 @@ func TestSettingsCardRadiusNeverExceedsTheWindow(t *testing.T) {
 // 卡片不能没有圆角，也不能小到看不出：Windows 11 上同心算出 0，守住
 // radiusLG 之后取的是 min(radiusLG, 窗口角) = 8 —— 和主工作卡同一个取舍。
 func TestSettingsCardRadiusStaysVisible(t *testing.T) {
+	t.Parallel()
 	for _, goos := range []string{"darwin", "windows", "linux"} {
 		t.Run(goos, func(t *testing.T) {
 			got := settingsCardRadiusFor(goos)

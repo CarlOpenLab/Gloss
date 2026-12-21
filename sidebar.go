@@ -17,11 +17,6 @@ const (
 	sidebarMaxW     = float32(440)
 )
 
-// sidebar 是左侧项目栏：项目列表（点一下切换项目）与当前仓库的分支树。
-func (a *app) sidebar(c *ui.Context, pal palette) {
-	a.projectSidebar(c, pal)
-}
-
 // refFilterInput 是侧栏的筛选框。
 //
 // 名字写成「筛选分支」而不是「筛选」：主区下半还有一个筛选框（筛文件），

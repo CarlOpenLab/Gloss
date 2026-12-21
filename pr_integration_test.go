@@ -73,6 +73,7 @@ exit 1
 }
 
 func TestPRPaletteAndMenu(t *testing.T) {
+	t.Parallel()
 	a := testApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	tt.Frame()

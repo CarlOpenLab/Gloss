@@ -8,6 +8,7 @@ import (
 )
 
 func TestSidebarDragResize(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	tt.Frame()
@@ -70,6 +71,7 @@ func TestSidebarDragResize(t *testing.T) {
 }
 
 func TestFilePaneDragResize(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	tt.Frame()
@@ -137,6 +139,7 @@ func TestFilePaneDragResize(t *testing.T) {
 // 不画）—— 侧栏那条不画，卡片左沿已有自己的 1px 硬边，再描一条就是按下
 // / 松手时闪一下的白杠。
 func TestSplitterLineIsNeutral(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	still(tt)
@@ -174,6 +177,7 @@ func TestSplitterLineIsNeutral(t *testing.T) {
 // 上）四种状态的边界像素必须和静止时逐个一样。深色下另有
 // TestSidebarEdgeNeverLightsUp 盯同一件事（用户报的那条白杠出在深色主题）。
 func TestSplitterLineHiddenWhileDragging(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	// 这条量的是「线在不在」的绝对像素值，按实色底调的：把亚克力不透明度
 	// 关回 100%，别让默认 30% 的半透明卡片把整块画布的读数都带偏。亚克力
@@ -262,6 +266,7 @@ func TestSplitterLineHiddenWhileDragging(t *testing.T) {
 // 现在拖拽带根本不画线 —— 边界附近最亮的像素在静止 / 悬停 / 按下 / 拖动 /
 // 松手五种状态下必须一模一样。
 func TestSidebarEdgeNeverLightsUp(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	still(tt)
@@ -316,6 +321,7 @@ func TestSidebarEdgeNeverLightsUp(t *testing.T) {
 // 项目与分支之间那条分割线可以拖：往下拖，项目区变高，分支区让出位置；
 // 高度记进配置，重开还在；双击回到「跟着内容」。
 func TestProjectsDividerDragAndPersist(t *testing.T) {
+	t.Parallel()
 	a := newApp()
 	a.openInNewTab(filepath.Join(t.TempDir(), "repo1"))
 	a.openInNewTab(filepath.Join(t.TempDir(), "repo2"))

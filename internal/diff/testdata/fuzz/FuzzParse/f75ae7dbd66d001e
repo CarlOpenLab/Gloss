@@ -1,0 +1,2 @@
+go test fuzz v1
+string("diff --git \n@@ -0 +0 @@")

@@ -12,6 +12,7 @@ import (
 // 分支重命名与删除在 git 层的验收。
 
 func TestRenameBranch(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 
 	t.Run("重命名非当前分支", func(t *testing.T) {
@@ -49,6 +50,7 @@ func TestRenameBranch(t *testing.T) {
 }
 
 func TestDeleteBranch(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 
 	t.Run("已合并分支安全删除", func(t *testing.T) {
@@ -94,6 +96,7 @@ func TestDeleteBranch(t *testing.T) {
 }
 
 func TestMerge(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 
 	t.Run("干净合并分支", func(t *testing.T) {
@@ -144,6 +147,7 @@ func TestMerge(t *testing.T) {
 }
 
 func TestRebase(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 
 	t.Run("干净变基到指定分支", func(t *testing.T) {

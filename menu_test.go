@@ -60,6 +60,7 @@ func wantEnabled(t *testing.T, m *mygo.Menu, label string, want bool) {
 // 走不到，测试走的又只有视图那条。所以在这里把对应关系钉死：改了菜单上的
 // 键，这条测试会红，提醒你去 keys.go 改另一半（反过来也一样）。
 func TestMenuAccelerators(t *testing.T) {
+	t.Parallel()
 	m := buildAppMenu(newApp())
 
 	want := map[string]string{
@@ -116,6 +117,7 @@ func TestMenuAccelerators(t *testing.T) {
 // 菜单里的勾和可用性跟着应用状态走：用快捷键切了 tab、收了侧栏，
 // 拉开菜单时勾必须已经在新位置上。
 func TestMenuMirrorsState(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	m := buildAppMenu(a)
@@ -148,6 +150,7 @@ func TestMenuMirrorsState(t *testing.T) {
 // 没有仓库时，刷新和两个 tab 都没有作用对象，灰掉；打开仓库和字号
 // 不依赖仓库，照常可点。
 func TestMenuWithoutRepo(t *testing.T) {
+	t.Parallel()
 	m := buildAppMenu(newApp())
 
 	wantEnabled(t, m, "刷新", false)
@@ -171,6 +174,7 @@ func TestMenuWithoutRepo(t *testing.T) {
 // 文件夹，标题栏要摆），但刷新和两个 tab 一样没有作用对象 —— 菜单、工具栏、
 // setTab 三处必须同一套判断，不然灰的灰、亮的点了没反应。
 func TestMenuAfterFailedOpen(t *testing.T) {
+	t.Parallel()
 	a := newApp()
 	a.openRepo(t.TempDir())
 	settle(t, a)

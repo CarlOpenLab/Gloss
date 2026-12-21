@@ -40,6 +40,7 @@ func longFile() string {
 // 保存一个可执行脚本时不该把权限位抹掉：那是没人要求的一次改动，而且
 // git status 也不会把它报出来 —— 用户要过很久才会发现脚本跑不起来了。
 func TestWriteContentsKeepsExistingMode(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("Windows 没有 Unix 权限位，Stat 永远报 666，这条只在 macOS/Linux 上有意义")
 	}
@@ -75,6 +76,7 @@ func TestWriteContentsKeepsExistingMode(t *testing.T) {
 
 // 只暂存点中的那一个 hunk：另一个必须原样留在未暂存段里。
 func TestStageHunkOnlyThatHunk(t *testing.T) {
+	t.Parallel()
 	r := tempRepo(t)
 	ctx := context.Background()
 
@@ -124,6 +126,7 @@ func TestStageHunkOnlyThatHunk(t *testing.T) {
 // 缺尾换行的文件：暂存之后 index 里的内容必须逐字节正确（\ No newline
 // 标记要是丢了，git apply 会拒收或者留下带换行的错误内容）。
 func TestStageHunkNoTrailingNewline(t *testing.T) {
+	t.Parallel()
 	r := tempRepo(t)
 	ctx := context.Background()
 
@@ -151,6 +154,7 @@ func TestStageHunkNoTrailingNewline(t *testing.T) {
 
 // 取消暂存一个 hunk：index 回到 HEAD 的对应状态。
 func TestUnstageHunkRestoresIndex(t *testing.T) {
+	t.Parallel()
 	r := tempRepo(t)
 	ctx := context.Background()
 
@@ -185,6 +189,7 @@ func TestUnstageHunkRestoresIndex(t *testing.T) {
 
 // 拿到 hunk ID 之后文件又被改过：ErrHunkGone，而不是把别的改动塞进去。
 func TestStageHunkGoneAfterEdit(t *testing.T) {
+	t.Parallel()
 	r := tempRepo(t)
 	ctx := context.Background()
 
@@ -208,6 +213,7 @@ func TestStageHunkGoneAfterEdit(t *testing.T) {
 }
 
 func TestStageFileUntracked(t *testing.T) {
+	t.Parallel()
 	r := tempRepo(t)
 	ctx := context.Background()
 	write(t, filepath.Join(r.Root, "new.txt"), "hello\n")
@@ -221,6 +227,7 @@ func TestStageFileUntracked(t *testing.T) {
 }
 
 func TestUnstageFileAdded(t *testing.T) {
+	t.Parallel()
 	r := tempRepo(t)
 	ctx := context.Background()
 	write(t, filepath.Join(r.Root, "new.txt"), "hello\n")
@@ -239,6 +246,7 @@ func TestUnstageFileAdded(t *testing.T) {
 }
 
 func TestStageFileDeleted(t *testing.T) {
+	t.Parallel()
 	r := tempRepo(t)
 	ctx := context.Background()
 	write(t, filepath.Join(r.Root, "del.txt"), "hello\n")
@@ -265,6 +273,7 @@ func TestStageFileDeleted(t *testing.T) {
 }
 
 func TestCommit(t *testing.T) {
+	t.Parallel()
 	r := tempRepo(t)
 	ctx := context.Background()
 	write(t, filepath.Join(r.Root, "a.txt"), "one\ncommitted\nthree\n")
@@ -283,6 +292,7 @@ func TestCommit(t *testing.T) {
 
 // 提交信息原样走管道：换行、引号、以 - 开头的行都不能被命令行解析咬到。
 func TestCommitMultilineMessage(t *testing.T) {
+	t.Parallel()
 	r := tempRepo(t)
 	ctx := context.Background()
 	write(t, filepath.Join(r.Root, "a.txt"), "one\nx\nthree\n")

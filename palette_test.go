@@ -8,6 +8,7 @@ import (
 
 // ⌘K 打开命令栏，Esc 关掉。
 func TestPaletteOpensAndCloses(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 
@@ -29,6 +30,7 @@ func TestPaletteOpensAndCloses(t *testing.T) {
 
 // 打字按模糊匹配筛命令。
 func TestPaletteFiltersCommands(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 
@@ -56,6 +58,7 @@ func TestPaletteFiltersCommands(t *testing.T) {
 
 // 没有匹配时给提示，而不是一片空白。
 func TestPaletteNoMatch(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 
@@ -70,6 +73,7 @@ func TestPaletteNoMatch(t *testing.T) {
 
 // 回车执行选中的那条，命令栏随即收起。
 func TestPaletteRunsCommand(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	tt.Frame()
@@ -92,6 +96,7 @@ func TestPaletteRunsCommand(t *testing.T) {
 
 // 上下键换选中项，选中的那条回车执行。
 func TestPaletteArrowKeys(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	tt.Frame()
@@ -118,6 +123,7 @@ func TestPaletteArrowKeys(t *testing.T) {
 
 // 选中项只认键盘：点某一行就直接执行那一行。
 func TestPaletteClickRunsRow(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	tt.Frame()
@@ -139,6 +145,7 @@ func TestPaletteClickRunsRow(t *testing.T) {
 
 // 命令的可用状态跟着 app 走：「隐藏侧栏」和「显示侧栏」不会同时出现。
 func TestPaletteCommandsFollowState(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 
 	a.sidebarOn = true
@@ -163,6 +170,7 @@ func hasCommand(cmds []command, label string) bool {
 
 // 命令栏开着时窗口级快捷键让位，不会被底下吃掉。
 func TestPaletteBlocksShortcuts(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	tt.Frame()
@@ -190,6 +198,7 @@ func TestPaletteBlocksShortcuts(t *testing.T) {
 // Label」匹配 —— 框在底层先渲染，点到的是它，落在对话框的遮罩上，只是把
 // 命令栏关掉。何况命令栏本来就是键盘的东西。
 func TestPaletteFilterCommandFocusesInput(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 

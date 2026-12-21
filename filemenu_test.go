@@ -51,6 +51,7 @@ func menuApp(t *testing.T) *app {
 }
 
 func TestFileMenuItemsBySection(t *testing.T) {
+	t.Parallel()
 	a := menuApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	tt.Frame()
@@ -112,6 +113,7 @@ func TestFileMenuItemsBySection(t *testing.T) {
 
 // 丢弃未暂存的改动：文件恢复成 index 里那份。
 func TestDiscardUnstagedChanges(t *testing.T) {
+	t.Parallel()
 	a := menuApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	tt.Frame()
@@ -143,6 +145,7 @@ func TestDiscardUnstagedChanges(t *testing.T) {
 
 // 丢弃删除：文件被恢复回来。
 func TestDiscardRestoresDeletedFile(t *testing.T) {
+	t.Parallel()
 	a := menuApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	tt.Frame()
@@ -166,6 +169,7 @@ func TestDiscardRestoresDeletedFile(t *testing.T) {
 // 工作区里改了名：git 把它报成「旧路径被删」+「新路径是未跟踪」两行，
 // 各按自己的类型丢 —— 两个都丢完才是「改名前」的样子。
 func TestDiscardWorktreeRename(t *testing.T) {
+	t.Parallel()
 	a := menuApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	tt.Frame()
@@ -219,6 +223,7 @@ func TestDiscardWorktreeRename(t *testing.T) {
 
 // 丢弃未跟踪：git 不认识它，「丢弃」就是从磁盘上删掉。
 func TestDiscardUntrackedDeletesFile(t *testing.T) {
+	t.Parallel()
 	a := menuApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	tt.Frame()
@@ -247,6 +252,7 @@ func TestDiscardUntrackedDeletesFile(t *testing.T) {
 
 // 加入 .gitignore：写进仓库根的 .gitignore，路径带前导斜杠，同一行不重复。
 func TestAddToGitignore(t *testing.T) {
+	t.Parallel()
 	a := menuApp(t)
 	writeFile(t, filepath.Join(a.repoPath, ".gitignore"), "*.log\n")
 	a.reload()
@@ -284,6 +290,7 @@ func TestAddToGitignore(t *testing.T) {
 
 // 复制三项：路径、相对路径、文件名。
 func TestFileMenuCopyPaths(t *testing.T) {
+	t.Parallel()
 	a := menuApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	tt.Frame()
@@ -311,6 +318,7 @@ func TestFileMenuCopyPaths(t *testing.T) {
 
 // 「在访达中显示」交给注入的揭示器，拿到的是仓库里的绝对路径。
 func TestRevealInFinderReceivesAbsPath(t *testing.T) {
+	t.Parallel()
 	a := menuApp(t)
 	var got string
 	a.revealPath = func(p string) { got = p }
@@ -331,6 +339,7 @@ func TestRevealInFinderReceivesAbsPath(t *testing.T) {
 
 // 标记为已查看：菜单项跟着状态换名字，点一下就把文件标灰。
 func TestFileMenuTogglesViewed(t *testing.T) {
+	t.Parallel()
 	a := menuApp(t)
 	tt := ui.NewTester(a.view, 1280, 860)
 	tt.Frame()
@@ -357,6 +366,7 @@ func TestFileMenuTogglesViewed(t *testing.T) {
 // 历史 tab 里的文件行是只读的（SectionNone）：菜单里没有暂存/丢弃这些
 // 会动工作区的项，读的那几项还在。
 func TestFileMenuOnHistoryRowsIsReadOnly(t *testing.T) {
+	t.Parallel()
 	a := menuApp(t)
 	runGit(t, a.repoPath, "add", ".")
 	runGit(t, a.repoPath, "commit", "-m", "second")

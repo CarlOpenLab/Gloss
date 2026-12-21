@@ -334,6 +334,7 @@ func TestGitConfigKeepsDashLedValue(t *testing.T) {
 // 加载层的规矩：只收身份项；能改的两栏一定摆出姓名与邮箱；系统级只摆文件里
 // 真有的；项目级默认跟不跟随全局看文件里有没有那两项。
 func TestBuildGitConfigGroupsKeepsIdentityOnly(t *testing.T) {
+	t.Parallel()
 	groups := buildGitConfigGroups([]gitrepo.ConfigEntry{
 		{Key: "core.repositoryformatversion", Value: "0", Scope: gitrepo.ScopeLocal, File: "/repo/.git/config"},
 		{Key: "branch.main.remote", Value: "origin", Scope: gitrepo.ScopeLocal, File: "/repo/.git/config"},
@@ -396,6 +397,7 @@ func TestBuildGitConfigGroupsKeepsIdentityOnly(t *testing.T) {
 // 同一个键在文件里有多条：界面上只占一行（取最后一条，git 取值也是最后一条
 // 赢），并记下「原有多条」。
 func TestBuildGitConfigGroupsMergesDuplicateKey(t *testing.T) {
+	t.Parallel()
 	groups := buildGitConfigGroups([]gitrepo.ConfigEntry{
 		{Key: "user.email", Value: "旧@example.com", Scope: gitrepo.ScopeGlobal, File: "/g"},
 		{Key: "user.email", Value: "新@example.com", Scope: gitrepo.ScopeGlobal, File: "/g"},
@@ -428,6 +430,7 @@ func TestBuildGitConfigGroupsMergesDuplicateKey(t *testing.T) {
 
 // 界面上新加又清空的行（Fresh 且空）不该产生任何写操作：它从没进过文件。
 func TestFreshEmptyRowWritesNothing(t *testing.T) {
+	t.Parallel()
 	a := &app{}
 	a.gitCfg.groups = buildGitConfigGroups(nil)
 	if got := a.pendingGitConfigChanges(); len(got) != 0 {

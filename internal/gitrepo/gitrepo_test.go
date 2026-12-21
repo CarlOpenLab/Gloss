@@ -61,6 +61,7 @@ func write(t *testing.T, path, content string) {
 }
 
 func TestOpenRejectsNonRepo(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	if _, err := Open(context.Background(), dir); err == nil {
 		t.Fatal("Open 在非 git 目录下应该报错")
@@ -68,6 +69,7 @@ func TestOpenRejectsNonRepo(t *testing.T) {
 }
 
 func TestBranch(t *testing.T) {
+	t.Parallel()
 	r := tempRepo(t)
 	branch, _, err := r.branchInfo(context.Background())
 	if err != nil {
@@ -81,6 +83,7 @@ func TestBranch(t *testing.T) {
 // 分离头指针要能认出来 —— 界面靠它把分支芯片换成警示样式，
 // 不这么说用户会以为自己在分支上正常干活。
 func TestLoadDetachedHead(t *testing.T) {
+	t.Parallel()
 	r := tempRepo(t)
 	git(t, r.Root, "checkout", "--detach", "HEAD")
 
@@ -97,6 +100,7 @@ func TestLoadDetachedHead(t *testing.T) {
 }
 
 func TestLoadWorkingTree(t *testing.T) {
+	t.Parallel()
 	r := tempRepo(t)
 	ctx := context.Background()
 
@@ -163,6 +167,7 @@ func TestLoadWorkingTree(t *testing.T) {
 // 已暂存和未暂存拆成两段：两条 File、各自的 Section、各自的 diff 基线 ——
 // hunk 级暂存全靠「界面展示的 hunk 和重新跑出来的 diff 同基线」。
 func TestLoadSplitsSections(t *testing.T) {
+	t.Parallel()
 	r := tempRepo(t)
 	ctx := context.Background()
 
@@ -233,6 +238,7 @@ func deletedLines(f File) []string {
 }
 
 func TestLoadDetectsRename(t *testing.T) {
+	t.Parallel()
 	r := tempRepo(t)
 	ctx := context.Background()
 
@@ -256,6 +262,7 @@ func TestLoadDetectsRename(t *testing.T) {
 
 // 内容变了指纹就要变，否则「已 review」标记会在文件改动后错误地保留。
 func TestFingerprintChangesWithContent(t *testing.T) {
+	t.Parallel()
 	r := tempRepo(t)
 	ctx := context.Background()
 
@@ -279,6 +286,7 @@ func TestFingerprintChangesWithContent(t *testing.T) {
 // 二进制文件没有 hunk，指纹得靠对象哈希 —— 否则换一张图，界面还会
 // 认为「内容没变」，图片预览和「已 review」标记都停在上一个版本。
 func TestBinaryFingerprintChangesWithContent(t *testing.T) {
+	t.Parallel()
 	r := tempRepo(t)
 	ctx := context.Background()
 	p := filepath.Join(r.Root, "logo.png")
@@ -362,6 +370,7 @@ func lastFileByPath(t *testing.T, m *Model, path string) File {
 // 未跟踪的图片超过文本读取上限也要完整收进来：常见的截图就 1~3 MB，
 // 按 1 MB 截断的话指纹只算半截，解码也只剩前半张。
 func TestLoadUntrackedImageBeyondTextCap(t *testing.T) {
+	t.Parallel()
 	r := tempRepo(t)
 	data := append([]byte("\x89PNG\r\n\x1a\n"), bytes.Repeat([]byte{0x00}, 2<<20)...)
 	if err := os.WriteFile(filepath.Join(r.Root, "big.png"), data, 0o644); err != nil {
@@ -386,6 +395,7 @@ func TestLoadUntrackedImageBeyondTextCap(t *testing.T) {
 
 // 空仓库（还没有任何提交）不应该报错，改动要能全部显示出来。
 func TestLoadEmptyRepo(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	if resolved, err := filepath.EvalSymlinks(dir); err == nil {
 		dir = resolved
@@ -408,6 +418,7 @@ func TestLoadEmptyRepo(t *testing.T) {
 
 // 未跟踪的空文件不该让整个加载失败。
 func TestLoadEmptyUntrackedFile(t *testing.T) {
+	t.Parallel()
 	r := tempRepo(t)
 	write(t, filepath.Join(r.Root, "empty.txt"), "")
 
@@ -424,6 +435,7 @@ func TestLoadEmptyUntrackedFile(t *testing.T) {
 }
 
 func TestParseStatusSynthetic(t *testing.T) {
+	t.Parallel()
 	// 造一段 porcelain=v2 -z 的原始输出：已暂存重命名（带原路径）、
 	// 已暂存+工作区都改过、未跟踪
 	raw := "# branch.oid abc\x00" +
@@ -456,6 +468,7 @@ func TestParseStatusSynthetic(t *testing.T) {
 }
 
 func TestParseStatusBranch(t *testing.T) {
+	t.Parallel()
 	raw := "# branch.oid abc\x00" +
 		"# branch.head feat\x00" +
 		"# branch.upstream origin/feat\x00" +
@@ -482,6 +495,7 @@ func TestParseStatusBranch(t *testing.T) {
 }
 
 func TestStatusLetterAndLabel(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		s      Status
 		letter byte

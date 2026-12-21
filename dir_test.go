@@ -64,6 +64,7 @@ func stagedDirApp(t *testing.T) (*app, *ui.Tester) { return dirRepo(t, false) }
 
 // 菜单要把「一次动几个文件」说在条目上，而且只数这一个目录底下的。
 func TestDirMenuListsCounts(t *testing.T) {
+	t.Parallel()
 	_, tt := dirApp(t)
 	items := rightClick(t, tt, "internal/server")
 
@@ -85,6 +86,7 @@ func TestDirMenuListsCounts(t *testing.T) {
 
 // 对着目录「全部暂存」：internal/ 底下两个一起进 index，目录外面的不动。
 func TestDirMenuStagesEverythingUnder(t *testing.T) {
+	t.Parallel()
 	a, tt := dirApp(t)
 	rightClick(t, tt, "internal/server")
 	if err := tt.ChooseMenuItem("全部暂存（2 个文件）"); err != nil {
@@ -106,6 +108,7 @@ func TestDirMenuStagesEverythingUnder(t *testing.T) {
 
 // 对着目录「全部取消暂存」：已暂存的那些退回未暂存，未暂存的原样不动。
 func TestDirMenuUnstagesEverythingUnder(t *testing.T) {
+	t.Parallel()
 	a, tt := stagedDirApp(t)
 	rightClick(t, tt, "internal/server")
 	if err := tt.ChooseMenuItem("全部取消暂存（2 个文件）"); err != nil {
@@ -129,6 +132,7 @@ func TestDirMenuUnstagesEverythingUnder(t *testing.T) {
 // 对着目录「全部放弃变更」要先问一句：未跟踪的那些会连文件一起删掉，
 // 这句话必须在点确认之前读到。
 func TestDirMenuDiscardAsksFirst(t *testing.T) {
+	t.Parallel()
 	a, tt := dirApp(t)
 	rightClick(t, tt, "internal/server")
 	if err := tt.ChooseMenuItem("全部放弃变更…（2 个文件）"); err != nil {
@@ -170,6 +174,7 @@ func TestDirMenuDiscardAsksFirst(t *testing.T) {
 
 // 历史 tab 里点提交看 diff：那边的文件夹是只读的，菜单里只剩读的几项。
 func TestDirMenuReadOnlyInHistory(t *testing.T) {
+	t.Parallel()
 	a, tt := dirApp(t)
 	a.setTab(1)
 	settle(t, a)
@@ -190,6 +195,7 @@ func TestDirMenuReadOnlyInHistory(t *testing.T) {
 // 目录里有一个重命名：git status 把它报成「旧路径被删」+「新路径未跟踪」，
 // 两条都得给 git，否则暂存完是一半重命名一半还没。
 func TestDirMenuStagesRenameCompletely(t *testing.T) {
+	t.Parallel()
 	a, tt := dirApp(t)
 	// git mv 会顺手把改名放进 index，那不是我们要测的状态 —— 撤出来，让
 	// 工作区里躺着一次「还没暂存的改名」

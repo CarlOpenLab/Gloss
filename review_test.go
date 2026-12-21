@@ -61,6 +61,7 @@ func reviewText(a *app) string {
 
 // 改动区默认显示第一个文件，栏头写着它的路径和增删统计。
 func TestReviewShowsFirstFile(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	tt := settleReview(t, a)
 	if a.review.key == "" {
@@ -78,6 +79,7 @@ func TestReviewShowsFirstFile(t *testing.T) {
 //
 // 读错基线的后果是静默的 —— 屏幕上还是像模像样的 diff，只是比错了对象。
 func TestReviewReadsBothSides(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	f := listedFile(t, a, "README.md")
 	a.selectFileKey(fileKey(f))
@@ -113,6 +115,7 @@ func TestReviewReadsBothSides(t *testing.T) {
 
 // 按段暂存：DiffView 给的那一段，点一下只把这一段放进 index。
 func TestReviewStageHunk(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	a.selectFileKey(fileKey(listedFile(t, a, "README.md")))
 	settleReview(t, a)
@@ -135,6 +138,7 @@ func TestReviewStageHunk(t *testing.T) {
 
 // 取消暂存：已暂存段的那一段退回 index 之外（工作区不动）。
 func TestReviewUnstageHunk(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	runGit(t, a.repoPath, "add", "README.md")
 	a.reload()
@@ -240,6 +244,7 @@ func focusDiffBody(t *testing.T, tt *ui.Tester, a *app) {
 // 按段暂存：鼠标停在某一段上，那一颗「暂存这段」点下去只把这一段放进 index，
 // 同一个文件别的那一段留在工作区 —— 这是按段暂存的全部意义。
 func TestReviewHunkButtonStagesOnlyThatHunk(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	a.fileFilter = "handler"
 	a.applyFilter()
@@ -276,6 +281,7 @@ func TestReviewHunkButtonStagesOnlyThatHunk(t *testing.T) {
 
 // 按段取消暂存：反向把 index 里那一段拿回工作区，别的那段不受连坐。
 func TestReviewHunkButtonUnstagesOnlyThatHunk(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	runGit(t, a.repoPath, "add", "internal/server/handler.go")
 	a.reload()
@@ -308,6 +314,7 @@ func TestReviewHunkButtonUnstagesOnlyThatHunk(t *testing.T) {
 
 // 冲突文件：右侧是带着标记的工作区文本，左侧是「当前分支」那一份，并且能改。
 func TestReviewShowsConflictInline(t *testing.T) {
+	t.Parallel()
 	a, _ := mergeConflictApp(t)
 	a.selectFileKey(fileKey(listedFile(t, a, "a.txt")))
 	tt := settleReview(t, a)
@@ -330,6 +337,7 @@ func TestReviewShowsConflictInline(t *testing.T) {
 
 // 保存并标记已解决：写盘 + git add，冲突就算解了。
 func TestReviewConflictSaveResolves(t *testing.T) {
+	t.Parallel()
 	a, dir := mergeConflictApp(t)
 	a.selectFileKey(fileKey(listedFile(t, a, "a.txt")))
 	settleReview(t, a)
@@ -352,6 +360,7 @@ func TestReviewConflictSaveResolves(t *testing.T) {
 // 改动区是个真的编辑器，顺手改两笔是很自然的事；切文件换缓冲区时把刚打的
 // 字默默扔掉，是那种「一次就够让人不敢再用」的体验。
 func TestReviewKeepsUnsavedEditsAcrossFileSwitch(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	first := listedFile(t, a, "README.md")
 	second := listedFile(t, a, "internal/server/handler.go")
@@ -380,6 +389,7 @@ func TestReviewKeepsUnsavedEditsAcrossFileSwitch(t *testing.T) {
 // 内容变了的文件不接旧草稿：指纹对不上说明磁盘上那份已经不是当初那一版，
 // 拿旧草稿顶上去是骗人（保存下去会覆盖别人的改动）。
 func TestReviewDraftDroppedWhenContentChanges(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	f := listedFile(t, a, "README.md")
 	a.selectFileKey(fileKey(f))
@@ -403,6 +413,7 @@ func TestReviewDraftDroppedWhenContentChanges(t *testing.T) {
 
 // 改动区里的 ⌘S：右侧改过就存下来（和底栏那颗按钮走同一条路）。
 func TestReviewSaveShortcut(t *testing.T) {
+	t.Parallel()
 	a := richApp(t)
 	path := filepath.Join(a.repoPath, "README.md")
 	a.selectFileKey(fileKey(listedFile(t, a, "README.md")))
@@ -422,6 +433,7 @@ func TestReviewSaveShortcut(t *testing.T) {
 // 超大文件不摆进编辑器：缓冲区、词法切分、排版都按整份文本算，几 MB 的文件
 // 摆上去只会拖死界面。拦下来并说清能怎么办，比画到一半卡住好。
 func TestReviewSkipsHugeFile(t *testing.T) {
+	t.Parallel()
 	dir := newRepoDir(t)
 	big := strings.Repeat("x\n", 1_200_000) // 2.4 MB，超过 maxReviewBytes
 	writeFile(t, filepath.Join(dir, "big.txt"), big)

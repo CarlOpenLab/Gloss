@@ -1327,57 +1327,6 @@ func (a *app) abnormalStateChip(c *ui.Context, t *ui.Theme, pal palette) {
 	})
 }
 
-// recentReposMenu 弹出最近打开的项目菜单。
-func (a *app) recentReposMenu(m *ui.Menu) {
-	recent := a.store.State().RecentRepos
-	hasRecent := false
-	for _, p := range recent {
-		if p == "" {
-			continue
-		}
-		hasRecent = true
-		base := filepath.Base(p)
-		pathCopy := p
-		isCurrent := (p == a.repoPath)
-		label := base + "  (" + p + ")"
-		it := m.Item(label).Checked(isCurrent)
-		if it.Chosen() && !isCurrent {
-			a.openRepo(pathCopy)
-		}
-	}
-	if hasRecent {
-		m.Separator()
-	}
-	if m.Item(Tf("打开其他本地仓库… %s", "Open Other Local Repository… %s", K("⌘O"))).Chosen() {
-		a.chooseFolder()
-	}
-	if hasRecent {
-		if m.Item(T("清除最近打开记录", "Clear Recent Repositories")).Chosen() {
-			a.store.ClearRecentRepos()
-			a.persist()
-		}
-	}
-}
-
-// branchQuickMenu 弹出本地分支快速切换菜单。
-func (a *app) branchQuickMenu(m *ui.Menu) {
-	local, _, _, _ := splitRefs(a.refs)
-	if len(local) == 0 {
-		m.Item(T("没有其他本地分支", "No other local branches")).Disabled(true)
-		return
-	}
-	busy := a.op != gitrepo.OpNone
-	for _, b := range local {
-		bName := b.Name
-		isCurrent := (bName == a.branch)
-		it := m.Item(bName).Checked(isCurrent).Disabled(busy || isCurrent)
-		bRef := b
-		if it.Chosen() {
-			a.checkoutRef(bRef)
-		}
-	}
-}
-
 // mainArea 是右侧主区：顶上可能有一条操作结果横幅和一条「卡住了」状态条，
 // 然后是两个 tab 的内容；「改动」tab 底下还压着一条提交栏。
 //

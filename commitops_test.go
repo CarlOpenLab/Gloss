@@ -47,6 +47,7 @@ func historyAppOnTopic(t *testing.T) (*app, *ui.Tester, gitrepo.Commit) {
 
 // 菜单里该有的条目一条不少，文案带上短哈希（用户能确认点的是哪一行）。
 func TestCommitMenuOffersOps(t *testing.T) {
+	t.Parallel()
 	_, tt, cm := historyAppOnTopic(t)
 
 	items := rightClick(t, tt, cm.Subject)
@@ -67,6 +68,7 @@ func TestCommitMenuOffersOps(t *testing.T) {
 
 // 拣选：main 的顶端多出一条和 topic 那条一样的提交，HEAD 还附在 main 上。
 func TestCherryPickLandsOnCurrentBranch(t *testing.T) {
+	t.Parallel()
 	a, tt, cm := historyAppOnTopic(t)
 	dir := a.repoPath
 
@@ -97,6 +99,7 @@ func TestCherryPickLandsOnCurrentBranch(t *testing.T) {
 
 // 回退：生成一条反向提交，文件内容回到被回退那条之前。
 func TestRevertCreatesInverseCommit(t *testing.T) {
+	t.Parallel()
 	dir := newRepoDir(t)
 	writeFile(t, filepath.Join(dir, "a.txt"), "base\n")
 	runGit(t, dir, "add", ".")
@@ -190,6 +193,7 @@ func openResetDialogAt(t *testing.T, a *app, tt *ui.Tester, cm gitrepo.Commit) {
 // 硬重置会把没提交的改动丢掉 —— 打开对话框时就数好，选中硬重置写在脸上；
 // 未跟踪的文件不在数里（reset --hard 不碰它们）。
 func TestResetDialogWarnsBeforeHardDiscard(t *testing.T) {
+	t.Parallel()
 	a, tt, dir, cm := resetApp(t)
 	before := gitOut(t, dir, "status", "--porcelain")
 
@@ -227,6 +231,7 @@ func TestResetDialogWarnsBeforeHardDiscard(t *testing.T) {
 
 // 软重置：分支挪过去，改动原样留在暂存区 —— 文件一个不少、一个不丢。
 func TestResetSoftKeepsChangesStaged(t *testing.T) {
+	t.Parallel()
 	a, tt, dir, cm := resetApp(t)
 	openResetDialogAt(t, a, tt, cm)
 
@@ -261,6 +266,7 @@ func TestResetSoftKeepsChangesStaged(t *testing.T) {
 // 混合重置：暂存区清空，工作区一个文件不动 —— b.txt 还在磁盘上，只是
 // 从「已暂存」变成了未跟踪。
 func TestResetMixedLeavesWorktreeUntouched(t *testing.T) {
+	t.Parallel()
 	a, tt, dir, cm := resetApp(t)
 	openResetDialogAt(t, a, tt, cm)
 
@@ -288,6 +294,7 @@ func TestResetMixedLeavesWorktreeUntouched(t *testing.T) {
 // 硬重置：分支、暂存区、工作区一起回到那条提交 —— 第二条加的 b.txt 跟着
 // 没了，手头没提交的改动丢了，未跟踪的 u.txt 不动。
 func TestResetHardDiscardsWorkAndMovesBranch(t *testing.T) {
+	t.Parallel()
 	a, tt, dir, cm := resetApp(t)
 	openResetDialogAt(t, a, tt, cm)
 
@@ -327,6 +334,7 @@ func TestResetHardDiscardsWorkAndMovesBranch(t *testing.T) {
 // 默认勾着「建好就切过去」：从 topic 那条提交建一条新分支并站上去，
 // b.txt 跟着过来。
 func TestNewBranchFromCommitSwitches(t *testing.T) {
+	t.Parallel()
 	a, tt, cm := historyAppOnTopic(t)
 	dir := a.repoPath
 
@@ -371,6 +379,7 @@ func TestNewBranchFromCommitSwitches(t *testing.T) {
 
 // 不勾「建好就切过去」：分支建出来，HEAD 留在原地，侧栏里多一条。
 func TestNewBranchWithoutSwitchLeavesHead(t *testing.T) {
+	t.Parallel()
 	a, tt, cm := historyAppOnTopic(t)
 	dir := a.repoPath
 
@@ -417,6 +426,7 @@ func TestNewBranchWithoutSwitchLeavesHead(t *testing.T) {
 
 // 重名：git 拒绝，话翻好留在对话框里，名字还在框里 —— 改一下就能再试。
 func TestNewBranchDuplicateNameStaysInDialog(t *testing.T) {
+	t.Parallel()
 	a, tt, cm := historyAppOnTopic(t)
 
 	rightClick(t, tt, cm.Subject)
@@ -445,6 +455,7 @@ func TestNewBranchDuplicateNameStaysInDialog(t *testing.T) {
 
 // 空名字不预判，交给 git 拒（” is not a valid branch name），话照样翻好。
 func TestNewBranchEmptyNameExplains(t *testing.T) {
+	t.Parallel()
 	a, tt, cm := historyAppOnTopic(t)
 
 	rightClick(t, tt, cm.Subject)
@@ -471,6 +482,7 @@ func TestNewBranchEmptyNameExplains(t *testing.T) {
 // 「复制哈希」写进剪贴板（菜单回调拿不到 Context，晚一帧落地，测试也照着
 // 帧来问）。
 func TestCopyHashReachesClipboard(t *testing.T) {
+	t.Parallel()
 	_, tt, cm := historyAppOnTopic(t)
 
 	rightClick(t, tt, cm.Subject)
@@ -489,6 +501,7 @@ func TestCopyHashReachesClipboard(t *testing.T) {
 
 // 「检出这个提交」：HEAD 分离到那条提交上，界面回改动栏。
 func TestDetachFromCommitMenu(t *testing.T) {
+	t.Parallel()
 	a, tt, cm := historyAppOnTopic(t)
 	dir := a.repoPath
 
@@ -516,6 +529,7 @@ func TestDetachFromCommitMenu(t *testing.T) {
 // 卡在合并/变基中间：拣选、回退、重置灰着（git 本来也会拦，而 reset
 // --hard 更狠 —— 它会静默把没收尾的合并抹掉）；新建标签不受影响。
 func TestCommitOpsDisabledDuringPending(t *testing.T) {
+	t.Parallel()
 	a, _ := mergeConflictApp(t)
 	tt := ui.NewTester(a.view, 1280, 900)
 	a.setTab(1)

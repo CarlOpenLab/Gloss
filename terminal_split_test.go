@@ -7,6 +7,7 @@ import (
 
 // 向右分屏：原来那一格留在左边，新格落在右边，两格各占一半。
 func TestSplitPaneRightKeepsFirstPaneOnTheLeft(t *testing.T) {
+	t.Parallel()
 	first := &termPane{}
 	root := &paneNode{pane: first}
 
@@ -35,6 +36,7 @@ func TestSplitPaneRightKeepsFirstPaneOnTheLeft(t *testing.T) {
 
 // 向左 / 向上分屏：新格落在前面，原来那一格往后让。
 func TestSplitPaneLeftAndUpPlaceNewPaneFirst(t *testing.T) {
+	t.Parallel()
 	t.Run("left", func(t *testing.T) {
 		first := &termPane{}
 		root := &paneNode{pane: first}
@@ -70,6 +72,7 @@ func TestSplitPaneLeftAndUpPlaceNewPaneFirst(t *testing.T) {
 
 // 拆一个已经在分叉里的格子：只替换它自己，兄弟和更上层都不动。
 func TestSplitNestedPaneReplacesOnlyThatLeaf(t *testing.T) {
+	t.Parallel()
 	left := &termPane{}
 	right := &termPane{}
 	root := &paneNode{first: &paneNode{pane: left}, second: &paneNode{pane: right}, ratio: 0.5}
@@ -94,6 +97,7 @@ func TestSplitNestedPaneReplacesOnlyThatLeaf(t *testing.T) {
 
 // 关掉一格：分叉塌成它的兄弟，焦点落到兄弟那一侧。
 func TestClosePaneCollapsesItsSplit(t *testing.T) {
+	t.Parallel()
 	left := &termPane{}
 	right := &termPane{}
 	leftNode := &paneNode{pane: left}
@@ -116,6 +120,7 @@ func TestClosePaneCollapsesItsSplit(t *testing.T) {
 
 // 关嵌在深处的一格：只塌它所在的那道分叉，外面不动。
 func TestCloseNestedPaneCollapsesOnlyItsSplit(t *testing.T) {
+	t.Parallel()
 	left := &termPane{}
 	top := &termPane{}
 	bottom := &termPane{}
@@ -142,6 +147,7 @@ func TestCloseNestedPaneCollapsesOnlyItsSplit(t *testing.T) {
 
 // 关掉最后一格：树空了。
 func TestCloseLastPaneLeavesNoTree(t *testing.T) {
+	t.Parallel()
 	only := &paneNode{pane: &termPane{}}
 	root, focus := closePaneAt(only, only)
 	if root != nil || focus != nil {
@@ -151,6 +157,7 @@ func TestCloseLastPaneLeavesNoTree(t *testing.T) {
 
 // 焦点按方向找相邻的那一格。四宫格：左上 A、左下 C、右上 B、右下 D。
 func TestFocusPaneMovesByDirection(t *testing.T) {
+	t.Parallel()
 	a, b, c, d := &termPane{}, &termPane{}, &termPane{}, &termPane{}
 	aN, bN := &paneNode{pane: a}, &paneNode{pane: b}
 	cN, dN := &paneNode{pane: c}, &paneNode{pane: d}
@@ -186,6 +193,7 @@ func TestFocusPaneMovesByDirection(t *testing.T) {
 
 // 比例不均时也按实际位置找相邻格，不是按树的顺序。
 func TestFocusPaneUsesLayoutNotTreeOrder(t *testing.T) {
+	t.Parallel()
 	a, b, c := &termPane{}, &termPane{}, &termPane{}
 	aN, bN := &paneNode{pane: a}, &paneNode{pane: b}
 	// 左半边：A 在上，B 在下；右半边整列是 C。
@@ -208,6 +216,7 @@ func TestFocusPaneUsesLayoutNotTreeOrder(t *testing.T) {
 
 // 调大小：找离当前格最近、方向也对得上的那道分叉，把分隔线往按的方向挪。
 func TestResizePaneMovesNearestMatchingSplit(t *testing.T) {
+	t.Parallel()
 	a, b := &termPane{}, &termPane{}
 	aN, bN := &paneNode{pane: a}, &paneNode{pane: b}
 	root := &paneNode{ratio: 0.5, first: aN, second: bN}
@@ -232,6 +241,7 @@ func TestResizePaneMovesNearestMatchingSplit(t *testing.T) {
 
 // 比例夹在两侧都留得下一格的范围里。
 func TestResizePaneClampsRatio(t *testing.T) {
+	t.Parallel()
 	a, b := &termPane{}, &termPane{}
 	aN, bN := &paneNode{pane: a}, &paneNode{pane: b}
 	root := &paneNode{ratio: 0.5, first: aN, second: bN}
@@ -249,6 +259,7 @@ func TestResizePaneClampsRatio(t *testing.T) {
 
 // 均分：树里每一道分叉都回到一半。
 func TestEqualizePanesResetsEverySplit(t *testing.T) {
+	t.Parallel()
 	a, b, c := &termPane{}, &termPane{}, &termPane{}
 	aN, bN, cN := &paneNode{pane: a}, &paneNode{pane: b}, &paneNode{pane: c}
 	inner := &paneNode{stack: true, ratio: 0.2, first: bN, second: cN}

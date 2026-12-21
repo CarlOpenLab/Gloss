@@ -34,6 +34,7 @@ func skipShMockOnWindows(t *testing.T) {
 }
 
 func TestCheckGhInstalled(t *testing.T) {
+	t.Parallel()
 	origLookPath := lookPath
 	defer func() { lookPath = origLookPath }()
 
@@ -220,6 +221,7 @@ exit 1
 // 装 gh 的提示要按平台说 —— 「brew install gh」在 Windows 上等于没说，
 // 而那正是多数用户撞上「没装 gh」的地方。
 func TestGhInstallHintPerPlatform(t *testing.T) {
+	t.Parallel()
 	got := ghInstallHint()
 	if !strings.HasPrefix(got, "未检测到 gh (GitHub CLI) 工具，请先安装：") {
 		t.Errorf("提示的前缀不对：%q", got)

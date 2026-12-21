@@ -446,11 +446,6 @@ func drawRefreshIcon(p *ui.Painter, r ui.Rect, col ui.Color) {
 	p.Icon(iconRefresh, r, col)
 }
 
-// drawFolderIcon 画「打开仓库」（Lucide folder）。
-func drawFolderIcon(p *ui.Painter, r ui.Rect, col ui.Color) {
-	p.Icon(iconFolder, r, col)
-}
-
 // drawTrashIcon 画「清除 / 垃圾桶」（Lucide trash-2）。
 func drawTrashIcon(p *ui.Painter, r ui.Rect, col ui.Color) {
 	p.Icon(iconTrash, r, col)

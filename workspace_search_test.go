@@ -25,6 +25,7 @@ func wsWrite(t *testing.T, dir, name, content string) {
 }
 
 func TestScanWsFilesFindsMatches(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	wsWrite(t, dir, "a.go", "package main\n\nfunc hello() {}\n// hello again\n")
 	wsWrite(t, dir, "sub/b.txt", "nothing here\nHELLO there\n")
@@ -59,6 +60,7 @@ func TestScanWsFilesFindsMatches(t *testing.T) {
 }
 
 func TestScanWsFilesTrimsCarriageReturn(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	wsWrite(t, dir, "win.txt", "find me\r\nsecond line\r\n")
 
@@ -72,6 +74,7 @@ func TestScanWsFilesTrimsCarriageReturn(t *testing.T) {
 }
 
 func TestScanWsFilesSkipsBinaryAndMissing(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "bin.dat"), []byte{'P', 'N', 'G', 0x00, 0x01, 'x'}, 0o644); err != nil {
 		t.Fatal(err)
@@ -84,6 +87,7 @@ func TestScanWsFilesSkipsBinaryAndMissing(t *testing.T) {
 }
 
 func TestScanWsFilesCJKWindowIsRuneAligned(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	long := strings.Repeat("长", 40) +
 		"关键词夹在正中间" +
@@ -109,6 +113,7 @@ func TestScanWsFilesCJKWindowIsRuneAligned(t *testing.T) {
 }
 
 func TestScanWsFilesTruncatesAtHitCap(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	var b strings.Builder
 	for i := 0; i < wsSearchMaxHits+50; i++ {
@@ -129,6 +134,7 @@ func TestScanWsFilesTruncatesAtHitCap(t *testing.T) {
 }
 
 func TestScanWsFilesEmptyQuery(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	wsWrite(t, dir, "a.txt", "anything\n")
 	hits, _, truncated := scanWsFiles(dir, []string{"a.txt"}, "", nil, nil)
@@ -138,6 +144,7 @@ func TestScanWsFilesEmptyQuery(t *testing.T) {
 }
 
 func TestWsSearchRowsGroupsByPath(t *testing.T) {
+	t.Parallel()
 	hits := []wsSearchHit{
 		{Path: "a.go", Line: 3},
 		{Path: "a.go", Line: 7},
@@ -163,6 +170,7 @@ func TestWsSearchRowsGroupsByPath(t *testing.T) {
 func utf8ValidString(s string) bool { return utf8.ValidString(s) }
 
 func TestScanWsFilesRecordsHitOffsets(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	// CRLF 文件：行起始字节按原始字节算（\r\n 占两个），LfPos 再把命中行
 	// 之前每个 CRLF 行尾扣回去 —— 那正是编辑器缓冲里归一成 LF 之后的偏移。
@@ -192,6 +200,7 @@ func TestScanWsFilesRecordsHitOffsets(t *testing.T) {
 }
 
 func TestRevealWsHitSelectsMatch(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	raw := "one\r\ntwo find\r\nthree find\r\n"
 	wsWrite(t, dir, "win.txt", raw)
@@ -213,6 +222,7 @@ func TestRevealWsHitSelectsMatch(t *testing.T) {
 }
 
 func TestRevealWsHitFallsBackWhenFileChanged(t *testing.T) {
+	t.Parallel()
 	// 搜索之后文件变过：缓冲里的字节对不上扫到的，就不选（会点错地方），
 	// 退回把光标放到命中行行首，活动行高亮顶上。
 	st := &editor.State{Buffer: editor.NewBuffer("aaa\nbbb\nccc find me\nddd\n")}
@@ -226,6 +236,7 @@ func TestRevealWsHitFallsBackWhenFileChanged(t *testing.T) {
 }
 
 func TestRevealWsHitScrollsForGroupHead(t *testing.T) {
+	t.Parallel()
 	// 文件组头的跳转没有匹配段可亮：只滚到那一行，别动光标。
 	st := &editor.State{Buffer: editor.NewBuffer("l1\nl2\nl3\n")}
 	revealWsHit(st, wsSearchHit{Path: "x.txt", Line: 3})
@@ -238,6 +249,7 @@ func TestRevealWsHitScrollsForGroupHead(t *testing.T) {
 }
 
 func TestWsGlobMatch(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		pattern, path string
 		want          bool
@@ -270,6 +282,7 @@ func TestWsGlobMatch(t *testing.T) {
 }
 
 func TestWsGlobPatterns(t *testing.T) {
+	t.Parallel()
 	if got := wsGlobPatterns("*.go, src/** ，node_modules  *.md"); len(got) != 4 {
 		t.Errorf("wsGlobPatterns = %q, want 4 条（中英文逗号和空格都算分隔）", got)
 	}
@@ -279,6 +292,7 @@ func TestWsGlobPatterns(t *testing.T) {
 }
 
 func TestWsPathAllowed(t *testing.T) {
+	t.Parallel()
 	// 都空 = 全放行
 	if !wsPathAllowed("a/b.go", nil, nil) {
 		t.Error("两框都空该全放行")
@@ -294,6 +308,7 @@ func TestWsPathAllowed(t *testing.T) {
 }
 
 func TestScanWsFilesRespectsPathFilters(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	wsWrite(t, dir, "a.go", "find me here\n")
 	wsWrite(t, dir, "sub/b.ts", "find me too\n")
@@ -324,6 +339,7 @@ func TestScanWsFilesRespectsPathFilters(t *testing.T) {
 }
 
 func TestEditorTargetPinnedThroughTreeFilter(t *testing.T) {
+	t.Parallel()
 	var a app
 	a.viewMode = viewModeEditor
 	a.wsAll = []gitrepo.File{
@@ -360,6 +376,7 @@ func TestEditorTargetPinnedThroughTreeFilter(t *testing.T) {
 }
 
 func TestWsSearchSuggestionsAndAppend(t *testing.T) {
+	t.Parallel()
 	files := []gitrepo.File{
 		{NewPath: "internal/store/store.go"},
 		{NewPath: "internal/gitrepo/repo.go"},
