@@ -369,6 +369,7 @@ func (a *app) switchTab(idx int) {
 	}
 	a.saveActiveTab()
 	a.activeTab = idx
+	a.projectTabReveal = true
 	a.restoreActiveTab()
 	// 切了仓库，自动刷新（autorefresh.go）重新盯新 tab 的仓库。
 	a.syncAutoWatch()
@@ -424,6 +425,7 @@ func (a *app) openInNewTab(path string) {
 	}
 	a.tabs = append(a.tabs, tab)
 	a.activeTab = len(a.tabs) - 1
+	a.projectTabReveal = true
 	a.restoreActiveTab()
 	a.openRepo(cleaned)
 	a.persistOpenRepos()
@@ -456,6 +458,7 @@ func reorder[T any](s []T, from, to int) []T {
 // 终端会话挂在各自的 repoTab 上，所以标签页一挪，它带着自己的 shell 一起走。
 func (a *app) moveTab(from, to int) {
 	if a.reorderTab(from, to) {
+		a.projectTabReveal = true
 		// 打开的项目是按顺序记的（见 persistOpenRepos），所以下一次启动看到的
 		// 就是拖完的样子。
 		a.persistOpenRepos()
@@ -557,6 +560,7 @@ func (a *app) closeTab(idx int) {
 			a.activeTab--
 		}
 		if wasActive {
+			a.projectTabReveal = true
 			a.restoreActiveTab()
 			// 落在没加载过的项目上时要像 switchTab 一样把它打开：否则界面
 			// 停在空状态，保存按钮亮着而 startOp 直接拒绝（写不出去也不报错）。

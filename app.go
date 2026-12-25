@@ -497,6 +497,7 @@ type app struct {
 
 	// —— 双轴外壳与专业编辑器状态 ——
 	projectTabScroll    ui.ScrollState
+	projectTabReveal    bool
 	branchDropdownOpen  bool
 	histRefsOpen        bool
 	editorOutlineOn     bool
