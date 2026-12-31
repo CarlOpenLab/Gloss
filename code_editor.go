@@ -149,6 +149,9 @@ func (a *app) codeEditorTheme(c *ui.Context, pal palette) *editor.Theme {
 // 切换项目时要调，因为它们绑定的是刚刚离开的那个仓库；但编辑器视图的文件
 // tab 不在这里收 —— 那一列是按项目保留的，由项目的快照接着。
 func (a *app) closeTransientEditors() {
+	a.resetWsSearch()
+	a.closeEditorFind()
+	a.closeQuickOpen()
 	a.codeEdit = codeEditorState{}
 	a.review = reviewState{}
 	// 草稿里的缓冲区属于上一个仓库，而「保存」写的是 a.repoPath 底下的

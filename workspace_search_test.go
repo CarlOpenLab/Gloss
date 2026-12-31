@@ -1,12 +1,14 @@
 package main
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"unicode/utf8"
 
+	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 
 	"github.com/CarlOpenLab/Gloss/internal/gitrepo"
@@ -24,6 +26,18 @@ func wsWrite(t *testing.T, dir, name, content string) {
 	}
 }
 
+func BenchmarkWorkspaceSearch(b *testing.B) {
+	dir := b.TempDir()
+	data := []byte(strings.Repeat("const Name = \"Sample\"\r\n", 40000))
+	if err := os.WriteFile(filepath.Join(dir, "sample.go"), data, 0o644); err != nil {
+		b.Fatal(err)
+	}
+	b.ReportAllocs()
+	for b.Loop() {
+		scanWsFiles(b.Context(), dir, []string{"sample.go"}, "missing", nil, nil)
+	}
+}
+
 func TestScanWsFilesFindsMatches(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
@@ -31,7 +45,7 @@ func TestScanWsFilesFindsMatches(t *testing.T) {
 	wsWrite(t, dir, "sub/b.txt", "nothing here\nHELLO there\n")
 	wsWrite(t, dir, "c.md", "no match in this one\n")
 
-	hits, files, truncated := scanWsFiles(dir, []string{"a.go", "sub/b.txt", "c.md"}, "hello", nil, nil)
+	hits, files, truncated := scanWsFiles(t.Context(), dir, []string{"a.go", "sub/b.txt", "c.md"}, "hello", nil, nil)
 	if truncated {
 		t.Fatal("远没到上限，不该报截断")
 	}
@@ -59,12 +73,88 @@ func TestScanWsFilesFindsMatches(t *testing.T) {
 	}
 }
 
+func TestWsSearchSummary(t *testing.T) {
+	defer SetLocale(string(CurrentLocale()))
+	a := &app{wsSearchQuery: "hit"}
+	a.wsSearch = wsSearchState{query: "hit", fileCount: 2, results: []wsSearchHit{
+		{Path: "a.go", Line: 1, Text: "hit", Len: 3},
+		{Path: "a.go", Line: 2, Text: "hit", Len: 3},
+		{Path: "b.go", Line: 1, Text: "hit", Len: 3},
+	}}
+	th := themeFor(false, ui.Preferences{})
+	tt := ui.NewTester(func(c *ui.Context) {
+		ui.Column(c).Fill().Children(func() { a.workspaceSearchView(c, paletteFor(th, laneSet{}), th) })
+	}, 360, 480)
+	for locale, want := range map[string]string{"zh": "在 2 个文件里命中 3 处", "en": "3 hits in 2 files"} {
+		SetLocale(locale)
+		tt.Frame()
+		if !tt.HasText(want) {
+			t.Errorf("%s 汇总应为 %q，实际 %q", locale, want, tt.Texts())
+		}
+	}
+}
+
+func TestWsSearchCancelsOldResults(t *testing.T) {
+	a := newApp()
+	a.repoPath = t.TempDir()
+	wsWrite(t, a.repoPath, "a.go", "old\nnew\n")
+	a.wsAll = []gitrepo.File{{NewPath: "a.go"}}
+	a.startWsSearch("old")
+	settle(t, a)
+	if len(a.wsSearch.results) != 1 {
+		t.Fatal("缺少第一轮结果")
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	a.wsSearch.cancel = cancel
+	a.startWsSearch("new")
+	if ctx.Err() == nil || len(a.wsSearch.results) != 0 || !a.wsSearch.running {
+		t.Fatal("新查询应取消旧扫描并立即隐藏旧结果")
+	}
+	a.bg.Wait()
+	a.wsSearchExclude = "*.go"
+	a.startWsSearch("new")
+	settle(t, a)
+	if a.wsSearch.running || len(a.wsSearch.results) != 0 {
+		t.Fatal("过期结果不应覆盖过滤后的查询")
+	}
+	a.wsSearchExclude = ""
+	a.startWsSearch("new")
+	a.bg.Wait()
+	a.closeTransientEditors()
+	settle(t, a)
+	if a.wsSearch.running || a.wsSearch.root != "" || len(a.wsSearch.results) != 0 {
+		t.Fatal("切换项目后不应恢复旧查询结果")
+	}
+	if hits, files, truncated := scanWsFiles(ctx, a.repoPath, []string{"a.go"}, "new", nil, nil); hits != nil || files != 0 || truncated {
+		t.Fatal("取消后不应继续扫描")
+	}
+}
+
+func TestWorkspaceSearchUnicodeOffsets(t *testing.T) {
+	dir := t.TempDir()
+	text := "İ偏移\r\nİ Key key\r\n后面 KEY"
+	wsWrite(t, dir, "unicode.txt", text)
+	hits, files, truncated := scanWsFiles(t.Context(), dir, []string{"unicode.txt"}, "key", nil, nil)
+	if truncated || files != 1 || len(hits) != 2 {
+		t.Fatalf("每行只取首个匹配，实际 %+v", hits)
+	}
+	st := &editor.State{Buffer: editor.NewBuffer(text)}
+	for i, want := range []string{"Key", "KEY"} {
+		h := hits[i]
+		revealWsHit(st, h)
+		if text[h.Pos:h.Pos+h.Len] != want || st.SelectedText() != want || h.Line != i+2 {
+			t.Errorf("应选中 %q，实际 %q，命中 %+v", want, st.SelectedText(), h)
+		}
+	}
+}
+
 func TestScanWsFilesTrimsCarriageReturn(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
 	wsWrite(t, dir, "win.txt", "find me\r\nsecond line\r\n")
 
-	hits, _, _ := scanWsFiles(dir, []string{"win.txt"}, "find me", nil, nil)
+	hits, _, _ := scanWsFiles(t.Context(), dir, []string{"win.txt"}, "find me", nil, nil)
 	if len(hits) != 1 {
 		t.Fatalf("hits = %d, want 1", len(hits))
 	}
@@ -80,7 +170,7 @@ func TestScanWsFilesSkipsBinaryAndMissing(t *testing.T) {
 		t.Fatal(err)
 	}
 	// 文本里带 NUL 也算二进制（looksBinary 的判据），不该扫出「内容」来
-	hits, _, _ := scanWsFiles(dir, []string{"bin.dat", "gone/missing.txt"}, "x", nil, nil)
+	hits, _, _ := scanWsFiles(t.Context(), dir, []string{"bin.dat", "gone/missing.txt"}, "x", nil, nil)
 	if len(hits) != 0 {
 		t.Errorf("二进制与不存在的文件不该有命中：%+v", hits)
 	}
@@ -94,7 +184,7 @@ func TestScanWsFilesCJKWindowIsRuneAligned(t *testing.T) {
 		strings.Repeat("后", 40)
 	wsWrite(t, dir, "cjk.txt", long+"\n")
 
-	hits, _, _ := scanWsFiles(dir, []string{"cjk.txt"}, "关键词", nil, nil)
+	hits, _, _ := scanWsFiles(t.Context(), dir, []string{"cjk.txt"}, "关键词", nil, nil)
 	if len(hits) != 1 {
 		t.Fatalf("hits = %d, want 1", len(hits))
 	}
@@ -121,7 +211,7 @@ func TestScanWsFilesTruncatesAtHitCap(t *testing.T) {
 	}
 	wsWrite(t, dir, "many.txt", b.String())
 
-	hits, files, truncated := scanWsFiles(dir, []string{"many.txt"}, "hit me", nil, nil)
+	hits, files, truncated := scanWsFiles(t.Context(), dir, []string{"many.txt"}, "hit me", nil, nil)
 	if !truncated {
 		t.Error("超过命中上限该如实报截断")
 	}
@@ -137,7 +227,7 @@ func TestScanWsFilesEmptyQuery(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
 	wsWrite(t, dir, "a.txt", "anything\n")
-	hits, _, truncated := scanWsFiles(dir, []string{"a.txt"}, "", nil, nil)
+	hits, _, truncated := scanWsFiles(t.Context(), dir, []string{"a.txt"}, "", nil, nil)
 	if hits != nil || truncated {
 		t.Errorf("空查询该直接返回空：%+v", hits)
 	}
@@ -177,7 +267,7 @@ func TestScanWsFilesRecordsHitOffsets(t *testing.T) {
 	wsWrite(t, dir, "win.txt", "one\r\ntwo find\r\nthree find\r\n")
 	wsWrite(t, dir, "unix.txt", "one\ntwo find\nthree find\n")
 
-	hits, _, _ := scanWsFiles(dir, []string{"win.txt", "unix.txt"}, "find", nil, nil)
+	hits, _, _ := scanWsFiles(t.Context(), dir, []string{"win.txt", "unix.txt"}, "find", nil, nil)
 	if len(hits) != 4 {
 		t.Fatalf("hits = %d, want 4", len(hits))
 	}
@@ -205,7 +295,7 @@ func TestRevealWsHitSelectsMatch(t *testing.T) {
 	raw := "one\r\ntwo find\r\nthree find\r\n"
 	wsWrite(t, dir, "win.txt", raw)
 
-	hits, _, _ := scanWsFiles(dir, []string{"win.txt"}, "find", nil, nil)
+	hits, _, _ := scanWsFiles(t.Context(), dir, []string{"win.txt"}, "find", nil, nil)
 	if len(hits) != 2 {
 		t.Fatalf("hits = %d, want 2", len(hits))
 	}
@@ -316,23 +406,23 @@ func TestScanWsFilesRespectsPathFilters(t *testing.T) {
 	paths := []string{"a.go", "sub/b.ts", "vendor/x.go"}
 
 	// 不带 / 的 *.go 对任意深度的 Go 文件都算，vendor 里的也在内
-	hits, _, _ := scanWsFiles(dir, paths, "find", []string{"*.go"}, nil)
+	hits, _, _ := scanWsFiles(t.Context(), dir, paths, "find", []string{"*.go"}, nil)
 	if len(hits) != 2 {
 		t.Errorf("包含 *.go 该剩 a.go 和 vendor/x.go 两处：%+v", hits)
 	}
 	// 再叠一个排除，vendor 就捞出去了 —— 排除比包含重
-	hits, _, _ = scanWsFiles(dir, paths, "find", []string{"*.go"}, []string{"vendor"})
+	hits, _, _ = scanWsFiles(t.Context(), dir, paths, "find", []string{"*.go"}, []string{"vendor"})
 	if len(hits) != 1 || hits[0].Path != "a.go" {
 		t.Errorf("排除 vendor 后该只剩 a.go：%+v", hits)
 	}
 
-	hits, _, _ = scanWsFiles(dir, paths, "find", nil, []string{"vendor"})
+	hits, _, _ = scanWsFiles(t.Context(), dir, paths, "find", nil, []string{"vendor"})
 	if len(hits) != 2 {
 		t.Errorf("排除 vendor 后该剩两处：%+v", hits)
 	}
 
 	// 被挡在门外的文件一文不值：连 walked 都不算，扫描上限不会被它们吃掉
-	hits, _, truncated := scanWsFiles(dir, paths, "find", []string{"a.go"}, nil)
+	hits, _, truncated := scanWsFiles(t.Context(), dir, paths, "find", []string{"a.go"}, nil)
 	if truncated || len(hits) != 1 {
 		t.Errorf("glob 过滤不该算进扫描量：%+v truncated=%v", hits, truncated)
 	}

@@ -33,7 +33,7 @@ func TestScanWsFilesRespectsWalkLimit(t *testing.T) {
 		paths = append(paths, name)
 	}
 
-	hits, fileCount, truncated := scanWsFiles(root, paths, "Needle", nil, nil)
+	hits, fileCount, truncated := scanWsFiles(t.Context(), root, paths, "Needle", nil, nil)
 	if !truncated {
 		t.Fatal("文件数超过 wsSearchMaxScan，truncated 必须为 true")
 	}
@@ -54,7 +54,7 @@ func TestScanWsFilesRespectsWalkLimit(t *testing.T) {
 	}
 	// 反属性：文件数在上限内、命中也没顶到上限时，必须如实报没截断。
 	small := paths[:5]
-	hits, _, truncated = scanWsFiles(root, small, "Needle", nil, nil)
+	hits, _, truncated = scanWsFiles(t.Context(), root, small, "Needle", nil, nil)
 	if truncated {
 		t.Fatal("少量文件不该报 truncated")
 	}
@@ -64,7 +64,7 @@ func TestScanWsFilesRespectsWalkLimit(t *testing.T) {
 		}
 	}
 	// 空查询：不扫、不报截断。
-	if _, _, truncated := scanWsFiles(root, paths, "", nil, nil); truncated {
+	if _, _, truncated := scanWsFiles(t.Context(), root, paths, "", nil, nil); truncated {
 		t.Fatal("空查询不该报 truncated")
 	}
 }

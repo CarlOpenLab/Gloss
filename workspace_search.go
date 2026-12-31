@@ -1,6 +1,8 @@
 package main
 
 import (
+	"bytes"
+	"context"
 	"fmt"
 	"io"
 	"os"
@@ -56,6 +58,7 @@ type wsSearchHit struct {
 // 这些结果就是别家的事，作废重跑。include/exclude 记着跑这一轮时的路径
 // 过滤原文，变了同样作废重跑。
 type wsSearchState struct {
+	cancel    context.CancelFunc
 	root      string
 	query     string // 已经跑起来（或跑完）的查询词，trim 过
 	include   string // 路径过滤原文（包含/排除，glob）
@@ -103,35 +106,48 @@ func (a *app) wsPaneTabButton(c *ui.Context, pal palette, label, tip string, ico
 	return btn.Clicked()
 }
 
-// startWsSearch 发起一次后台搜索。主线程调用：仓库路径、文件路径表、查询词
-// 和路径过滤先捕获成值，后台只碰局部变量，结果经 dispatch 送回来，号对不上
-// （期间又发起了新查询）就作废 —— 和编辑器读文件是同一套纪律。
+func (a *app) resetWsSearch() {
+	if a.wsSearch.cancel != nil {
+		a.wsSearch.cancel()
+	}
+	a.wsSearch = wsSearchState{seq: a.wsSearch.seq + 1}
+	a.wsSearchList = ui.ListState{}
+}
+
 func (a *app) startWsSearch(q string) {
 	s := &a.wsSearch
-	s.seq++
-	s.query = q
-	s.root = a.repoPath
+	if q != s.query || s.root != a.repoPath || s.include != a.wsSearchInclude || s.exclude != a.wsSearchExclude || q == "" {
+		a.resetWsSearch()
+	} else {
+		if s.cancel != nil {
+			s.cancel()
+		}
+		s.seq++
+	}
+	s.query, s.root = q, a.repoPath
 	s.include, s.exclude = a.wsSearchInclude, a.wsSearchExclude
-	include, exclude := wsGlobPatterns(a.wsSearchInclude), wsGlobPatterns(a.wsSearchExclude)
-	if q == "" || a.repoPath == "" {
-		s.running, s.results, s.fileCount, s.truncated = false, nil, 0, false
+	if q == "" || s.root == "" {
 		return
 	}
+	include, exclude := wsGlobPatterns(s.include), wsGlobPatterns(s.exclude)
 	paths := make([]string, 0, len(a.wsAll))
 	for _, f := range a.wsAll {
 		paths = append(paths, pathOf(f))
 	}
-	seq := s.seq
-	root := s.root
-	s.running = true
+	seq, root := s.seq, s.root
+	ctx, cancel := context.WithCancel(context.Background())
+	s.running, s.cancel = true, cancel
 	a.run(func() {
-		hits, files, truncated := scanWsFiles(root, paths, q, include, exclude)
+		defer cancel()
+		hits, files, truncated := scanWsFiles(ctx, root, paths, q, include, exclude)
+		if ctx.Err() != nil {
+			return
+		}
 		a.dispatch(func() {
-			s := &a.wsSearch
 			if s.seq != seq {
-				return // 期间又敲了字，这份结果过期了
+				return
 			}
-			s.running = false
+			s.running, s.cancel = false, nil
 			s.results, s.fileCount, s.truncated = hits, files, truncated
 		})
 	})
@@ -146,14 +162,17 @@ func (a *app) startWsSearch(q string) {
 // 数的是「看过的每一个文件」而不只是扫出内容的：二进制仓库不然会一个不漏
 // 地读过去，上限就名存实亡了。被 glob 挡在门外的文件一文不值（一次盘都没
 // 碰），不计入。
-func scanWsFiles(root string, paths []string, query string, include, exclude []string) (hits []wsSearchHit, fileCount int, truncated bool) {
-	q := strings.ToLower(query)
-	if q == "" {
+func scanWsFiles(ctx context.Context, root string, paths []string, query string, include, exclude []string) (hits []wsSearchHit, fileCount int, truncated bool) {
+	q := []byte(strings.ToLower(query))
+	if len(q) == 0 || ctx.Err() != nil {
 		return nil, 0, false
 	}
 	buf := make([]byte, wsSearchMaxFile) // 一份缓冲从头用到尾，不逐文件分配
 	walked := 0
 	for _, p := range paths {
+		if ctx.Err() != nil {
+			return nil, 0, false
+		}
 		if len(hits) >= wsSearchMaxHits || fileCount >= wsSearchMaxFiles || walked >= wsSearchMaxScan {
 			truncated = true
 			return hits, fileCount, truncated
@@ -167,57 +186,36 @@ func scanWsFiles(root string, paths []string, query string, include, exclude []s
 			continue
 		}
 		before := len(hits)
-		lines := strings.Split(string(data), "\n")
-		base, crlf := 0, 0 // 本行的起始字节；本行之前以 \r\n 收尾的行数
-		for i, line := range lines {
-			if i > 0 {
-				base += len(lines[i-1]) + 1
-				if strings.HasSuffix(lines[i-1], "\r") {
-					crlf++
-				}
+		lower := bytes.ToLower(data)
+		base, crlf, lineNo := 0, 0, 0
+		for raw := range bytes.Lines(data) {
+			if ctx.Err() != nil {
+				return nil, 0, false
 			}
 			if len(hits) >= wsSearchMaxHits {
 				truncated = true
 				break
 			}
-			off, ok := indexLine(line, q)
-			if !ok {
-				continue
+			lineNo++
+			var folded []byte
+			folded, lower, _ = bytes.Cut(lower, []byte("\n"))
+			if off := bytes.Index(folded, q); off >= 0 {
+				line := string(bytes.TrimSuffix(raw, []byte("\n")))
+				m := originalMatch(line, string(folded), off, off+len(q))
+				hit := wsHitWindow(p, lineNo, line, m.start, m.end-m.start)
+				hit.Pos, hit.LfPos = base+m.start, base-crlf+m.start
+				hits = append(hits, hit)
 			}
-			hit := wsHitWindow(p, i+1, line, off, len(q))
-			hit.Pos, hit.LfPos = base+off, base-crlf+off
-			hits = append(hits, hit)
+			base += len(raw)
+			if bytes.HasSuffix(raw, []byte("\r\n")) {
+				crlf++
+			}
 		}
 		if len(hits) > before {
 			fileCount++
 		}
 	}
 	return hits, fileCount, truncated
-}
-
-// indexLine 在 line 里找 q（不分大小写），返回命中的字节偏移。
-//
-// 先在小写副本里找（快），再用 EqualFold 对回原文确认起点：个别字符的
-// 大小写映射会改字节长度（如 İ 转小写是两个字符），小写副本里的偏移对不上
-// 原文，这时在原文里用 EqualFold 补一次线性找 —— 只有真命中的行才付这笔钱。
-func indexLine(line, q string) (int, bool) {
-	if q == "" {
-		return 0, false
-	}
-	low := strings.ToLower(line)
-	off := strings.Index(low, q)
-	if off < 0 {
-		return 0, false
-	}
-	if off+len(q) <= len(line) && strings.EqualFold(line[off:off+len(q)], q) {
-		return off, true
-	}
-	for i := 0; i+len(q) <= len(line); i++ {
-		if strings.EqualFold(line[i:i+len(q)], q) {
-			return i, true
-		}
-	}
-	return 0, false
 }
 
 // wsHitWindow 把命中行裁成前后各留若干字符的窗口，截断侧补省略号；返回窗口
@@ -426,8 +424,7 @@ func revealWsHit(st *editor.State, h wsSearchHit) {
 		return
 	}
 	if st.Buffer != nil {
-		text := st.Buffer.String() // 缓冲里的文本，CRLF 已归一成 LF，对 LfPos
-		if h.LfPos+h.Len <= len(text) && text[h.LfPos:h.LfPos+h.Len] == h.Text[h.Off:h.Off+h.Len] {
+		if st.Buffer.Slice(h.LfPos, h.LfPos+h.Len) == h.Text[h.Off:h.Off+h.Len] {
 			st.Select(h.LfPos, h.LfPos+h.Len)
 			return
 		}
@@ -509,7 +506,7 @@ func (a *app) workspaceSearchView(c *ui.Context, pal palette, t *ui.Theme) {
 	}
 
 	ui.Row(c).Shrink(0).Padding(2, 12, 6, 12).Gap(6).AlignItems(ui.Center).Children(func() {
-		ui.Textf(c, T("在 %d 个文件里命中 %d 处", "%d hits in %d files"), len(s.results), s.fileCount).
+		ui.Textf(c, T("在 %[2]d 个文件里命中 %[1]d 处", "%d hits in %d files"), len(s.results), s.fileCount).
 			FontSize(uiFontSize(textCaption)).TextColor(pal.inkSubtle)
 		if len(wsGlobPatterns(s.include)) > 0 || len(wsGlobPatterns(s.exclude)) > 0 {
 			ui.Text(c, T("· 路径过滤生效中", "· path filters active")).FontSize(uiFontSize(textCaption)).
