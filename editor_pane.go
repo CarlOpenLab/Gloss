@@ -4,7 +4,9 @@ import (
 	"context"
 	"fmt"
 	"path/filepath"
+	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
@@ -38,16 +40,18 @@ type editorTabState struct {
 	seq  int
 	dead bool
 
-	// 帧级缓存：避免每帧重复解析大纲符号、统计行数与计算光标位置造成卡顿。
-	metricsReady   bool
-	cachedText     string
+	metricsBuffer  *editor.Buffer
+	metricsVersion uint64
+	cachedSel      editor.Selection
 	cachedLines    int
-	cachedSyms     []editorSymbol
-	cachedSelStart int
-	cachedSelEnd   int
 	cachedCurLine  int
 	cachedCurCol   int
 	cachedSelLen   int
+
+	symbolBuffer  *editor.Buffer
+	symbolVersion uint64
+	symbolPath    string
+	cachedSyms    []editorSymbol
 }
 
 // editorPaneState 是「编辑器」视图的一列文件 tab 加当前激活下标。
@@ -164,7 +168,11 @@ func (a *app) closeEditorTabNow(i int) {
 	t.dead = true
 	t.seq++ // 迟到的读盘结果对不上号
 
-	a.editorPane.tabs = append(a.editorPane.tabs[:i], a.editorPane.tabs[i+1:]...)
+	if a.editorFind.lastBuffer == t.buffer {
+		a.editorFind.lastBuffer = nil
+	}
+	// 项目快照可能仍在使用这份切片，不能原地清空尾元素。
+	a.editorPane.tabs = slices.Concat(a.editorPane.tabs[:i], a.editorPane.tabs[i+1:])
 	switch {
 	case len(a.editorPane.tabs) == 0:
 		a.editorPane.active = -1
@@ -307,6 +315,10 @@ func (a *app) loadEditorTab(t *editorTabState, f gitrepo.File) {
 				return // 读盘期间被关掉或被新的一次读盘顶掉了
 			}
 			t.loading = false
+			t.metricsBuffer, t.symbolBuffer = nil, nil
+			if a.editorFind.lastBuffer == t.buffer {
+				a.editorFind.lastBuffer = nil
+			}
 			if err != nil {
 				t.err = err.Error()
 				t.code, t.buffer, t.base, t.img = nil, nil, nil, nil
@@ -617,14 +629,14 @@ type editorSymbol struct {
 // extractEditorSymbols 从源码文本中轻量提取函数/类型/标题符号，供右侧大纲快速定位。
 func extractEditorSymbols(path, text string) []editorSymbol {
 	ext := strings.ToLower(filepath.Ext(path))
-	lines := strings.Split(text, "\n")
 	var out []editorSymbol
-	for idx, raw := range lines {
+	lineNo := 0
+	for raw := range strings.Lines(text) {
+		lineNo++
 		line := strings.TrimSpace(raw)
 		if line == "" {
 			continue
 		}
-		lineNo := idx + 1
 		switch ext {
 		case ".go":
 			if strings.HasPrefix(line, "func ") {
@@ -728,7 +740,7 @@ func extractEditorSymbols(path, text string) []editorSymbol {
 			}
 		case ".md", ".mdx":
 			if strings.HasPrefix(line, "#") {
-				name := strings.TrimSpace(strings.TrimLeft(line, "#")) 
+				name := strings.TrimSpace(strings.TrimLeft(line, "#"))
 				if name != "" {
 					out = append(out, editorSymbol{kind: "H", name: name, line: lineNo})
 				}
@@ -741,54 +753,46 @@ func extractEditorSymbols(path, text string) []editorSymbol {
 	return out
 }
 
-// syncEditorMetrics 按需更新当前标签页的符号大纲、总行数与光标行列缓存，
-// 静止或滚动帧直接命中缓存，避免每帧全量扫描大文件。
+func (s *editorTabState) symbols() []editorSymbol {
+	version := s.buffer.Version()
+	if s.symbolBuffer != s.buffer || s.symbolVersion != version || s.symbolPath != s.path {
+		s.symbolBuffer, s.symbolVersion, s.symbolPath = s.buffer, version, s.path
+		s.cachedSyms = extractEditorSymbols(s.path, s.buffer.String())
+		for i := range s.cachedSyms {
+			s.cachedSyms[i].name = strings.Clone(s.cachedSyms[i].name)
+		}
+	}
+	return s.cachedSyms
+}
+
 func syncEditorMetrics(s *editorTabState) {
 	if s == nil || s.buffer == nil {
 		return
 	}
-	text := s.buffer.String()
-	textChanged := !s.metricsReady || s.cachedText != text
-	if textChanged {
-		s.cachedText = text
-		if text == "" {
-			s.cachedLines = 1
-		} else {
-			s.cachedLines = strings.Count(text, "\n") + 1
-		}
-		s.cachedSyms = extractEditorSymbols(s.path, text)
-	}
-	var st, ed int
+	var sel editor.Selection
 	if s.code != nil {
-		sel := s.code.Selection()
-		st, ed = sel.Start(), sel.End()
-		if st > ed {
-			st, ed = ed, st
-		}
+		sel = s.code.Selection()
 	}
-	if textChanged || st != s.cachedSelStart || ed != s.cachedSelEnd {
-		s.cachedSelStart = st
-		s.cachedSelEnd = ed
-		s.cachedSelLen = ed - st
-		pos := ed
-		if pos < 0 {
-			pos = 0
-		}
-		if pos > len(text) {
-			pos = len(text)
-		}
-		prefix := text[:pos]
-		s.cachedCurLine = strings.Count(prefix, "\n") + 1
-		lastNL := strings.LastIndexByte(prefix, '\n')
-		s.cachedCurCol = len([]rune(prefix[lastNL+1:])) + 1
+	snap := s.buffer.Snapshot()
+	if s.metricsBuffer == s.buffer && s.metricsVersion == snap.Version() && s.cachedSel == sel {
+		return
 	}
-	s.metricsReady = true
+	s.metricsBuffer, s.metricsVersion, s.cachedSel = s.buffer, snap.Version(), sel
+	s.cachedLines = snap.LineCount()
+	pos := snap.Pos(sel.Head)
+	s.cachedCurLine = pos.Line + 1
+	s.cachedCurCol = utf8.RuneCountInString(snap.Slice(sel.Head-pos.Col, sel.Head)) + 1
+	s.cachedSelLen = 0
+	snap.Chunks(sel.Start(), sel.End(), func(chunk string) bool {
+		s.cachedSelLen += utf8.RuneCountInString(chunk)
+		return true
+	})
 }
 
 // editorOutlinePanel 画右侧 204px 可折叠符号大纲面板：支持光标联动高亮当前符号、轻量筛选与一键跳转。
 func (a *app) editorOutlinePanel(c *ui.Context, pal palette, s *editorTabState) {
 	syncEditorMetrics(s)
-	allSyms := s.cachedSyms
+	allSyms := s.symbols()
 	curLine := s.cachedCurLine
 	// 找出当前光标所在的最近一个符号（行号 <= curLine 的最后一个）
 	activeSymLine := -1
@@ -941,7 +945,7 @@ func (a *app) editorStatusBar(c *ui.Context, pal palette, s *editorTabState) {
 		// 实时光标位置（点击弹出跳行 :N）
 		posLabel := fmt.Sprintf("Ln %d, Col %d", ln, col)
 		if selLen > 0 {
-			posLabel = fmt.Sprintf("Ln %d, Col %d (%d 选中)", ln, col, selLen)
+			posLabel = Tf("Ln %d, Col %d (%d 选中)", "Ln %d, Col %d (%d selected)", ln, col, selLen)
 		}
 		posBtn := ui.ButtonBase(c).Height(20).Radius(radiusXS).Padding(0, 6).Center().Shrink(0).
 			Cursor(ui.CursorPointer).Label(posLabel).

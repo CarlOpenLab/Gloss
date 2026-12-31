@@ -6,9 +6,168 @@ import (
 	"testing"
 
 	"github.com/egoist/mygo/ui"
+	"github.com/egoist/mygo/ui/editor"
 
 	"github.com/CarlOpenLab/Gloss/internal/gitrepo"
 )
+
+func textEditorTab(text string) *editorTabState {
+	buf := editor.NewBuffer(text)
+	return &editorTabState{path: "sample.go", buffer: buf, code: &editor.State{Buffer: buf}}
+}
+
+func TestEditorFindTracksBufferChanges(t *testing.T) {
+	s := textEditorTab("foo bar")
+	a := &app{editorFind: editorFindState{query: "foo", replace: "baz"}}
+	a.syncEditorFindMatches(s)
+	s.buffer.Set("bar foo")
+	a.replaceCurrentFindMatch(s)
+	if got := s.buffer.String(); got != "bar baz" {
+		t.Fatalf("等长编辑后替换了旧位置：%q", got)
+	}
+	if !s.buffer.Undo() || s.buffer.String() != "bar foo" {
+		t.Fatal("单次替换无法撤销")
+	}
+	*s = *textEditorTab("foo bar")
+	a.syncEditorFindMatches(s)
+	*s = *textEditorTab("bar foo")
+	a.replaceCurrentFindMatch(s)
+	if got := s.buffer.String(); got != "bar baz" {
+		t.Fatalf("重载后替换了旧位置：%q", got)
+	}
+}
+
+func TestEditorFindNavigation(t *testing.T) {
+	s := textEditorTab("abc abc")
+	a := &app{editorFind: editorFindState{query: "abc", replace: "abcd"}}
+	a.jumpEditorFind(s, 1)
+	if s.code.SelectedText() != "abc" || s.code.Selection().Start() != 0 {
+		t.Fatal("首次跳转不应跳过第一处")
+	}
+	a.jumpEditorFind(s, -1)
+	if s.code.Selection().Start() != 4 {
+		t.Fatal("上一处未循环到末尾")
+	}
+	a.jumpEditorFind(s, 1)
+	a.replaceCurrentFindMatch(s)
+	if got := s.code.Selection().Start(); got != 5 {
+		t.Fatalf("应跳过新插入的匹配，实际位置 %d", got)
+	}
+	a.replaceCurrentFindMatch(s)
+	if got := s.buffer.String(); got != "abcd abcd" {
+		t.Errorf("连续替换结果 %q", got)
+	}
+}
+
+func TestEditorFindFollowsSelection(t *testing.T) {
+	s := textEditorTab("one one")
+	a := &app{editorFind: editorFindState{query: "one", replace: "two"}}
+	a.jumpEditorFind(s, 1)
+	s.code.Select(7, 4)
+	a.replaceCurrentFindMatch(s)
+	if got := s.buffer.String(); got != "one two" {
+		t.Fatalf("应替换手动选中的匹配，实际 %q", got)
+	}
+}
+
+func TestEditorFindCount(t *testing.T) {
+	s := textEditorTab(strings.Repeat("a", editorFindLimit+1))
+	a := &app{editorFind: editorFindState{on: true, query: "a"}}
+	tt := ui.NewTester(func(c *ui.Context) { a.editorFindBar(c, palette{}, s) }, 800, 100)
+	tt.Frame()
+	if !tt.HasText(T("共 2000+ 处", "Matches: 2000+")) {
+		t.Fatalf("未选中时应只显示总数和截断提示：%q", tt.Texts())
+	}
+	a.jumpEditorFind(s, 1)
+	tt.Frame()
+	if !tt.HasText("1 / 2000+") {
+		t.Fatalf("选中后应显示当前序号：%q", tt.Texts())
+	}
+}
+
+func TestEditorReplaceAll(t *testing.T) {
+	for _, tc := range []struct {
+		text, query, want string
+		matchCase, word   bool
+	}{
+		{"İ字 KeY key", "key", "İ字 X X", false, false},
+		{"İ字 KeY key", "key", "İ字 KeY X", true, false},
+		{"关键词 关键词库 前关键词 （关键词）", "关键词", "X 关键词库 前关键词 （X）", false, true},
+		{"_id id3 élèveid id中 (id)", "id", "_id id3 élèveid id中 (X)", true, true},
+		{strings.Repeat("a ", 2017), "a", strings.Repeat("X ", 2017), false, false},
+	} {
+		s := textEditorTab(tc.text)
+		a := &app{editorFind: editorFindState{query: tc.query, replace: "X", matchCase: tc.matchCase, wholeWord: tc.word}}
+		a.replaceAllFindMatches(s)
+		if got := s.buffer.String(); got != tc.want {
+			t.Errorf("查找 %q 后应有 %d 处 X，实际 %d，结果开头 %.48q", tc.query, strings.Count(tc.want, "X"), strings.Count(got, "X"), got)
+		}
+		if !s.buffer.Undo() || s.buffer.String() != tc.text {
+			t.Errorf("%q 全部替换应能一步撤销", tc.query)
+		}
+	}
+}
+
+func TestEditorSymbolsTrackBufferAndPath(t *testing.T) {
+	s := textEditorTab("func One() {}\n# Title")
+	a := &app{editorPane: editorPaneState{tabs: []*editorTabState{s}}}
+	a.quickOpen.query = "@"
+	for _, want := range []string{"One", "Two", "Title"} {
+		switch want {
+		case "Two":
+			s.buffer.Set("func Two() {}\n# Title")
+		case "Title":
+			s.path = "sample.md"
+		}
+		syms := s.symbols()
+		items, _ := a.quickOpenItems(palette{})
+		if len(syms) != 1 || syms[0].name != want || len(items) != 1 || items[0].title != want {
+			t.Fatalf("大纲与快开应同时显示 %s，得到 %+v、%+v", want, syms, items)
+		}
+	}
+}
+
+func TestEditorLineNavigation(t *testing.T) {
+	s := textEditorTab("first\n甲乙" + strings.Repeat("文", 80) + "\n")
+	a := &app{editorPane: editorPaneState{tabs: []*editorTabState{s}}}
+	a.quickOpen.query = ":2:3"
+	items, _ := a.quickOpenItems(palette{})
+	if len(items) != 1 || items[0].sub != "甲乙"+strings.Repeat("文", 70)+"…" {
+		t.Fatalf("预览没有按字符截断：%+v", items)
+	}
+	a.runQuickOpenItem(items[0])
+	syncEditorMetrics(s)
+	if s.cachedCurLine != 2 || s.cachedCurCol != 3 || s.cachedLines != 3 || s.code.Cursor() != len("first\n甲乙") {
+		t.Fatalf("跳行结果 %d:%d，字节位置 %d", s.cachedCurLine, s.cachedCurCol, s.code.Cursor())
+	}
+	s.code.Select(s.code.Cursor(), 1)
+	syncEditorMetrics(s)
+	if s.cachedCurLine != 1 || s.cachedCurCol != 2 || s.cachedSelLen != 7 {
+		t.Fatalf("反向选择后行列或选中字符数错误：%d:%d (%d)", s.cachedCurLine, s.cachedCurCol, s.cachedSelLen)
+	}
+}
+
+func BenchmarkEditorLargeFile(b *testing.B) {
+	s := textEditorTab(strings.Repeat("func Sample() { return }\n", 40000))
+	a := &app{editorPane: editorPaneState{tabs: []*editorTabState{s}}}
+	a.editorFind.query = "missing"
+	a.quickOpen.query = ":39999:8"
+	syncEditorMetrics(s)
+	a.syncEditorFindMatches(s)
+	b.Run("IdleMetricsAndFind", func(b *testing.B) {
+		b.ReportAllocs()
+		for b.Loop() {
+			syncEditorMetrics(s)
+			a.syncEditorFindMatches(s)
+		}
+	})
+	b.Run("LinePreview", func(b *testing.B) {
+		b.ReportAllocs()
+		for b.Loop() {
+			a.quickOpenItems(palette{})
+		}
+	})
+}
 
 // selectEditorFile 把文件栏选中挪到某个文件上，并让编辑器跟上 —— 复刻用户在
 // 左栏点一下的那条路（treeRowIn 的点击处理里就是这么调的：改选中、再同步编辑器）。
@@ -122,9 +281,15 @@ func TestSwitchRepoClosesEditorPane(t *testing.T) {
 		t.Fatal("前置条件：编辑器该已打开")
 	}
 
+	a.openEditorFind(true)
+	a.syncEditorFindMatches(s)
+	a.openQuickOpen(":")
 	a.openRepo(newRepoDir(t))
 	settle(t, a)
 
+	if a.editorFind.on || a.editorFind.lastBuffer != nil || a.quickOpen.on {
+		t.Error("换仓库后不应保留旧项目的查找栏、缓冲区引用或快开面板")
+	}
 	if len(a.editorPane.tabs) != 0 {
 		t.Error("换仓库后文件 tab 该清空")
 	}

@@ -5,13 +5,16 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"iter"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
 	"unicode"
+	"unicode/utf8"
 
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
@@ -44,13 +47,13 @@ type editorFindState struct {
 	wholeWord   bool
 	cur         int
 	focusInput  bool
-	// 缓存上次计算，避免每帧重复扫整份大文件
-	lastTab   *editorTabState
-	lastLen   int
-	lastQuery string
-	lastCase  bool
-	lastWord  bool
-	matches   []editorFindMatch
+	lastBuffer  *editor.Buffer
+	lastVersion uint64
+	lastQuery   string
+	lastCase    bool
+	lastWord    bool
+	matches     []editorFindMatch
+	truncated   bool
 }
 
 type wsFileDlgKind int
@@ -95,31 +98,15 @@ func editorFileColor(path string, pal palette) ui.Color {
 	}
 }
 
-// editorCursorPos 根据当前编辑器选区计算 1-based 行号、列号与选中字节数。
-func editorCursorPos(s *editorTabState) (line, col, selLen int) {
-	line, col = 1, 1
-	if s == nil || s.code == nil || s.buffer == nil {
-		return line, col, 0
+// MyGo 的列按字节计，界面列和预览长度按字符计。
+func byteAtRune(text string, n int) int {
+	for i := range text {
+		if n == 0 {
+			return i
+		}
+		n--
 	}
-	sel := s.code.Selection()
-	start, end := sel.Start(), sel.End()
-	if start > end {
-		start, end = end, start
-	}
-	selLen = end - start
-	text := s.buffer.String()
-	pos := end
-	if pos < 0 {
-		pos = 0
-	}
-	if pos > len(text) {
-		pos = len(text)
-	}
-	prefix := text[:pos]
-	line = strings.Count(prefix, "\n") + 1
-	lastNL := strings.LastIndexByte(prefix, '\n')
-	col = len([]rune(prefix[lastNL+1:])) + 1
-	return line, col, selLen
+	return len(text)
 }
 
 // —— 1. Quick Open (⌘P) / Go to Line (⌃G / :N) / Go to Symbol (⌘⇧O / @sym) ——
@@ -142,14 +129,14 @@ func (a *app) closeQuickOpen() {
 }
 
 type quickOpenItem struct {
-	title   string
-	sub     string
-	badge   string
-	dotCol  ui.Color
-	file    *gitrepo.File
-	line    int // >0 表示跳转到行/符号
-	col     int
-	isOpen  bool
+	title  string
+	sub    string
+	badge  string
+	dotCol ui.Color
+	file   *gitrepo.File
+	line   int // >0 表示跳转到行/符号
+	col    int
+	isOpen bool
 }
 
 func parseLineColQuery(raw string) (line, col int, ok bool) {
@@ -180,18 +167,16 @@ func (a *app) quickOpenItems(pal palette) ([]quickOpenItem, string) {
 		if cur == nil || cur.buffer == nil {
 			return nil, T("请先打开一个文本文件再跳转行号", "Open a text file first to jump to a line")
 		}
-		lines := strings.Split(cur.buffer.String(), "\n")
+		lines := cur.buffer.LineCount()
 		ln, col, ok := parseLineColQuery(q)
 		if !ok {
 			return nil, Tf("输入行号（1–%d），支持 :行:列，例如 :42 或 :42:8",
-				"Type a line number (1–%d), e.g. :42 or :42:8", len(lines))
+				"Type a line number (1–%d), e.g. :42 or :42:8", lines)
 		}
-		if ln > len(lines) {
-			ln = len(lines)
-		}
-		preview := strings.TrimSpace(lines[ln-1])
-		if len(preview) > 72 {
-			preview = preview[:72] + "…"
+		ln = min(ln, lines)
+		preview := strings.TrimSpace(cur.buffer.Line(ln - 1))
+		if cut := byteAtRune(preview, 72); cut < len(preview) {
+			preview = preview[:cut] + "…"
 		}
 		return []quickOpenItem{{
 			title:  Tf("跳转到第 %d 行，第 %d 列", "Go to Line %d, Column %d", ln, col),
@@ -210,7 +195,7 @@ func (a *app) quickOpenItems(pal palette) ([]quickOpenItem, string) {
 			return nil, T("当前没有打开的文本文件", "No active text file")
 		}
 		symQ := strings.TrimSpace(strings.TrimPrefix(q, "@"))
-		syms := extractEditorSymbols(cur.path, cur.buffer.String())
+		syms := cur.symbols()
 		var out []quickOpenItem
 		for _, sym := range syms {
 			if symQ != "" && !filetree.FuzzyMatch(sym.name, symQ) {
@@ -287,7 +272,11 @@ func (a *app) runQuickOpenItem(it quickOpenItem) {
 	}
 	if it.line > 0 {
 		if cur := a.activeEditorTab(); cur != nil && cur.code != nil {
-			cur.code.GoTo(editor.Pos{Line: max(0, it.line-1), Col: max(0, it.col-1)})
+			pos := editor.Pos{Line: it.line - 1}
+			if it.col > 1 {
+				pos.Col = byteAtRune(cur.buffer.Line(pos.Line), it.col-1)
+			}
+			cur.code.GoTo(pos)
 		}
 	}
 }
@@ -317,9 +306,9 @@ func (a *app) quickOpenDialog(c *ui.Context, pal palette) {
 					Placeholder(T("输入文件名快开，或 :行号 跳转，或 @符号 查找…", "Type filename, :line, or @symbol…")).
 					Focus()
 				ui.Row(c).Gap(10).AlignItems(ui.Center).Children(func() {
-					ui.Text(c, T("文件 ⌘P", "Files ⌘P")).FontSize(uiFontSize(rowChipText)).TextColor(pal.inkTertiary)
-					ui.Text(c, T("跳行 :120 (⌃G)", "Line :120 (⌃G)")).FontSize(uiFontSize(rowChipText)).TextColor(pal.inkTertiary)
-					ui.Text(c, T("符号 @fn (⌘⇧O)", "Symbol @fn (⌘⇧O)")).FontSize(uiFontSize(rowChipText)).TextColor(pal.inkTertiary)
+					ui.Text(c, Tf("文件 %s", "Files %s", K("⌘P"))).FontSize(uiFontSize(rowChipText)).TextColor(pal.inkTertiary)
+					ui.Text(c, Tf("跳行 :120 (%s)", "Line :120 (%s)", K("⌃G"))).FontSize(uiFontSize(rowChipText)).TextColor(pal.inkTertiary)
+					ui.Text(c, Tf("符号 @fn (%s)", "Symbol @fn (%s)", K("⌘⇧O"))).FontSize(uiFontSize(rowChipText)).TextColor(pal.inkTertiary)
 				})
 			})
 
@@ -400,92 +389,106 @@ func (a *app) openEditorFind(withReplace bool) {
 	if cur := a.activeEditorTab(); cur != nil && cur.code != nil && cur.buffer != nil {
 		sel := cur.code.Selection()
 		st, ed := sel.Start(), sel.End()
-		if st > ed {
-			st, ed = ed, st
-		}
 		if ed > st && ed-st <= 120 {
-			text := cur.buffer.String()
-			if ed <= len(text) {
-				chunk := text[st:ed]
-				if !strings.ContainsAny(chunk, "\r\n") {
-					a.editorFind.query = chunk
-				}
+			chunk := cur.buffer.Slice(st, ed)
+			if !strings.ContainsAny(chunk, "\r\n") {
+				a.editorFind.query = chunk
 			}
 		}
 	}
 }
 
 func (a *app) closeEditorFind() {
-	a.editorFind.on = false
-	a.editorFind.focusInput = false
+	f := &a.editorFind
+	f.on, f.focusInput = false, false
+	f.lastBuffer = nil
 }
 
-func isWordByte(b byte) bool {
-	r := rune(b)
-	return unicode.IsLetter(r) || unicode.IsDigit(r) || r == '_'
+const editorFindLimit = 2000
+
+func isWordRune(r rune) bool {
+	return unicode.IsLetter(r) || unicode.IsDigit(r) || unicode.IsMark(r) || r == '_'
 }
 
-func findEditorMatches(text, query string, matchCase, wholeWord bool) []editorFindMatch {
-	if query == "" || text == "" {
-		return nil
-	}
-	haystack, needle := text, query
-	if !matchCase {
-		haystack = strings.ToLower(text)
-		needle = strings.ToLower(query)
-	}
-	var out []editorFindMatch
-	qLen := len(needle)
-	for off := 0; off+qLen <= len(haystack); {
-		idx := strings.Index(haystack[off:], needle)
-		if idx < 0 {
-			break
+// 转小写可能改变 UTF-8 字节长度，按字符数映射回原文，不能直接复用偏移。
+func originalMatch(text, lower string, start, end int) editorFindMatch {
+	a := byteAtRune(text, utf8.RuneCountInString(lower[:start]))
+	b := a + byteAtRune(text[a:], utf8.RuneCountInString(lower[start:end]))
+	return editorFindMatch{start: a, end: b}
+}
+
+func (f *editorFindState) findMatches(text string) iter.Seq[editorFindMatch] {
+	return func(yield func(editorFindMatch) bool) {
+		if f.query == "" {
+			return
 		}
-		start := off + idx
-		end := start + qLen
-		ok := true
-		if wholeWord {
-			if start > 0 && isWordByte(text[start-1]) {
-				ok = false
+		haystack, needle := text, f.query
+		if !f.matchCase {
+			haystack, needle = strings.ToLower(text), strings.ToLower(f.query)
+		}
+		remap := haystack != text
+		for off, raw := 0, 0; ; {
+			i := strings.Index(haystack[off:], needle)
+			if i < 0 {
+				return
 			}
-			if end < len(text) && isWordByte(text[end]) {
-				ok = false
+			m := editorFindMatch{start: off + i, end: off + i + len(needle)}
+			if remap {
+				part := originalMatch(text[raw:], haystack[off:], i, i+len(needle))
+				m.start, m.end = raw+part.start, raw+part.end
+			}
+			off, raw = off+i+len(needle), m.end
+			if f.wholeWord {
+				before, _ := utf8.DecodeLastRuneInString(text[:m.start])
+				after, _ := utf8.DecodeRuneInString(text[m.end:])
+				if isWordRune(before) || isWordRune(after) {
+					continue
+				}
+			}
+			if !yield(m) {
+				return
 			}
 		}
-		if ok {
-			out = append(out, editorFindMatch{start: start, end: end})
-			if len(out) >= 2000 {
-				break
-			}
-		}
-		off = start + max(1, qLen)
 	}
-	return out
 }
 
 func (a *app) syncEditorFindMatches(s *editorTabState) {
 	f := &a.editorFind
 	if s == nil || s.buffer == nil {
-		f.matches = nil
-		f.cur = 0
+		f.matches, f.lastBuffer, f.cur, f.truncated = nil, nil, -1, false
 		return
 	}
-	text := s.buffer.String()
-	if f.lastTab == s && f.lastLen == len(text) && f.lastQuery == f.query &&
-		f.lastCase == f.matchCase && f.lastWord == f.wholeWord {
+	version := s.buffer.Version()
+	if f.lastBuffer != s.buffer || f.lastVersion != version || f.lastQuery != f.query ||
+		f.lastCase != f.matchCase || f.lastWord != f.wholeWord {
+		f.lastBuffer, f.lastVersion = s.buffer, version
+		f.lastQuery, f.lastCase, f.lastWord = f.query, f.matchCase, f.wholeWord
+		f.matches, f.truncated = f.matches[:0], false
+		if f.query != "" {
+			for m := range f.findMatches(s.buffer.String()) {
+				if len(f.matches) == editorFindLimit {
+					f.truncated = true
+					break
+				}
+				f.matches = append(f.matches, m)
+			}
+		}
+	}
+	f.cur = -1
+	if len(f.matches) == 0 || s.code == nil {
 		return
 	}
-	f.lastTab = s
-	f.lastLen = len(text)
-	f.lastQuery = f.query
-	f.lastCase = f.matchCase
-	f.lastWord = f.wholeWord
-	f.matches = findEditorMatches(text, f.query, f.matchCase, f.wholeWord)
-	if len(f.matches) == 0 {
-		f.cur = 0
-	} else if f.cur >= len(f.matches) {
-		f.cur = 0
+	sel := s.code.Selection()
+	if sel.Start() != sel.End() {
+		i := f.matchAtOrAfter(sel.Start())
+		if i < len(f.matches) && f.matches[i].start == sel.Start() && f.matches[i].end == sel.End() {
+			f.cur = i
+		}
 	}
+}
+
+func (f *editorFindState) matchAtOrAfter(offset int) int {
+	return sort.Search(len(f.matches), func(i int) bool { return f.matches[i].start >= offset })
 }
 
 func (a *app) jumpEditorFind(s *editorTabState, delta int) {
@@ -494,8 +497,11 @@ func (a *app) jumpEditorFind(s *editorTabState, delta int) {
 	if s == nil || s.code == nil || len(f.matches) == 0 {
 		return
 	}
+	if f.cur < 0 && delta < 0 {
+		f.cur = 0
+	}
 	n := len(f.matches)
-	f.cur = (f.cur + delta%n + n) % n
+	f.cur = (f.cur + delta + n) % n
 	m := f.matches[f.cur]
 	s.code.Select(m.start, m.end)
 }
@@ -506,49 +512,46 @@ func (a *app) replaceCurrentFindMatch(s *editorTabState) {
 	if s == nil || s.buffer == nil || s.code == nil || len(f.matches) == 0 {
 		return
 	}
-	if f.cur < 0 || f.cur >= len(f.matches) {
-		f.cur = 0
-	}
-	m := f.matches[f.cur]
-	text := s.buffer.String()
-	if m.end > len(text) {
+	m := f.matches[max(f.cur, 0)]
+	s.buffer.Edit(editor.Edit{Start: m.start, End: m.end, Text: f.replace})
+	a.syncEditorFindMatches(s)
+	if len(f.matches) == 0 {
 		return
 	}
-	nextText := text[:m.start] + f.replace + text[m.end:]
-	s.buffer.Set(nextText)
-	f.lastLen = -1
-	a.syncEditorFindMatches(s)
-	if len(f.matches) > 0 {
-		if f.cur >= len(f.matches) {
-			f.cur = 0
-		}
-		nm := f.matches[f.cur]
-		s.code.Select(nm.start, nm.end)
-	}
+	f.cur = f.matchAtOrAfter(m.start+len(f.replace)) % len(f.matches)
+	next := f.matches[f.cur]
+	s.code.Select(next.start, next.end)
 }
 
 func (a *app) replaceAllFindMatches(s *editorTabState) {
 	a.syncEditorFindMatches(s)
 	f := &a.editorFind
-	if s == nil || s.buffer == nil || len(f.matches) == 0 {
+	if len(f.matches) == 0 {
 		return
 	}
-	text := s.buffer.String()
-	var b strings.Builder
-	b.Grow(len(text))
-	last := 0
 	count := len(f.matches)
-	for _, m := range f.matches {
-		if m.start < last || m.end > len(text) {
-			continue
+	if !f.truncated {
+		edits := make([]editor.Edit, count)
+		for i, m := range f.matches {
+			edits[i] = editor.Edit{Start: m.start, End: m.end, Text: f.replace}
 		}
-		b.WriteString(text[last:m.start])
-		b.WriteString(f.replace)
-		last = m.end
+		s.buffer.Edit(edits...)
+	} else {
+		// 大量命中时按原文一次构建结果，不为每个匹配保留编辑记录。
+		text := s.buffer.String()
+		var b strings.Builder
+		b.Grow(len(text))
+		last := 0
+		count = 0
+		for m := range f.findMatches(text) {
+			b.WriteString(text[last:m.start])
+			b.WriteString(f.replace)
+			last = m.end
+			count++
+		}
+		b.WriteString(text[last:])
+		s.buffer.Set(b.String())
 	}
-	b.WriteString(text[last:])
-	s.buffer.Set(b.String())
-	f.lastLen = -1
 	a.syncEditorFindMatches(s)
 	a.opNote = Tf("已替换 %d 处匹配", "Replaced %d matches", count)
 }
@@ -557,7 +560,6 @@ func (a *app) editorFindBar(c *ui.Context, pal palette, s *editorTabState) {
 	if !a.editorFind.on || s == nil || s.buffer == nil {
 		return
 	}
-	a.syncEditorFindMatches(s)
 	f := &a.editorFind
 
 	ui.Column(c).Shrink(0).FillWidth().Padding(6, 12).Gap(6).
@@ -589,12 +591,16 @@ func (a *app) editorFindBar(c *ui.Context, pal palette, s *editorTabState) {
 					Placeholder(T("在当前文件中查找…", "Find in file…")).
 					Label(T("查找内容", "Find"))
 				if f.focusInput {
-					in.Focus()
+					in.Focus().SetTextSelection(0, utf8.RuneCountInString(f.query))
 					f.focusInput = false
 				}
 			})
 			if in.Submitted() {
-				a.jumpEditorFind(s, 1)
+				if c.Modifiers()&ui.Shift != 0 {
+					a.jumpEditorFind(s, -1)
+				} else {
+					a.jumpEditorFind(s, 1)
+				}
 			}
 			if in.Shortcut(0, ui.KeyEscape) {
 				a.closeEditorFind()
@@ -605,11 +611,20 @@ func (a *app) editorFindBar(c *ui.Context, pal palette, s *editorTabState) {
 			a.findOptionChip(c, pal, "Aa", T("区分大小写", "Match Case"), &f.matchCase)
 			a.findOptionChip(c, pal, "W", T("全词匹配", "Match Whole Word"), &f.wholeWord)
 
+			a.syncEditorFindMatches(s)
 			countLabel := T("无结果", "No results")
 			if f.query == "" {
 				countLabel = ""
 			} else if len(f.matches) > 0 {
-				countLabel = fmt.Sprintf("%d / %d", f.cur+1, len(f.matches))
+				total := strconv.Itoa(len(f.matches))
+				if f.truncated {
+					total += "+"
+				}
+				if f.cur < 0 {
+					countLabel = Tf("共 %s 处", "Matches: %s", total)
+				} else {
+					countLabel = fmt.Sprintf("%d / %s", f.cur+1, total)
+				}
 			}
 			if countLabel != "" {
 				col := pal.inkSubtle
