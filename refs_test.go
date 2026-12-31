@@ -110,9 +110,8 @@ func TestGoneUpstreamIsRed(t *testing.T) {
 	if !ok {
 		t.Fatal("找不到那一行字")
 	}
-	if !textIsRed(tt, box) {
-		p, drg, drb := bestRedDelta(tt, box)
-		t.Errorf("上游已删除该是红色，box=%+v，最大红差 drg=%d drb=%d pixel=%v", box, drg, drb, p)
+	if red, rg, rb := textIsRed(tt, box); !red {
+		t.Errorf("上游已删除该是红色，box=%+v，最红一行的平均色差 R-G=%d R-B=%d", box, rg, rb)
 	}
 
 	// 计数照旧是压暗的灰，不跟着变红 —— 一列里只有「出了事」的那个显眼
@@ -128,35 +127,28 @@ func TestGoneUpstreamIsRed(t *testing.T) {
 	if !ok {
 		t.Fatal("找不到 ↑1")
 	}
-	if textIsRed(tt, box) {
-		p, drg, drb := bestRedDelta(tt, box)
-		t.Errorf("普通计数不该是红的，box=%+v，最大红差 drg=%d drb=%d pixel=%v", box, drg, drb, p)
+	if red, rg, rb := textIsRed(tt, box); red {
+		t.Errorf("普通计数不该是红的，box=%+v，最红一行的平均色差 R-G=%d R-B=%d", box, rg, rb)
 	}
 }
 
-// bestRedDelta 扫描整框像素，返回 R 相对 G/B 领先最多的像素及其差值。
-func bestRedDelta(tt *ui.Tester, box ui.Rect) (best [3]uint8, bestRG, bestRB int) {
+// Windows 子像素抗锯齿会给灰字边缘染色，按整条扫描线平均以抵消两侧色边。
+func textIsRed(tt *ui.Tester, box ui.Rect) (red bool, bestRG, bestRB int) {
 	bestRG, bestRB = -255, -255
 	y0, y1 := int(box.Y), int(box.Y+box.H)
 	x0, x1 := int(box.X), int(box.X+box.W)
+	width := x1 - x0 + 1
 	for y := y0; y <= y1; y++ {
+		var rg, rb int
 		for x := x0; x <= x1; x++ {
 			p := pixelAt(tt, x, y)
-			drg := int(p[0]) - int(p[1])
-			drb := int(p[0]) - int(p[2])
-			if min(drg, drb) > min(bestRG, bestRB) {
-				best, bestRG, bestRB = p, drg, drb
-			}
+			rg += int(p[0]) - int(p[1])
+			rb += int(p[0]) - int(p[2])
+		}
+		rg, rb = rg/width, rb/width
+		if min(rg, rb) > min(bestRG, bestRB) {
+			bestRG, bestRB = rg, rb
 		}
 	}
-	return best, bestRG, bestRB
-}
-
-// textIsRed 在这一行字的框里扫一遍，看有没有明显偏红的像素。
-//
-// 1x DPI 无头 Linux 下 10px 细体字抗锯齿覆盖率偏低，而冷灰背景与 TextMuted
-// 的 R 均不高于 G/B（差值 <= 0），因此以 R 同时领先 G 和 B 超过 15 判别。
-func textIsRed(tt *ui.Tester, box ui.Rect) bool {
-	_, drg, drb := bestRedDelta(tt, box)
-	return drg > 15 && drb > 15
+	return bestRG > 15 && bestRB > 15, bestRG, bestRB
 }

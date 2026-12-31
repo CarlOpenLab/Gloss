@@ -115,9 +115,13 @@ func TestAutoReloadNowGating(t *testing.T) {
 	if a.repoSeq == seq {
 		t.Fatal("没有写操作时自动刷新应触发 reload")
 	}
+	if a.autoReloadedAt.IsZero() {
+		t.Fatal("自动刷新应记录冷却起点")
+	}
 	settle(t, a)
 
-	// 刚刷过（在冷却窗口内）：不再来一趟。
+	// Git 读盘可能比整个冷却窗口更久，独立构造刚刷过的时间点。
+	a.autoReloadedAt = time.Now()
 	seq = a.repoSeq
 	a.autoReloadNow()
 	if a.repoSeq != seq {
